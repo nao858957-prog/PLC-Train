@@ -1,0 +1,17 @@
+{
+  "name": "plc-train",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "PLC教育用シミュレーター（制御盤3D・ラダーエディタ・トラブル演習・見積演習）",
+  "scripts": {
+    "build": "node build.mjs",
+    "watch": "node build.mjs --watch"
+  },
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

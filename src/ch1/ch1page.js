@@ -1,0 +1,284 @@
+// 第1章ページ：制御盤3D・機器解説・テスター・トラブル演習
+import { h, toast, progress } from '../ui.js';
+import { Hardware, SCENARIOS, TP } from './hw.js';
+import { Panel3D } from './panel3d.js';
+import { COMPONENTS, TOUR_ORDER, SHORT } from './components.js';
+import { mountLessonPanel } from '../lessons/lessonPanel.js';
+
+export const CH1_LESSONS = [
+  {
+    id: '1-1', title: '制御盤ツアー：機器の名前と役割',
+    intro: `<p>制御盤の中には、電気を「受ける・分ける・守る・変える・制御する・動かす」機器が並んでいます。3D画面の機器を<b>クリック</b>すると解説が表示されます。</p>
+<div class="figure flow"><div>受電<br><small>ELB</small></div><span>→</span><div>分岐・保護<br><small>CP・ヒューズ</small></div><span>→</span><div>変換<br><small>24V電源</small></div><span>→</span><div>制御<br><small>PLC・リレー</small></div><span>→</span><div>駆動<br><small>MC・インバータ</small></div><span>→</span><div>現場機器<br><small>モータ・電磁弁・センサ</small></div></div>
+<p>マウス操作：<b>左ドラッグ</b>＝回転、<b>右ドラッグ</b>＝平行移動、<b>ホイール</b>＝拡大縮小。上のボタンで視点を切り替えられます。</p>
+<p>電気の流れの順に見ていくと理解しやすいです。左下の一覧から選ぶこともできます。</p>`,
+    tasks: [
+      { t: '電源系（ELB・CP・24V電源）を3つ以上見る', check: (c) => ['elb', 'cp1', 'cp2', 'cp3', 'ps'].filter((k) => c.visited.has(k)).length >= 3 },
+      { t: 'PLC（CPU・入力・出力ユニット）を見る', check: (c) => ['cpu', 'plcin', 'plcout'].every((k) => c.visited.has(k)) },
+      { t: 'リレー・電磁接触器・サーマル・インバータを見る', check: (c) => ['cr1', 'mc', 'thr', 'inv'].every((k) => c.visited.has(k)) },
+      { t: '現場機器（センサ・シリンダ・電磁弁・FRL）を見る', check: (c) => ['ph1', 'cyl', 'sol', 'frl'].every((k) => c.visited.has(k)) },
+      { t: '操作ボックスで運転して、装置を動かしてみる', check: (c) => c.hw.state && c.hw.state.Yint.Y20 },
+    ],
+  },
+  {
+    id: '1-2', title: '電気の基礎：AC/DC・コモン・a接点/b接点',
+    intro: `<h4>交流（AC）と直流（DC）</h4>
+<ul><li><b>三相AC200V</b>：モータ・インバータなど「力」を使う<b>動力回路</b>。R・S・T の3本。触れると命に関わる</li>
+<li><b>DC24V</b>：センサ・スイッチ・PLC入出力・リレー・電磁弁など<b>制御回路</b>。+24V と 0V（−）</li></ul>
+<h4>a接点・b接点</h4>
+<table class="tbl"><tr><th></th><th>ふだん（押していない）</th><th>押したとき</th><th>用途</th></tr>
+<tr><td><b>a接点</b>（NO）</td><td>開（電気が流れない）</td><td>閉</td><td>運転PB・センサ</td></tr>
+<tr><td><b>b接点</b>（NC）</td><td>閉（電気が流れる）</td><td>開</td><td>停止PB・非常停止</td></tr></table>
+<p>停止・非常停止にb接点を使うのは、<b>断線したら止まる＝安全側（フェールセーフ）</b>にするためです。</p>
+<h4>コモン（COM）とプラスコモン</h4>
+<p>入力ユニットの複数の入力は、共通の線「COM」を使います。この盤の入力は<b>プラスコモン（シンク入力）</b>：COMに+24Vをつなぎ、スイッチやNPNセンサで入力端子を0Vにつなぐと入力ON。<br>→ テスターでは <b>COM〜X端子間が約24Vで入力ON</b>、X端子〜0V間は0V付近になります。</p>
+<p class="note">💡 PNPセンサ／マイナスコモン（ソース入力）の盤もあります。<b>センサを交換するときはNPN/PNPを必ず合わせる</b>（違うと動きません）。</p>
+<h4>リレーの役割</h4>
+<p>小さな電気（DC24V・PLC出力）で、別の回路（大きな電流・AC200V）の接点を入り切りする部品。PLC出力の保護、電圧の違う回路の橋渡しに使います。</p>
+<h4>安全の基本</h4>
+<ul><li>盤内作業は原則<b>電源OFF・施錠・表示</b>（ロックアウト・タグアウト）</li><li>通電中の測定は<b>テスターの電圧レンジ</b>で、片手作業・絶縁手袋。抵抗（Ω）レンジは<b>必ず電源OFF</b></li>
+<li>インバータは電源を切っても内部に電気が残る（充電ランプ消灯を確認）</li></ul>`,
+    quiz: [
+      { q: '非常停止ボタンに使う接点は？', opts: ['a接点', 'b接点', 'どちらでもよい'], a: 1, exp: '断線や接触不良が起きたとき「止まる」側に働くよう、b接点を使います。' },
+      { q: 'センサ・PLC入出力・電磁弁の電源として一般的なのは？', opts: ['AC200V', 'DC24V', 'AC100V'], a: 1 },
+      { q: 'プラスコモンの入力ユニットで、入力X3がONのとき電圧が約24Vになるのは？', opts: ['X3端子と0Vの間', 'COM端子とX3端子の間', 'COM端子と0Vの間のみ'], a: 1, exp: 'スイッチ（センサ）がONすると、X3端子が0V側に引かれるので、COM(+24V)〜X3間に24Vがかかります。' },
+      { q: '抵抗（Ω）レンジでの測定は？', opts: ['通電したまま測ってよい', '必ず電源を切ってから', 'ACのときだけ電源を切る'], a: 1 },
+    ],
+  },
+  {
+    id: '1-3', title: 'テスター（マルチメータ）の使い方',
+    intro: `<p>右下の<b>テスター</b>を使って測定してみましょう。上の「🔧テスター」ボタンを押すと、測定できる端子（金色の点）が表示されます。</p>
+<ol><li>レンジを選ぶ（<b>DCV</b>＝直流電圧、<b>ACV</b>＝交流電圧、<b>Ω</b>＝抵抗）</li>
+<li>端子をクリック → 1回目が<b>赤プローブ（＋）</b>、2回目が<b>黒プローブ（−/COM）</b></li>
+<li>表示を読む</li></ol>
+<p>視点ボタン「盤全体」「PLC」「盤下部」を使うと端子をクリックしやすくなります。端子にマウスを乗せると名前が出ます。</p>
+<p class="note">💡 直流は赤・黒を逆にするとマイナス表示になります。交流は向き関係なし。</p>`,
+    tasks: [
+      { t: '24V電源の出力（+V と −V）を DCV で測る → 約24V', check: (c) => c.measured.has('PS_P|PS_M') },
+      { t: 'ELBの二次側 R-S 間を ACV で測る → 約200V', check: (c) => c.measured.has('ELB_R1|ELB_S1') || c.measured.has('ELB_S1|ELB_R1') },
+      { t: 'ELBをOFFにして、中継リレーCR1のコイル（A1-A2）の抵抗を Ω で測る', check: (c) => c.measured.has('CR1_A1|CR1_A2') || c.measured.has('CR1_A2|CR1_A1') },
+      { t: 'ELBをONに戻す', check: (c) => c.measured.size >= 3 && c.hw.elb },
+    ],
+  },
+];
+
+for (const s of SCENARIOS) {
+  CH1_LESSONS.push({
+    id: s.id, title: 'トラブル演習：' + s.title, scenario: s,
+    intro: `<div class="report"><b>📞 現場からの連絡</b><br>${s.report}</div>
+<p>3D画面で機器の状態（LED・表示・レバー）を見て、テスターで測定し、原因を突き止めましょう。</p>
+<details><summary>ヒントを見る</summary><ol>${s.hints.map((x) => `<li>${x}</li>`).join('')}</ol></details>`,
+    quiz: [{ q: s.q, opts: s.opts, a: s.a, exp: s.exp }],
+  });
+}
+
+export function mountCh1(container, lessonId, nav) {
+  const hw = new Hardware();
+  const ctx = { hw, visited: new Set(), measured: new Set() };
+  const root = h('div', { class: 'ch1-root' });
+  container.appendChild(root);
+
+  // 左：レッスン
+  const left = h('div', { class: 'ch1-left' });
+  const lessonBox = h('div', { class: 'ed-lesson ch1-lesson' });
+  const list = h('div', { class: 'ch1-list' });
+  left.append(lessonBox, list);
+  // 中央：3D
+  const center = h('div', { class: 'ch1-center' });
+  const view = h('div', { class: 'ch1-view' });
+  center.appendChild(view);
+  root.append(left, center);
+
+  // ツールバー
+  const tb = h('div', { class: 'ch1-toolbar' });
+  const vbtn = (label, v) => h('button', { class: 'btn small', onclick: () => p3.setView(v) }, label);
+  const testerBtn = h('button', { class: 'btn small' }, '🔧 テスター');
+  const elbBtn = h('button', { class: 'btn small' }, '');
+  const syncElb = () => { elbBtn.textContent = hw.elb ? '⚡ ELB：ON（電源投入中）' : '⛔ ELB：OFF（電源遮断）'; elbBtn.classList.toggle('danger', !hw.elb); };
+  elbBtn.onclick = () => { hw.elb = !hw.elb; syncElb(); toast(hw.elb ? 'ELBを投入しました' : 'ELBを切りました。盤内の電源が遮断されます（一次側には電気が来ています！）', hw.elb ? 'info' : 'warn'); };
+  syncElb();
+  tb.append(vbtn('全体', 'all'), vbtn('盤全体', 'panel'), vbtn('PLC', 'plc'), vbtn('盤下部', 'lower'), vbtn('装置', 'field'), h('span', { class: 'tb-sep' }), testerBtn, elbBtn);
+  center.appendChild(tb);
+
+  // 情報カード
+  const info = h('div', { class: 'ch1-info hidden' });
+  center.appendChild(info);
+
+  // テスター
+  let probes = { red: null, black: null };
+  let meterMode = 'DCV';
+  const disp = h('div', { class: 'meter-disp' }, '----');
+  const pinfo = h('div', { class: 'meter-probe' });
+  const warn = h('div', { class: 'meter-warn' });
+  const modeBtns = ['DCV', 'ACV', 'OHM'].map((m) => {
+    const b = h('button', { class: 'meter-mode' }, m === 'OHM' ? 'Ω' : m);
+    b.onclick = () => { meterMode = m; modeBtns.forEach((x) => x.classList.toggle('on', x === b)); doMeasure(); };
+    return b;
+  });
+  modeBtns[0].classList.add('on');
+  const meter = h('div', { class: 'meter hidden' },
+    h('div', { class: 'meter-head' }, 'デジタルテスター', h('button', { class: 'win-x', onclick: () => setTester(false) }, '×')),
+    disp, h('div', { class: 'meter-modes' }, ...modeBtns), pinfo, warn,
+    h('button', { class: 'btn tiny', onclick: () => { probes = { red: null, black: null }; doMeasure(); } }, 'プローブを外す'));
+  center.appendChild(meter);
+  const setTester = (on) => { p3.testerMode = on; meter.classList.toggle('hidden', !on); testerBtn.classList.toggle('on', on); if (on && !probes.red) pinfo.innerHTML = '端子（金色の点）をクリック：1回目＝<b style="color:#d00">赤</b>、2回目＝<b>黒</b>'; };
+  testerBtn.onclick = () => setTester(!p3.testerMode);
+  const doMeasure = () => {
+    const lab = (k) => (k ? TP[k].label : '—');
+    pinfo.innerHTML = `<span class="pr red">赤</span> ${lab(probes.red)}<br><span class="pr blk">黒</span> ${lab(probes.black)}`;
+    warn.textContent = '';
+    if (!probes.red || !probes.black) { disp.textContent = '----'; return; }
+    const r = hw.measure(probes.red, probes.black, meterMode);
+    disp.textContent = r.text;
+    if (r.warn) warn.textContent = r.warn;
+    const key = probes.red + '|' + probes.black;
+    if ((key === 'PS_P|PS_M' && meterMode === 'DCV') || (/ELB_[RS]1\|ELB_[RS]1/.test(key) && meterMode === 'ACV') || (/CR1_A[12]\|CR1_A[12]/.test(key) && meterMode === 'OHM' && !hw.elb)) ctx.measured.add(key);
+  };
+  let nextProbe = 'red';
+  const onTestPoint = (id) => {
+    if (nextProbe === 'red') { probes.red = id; probes.black = null; nextProbe = 'black'; }
+    else { probes.black = id; nextProbe = 'red'; }
+    doMeasure();
+  };
+
+  // 操作ボックス（HTML）
+  const m = hw.m;
+  const pb = (label, cls, key) => {
+    const b = h('button', { class: 'pb ' + cls }, h('span', {}, label));
+    const up = () => { m.btn[key] = false; b.classList.remove('pressed'); };
+    b.addEventListener('pointerdown', (e) => { e.preventDefault(); m.btn[key] = true; b.classList.add('pressed'); });
+    b.addEventListener('pointerup', up); b.addEventListener('pointerleave', up);
+    return b;
+  };
+  const lampR = h('div', { class: 'lamp green' }), lampA = h('div', { class: 'lamp red' });
+  const es = h('button', { class: 'estop' }, '非常\n停止');
+  es.onclick = () => { m.btn.estop = !m.btn.estop; es.classList.toggle('pressed', m.btn.estop); };
+  const add = h('button', { class: 'btn tiny' }, 'ワーク投入');
+  add.onclick = () => m.addWork();
+  const ledStrip = h('div', { class: 'ch1-leds' });
+  const op = h('div', { class: 'ch1-op' },
+    h('div', { class: 'panel-title' }, '操作ボックス'),
+    h('div', { class: 'op-panel' },
+      h('div', { class: 'op-group' }, h('label', {}, '運転'), pb('運転', 'green', 'start')),
+      h('div', { class: 'op-group' }, h('label', {}, '停止'), pb('停止', 'red', 'stop')),
+      h('div', { class: 'op-group' }, h('label', {}, 'リセット'), pb('ﾘｾｯﾄ', 'blue', 'reset')),
+      h('div', { class: 'op-group' }, h('label', {}, '非常停止'), es),
+      h('div', { class: 'op-group' }, h('label', {}, '運転灯'), lampR),
+      h('div', { class: 'op-group' }, h('label', {}, '異常灯'), lampA)),
+    h('div', { class: 'op-row' }, add),
+    h('div', { class: 'panel-title' }, 'PLC 入出力LED（拡大表示）'), ledStrip);
+  center.appendChild(op);
+  const ledEls = {};
+  const mk = (names) => h('div', { class: 'led-line' }, ...names.map((n) => { const e = h('span', { class: 'io-led' }, n); ledEls[n] = e; return e; }));
+  ledStrip.append(mk(['X0', 'X1', 'X2', 'X3', 'X4', 'X5', 'X6', 'X7', 'X8', 'X9', 'XA']), mk(['Y20', 'Y21', 'Y22', 'Y23', 'Y24', 'Y25']));
+
+  // 3D
+  const p3 = new Panel3D(view, hw, {
+    onPick: (id) => showInfo(id),
+    onTestPoint,
+    probeState: (id) => (probes.red === id ? 'red' : probes.black === id ? 'black' : null),
+  });
+  hw.onEvent = (e) => { if (e === 'cp2retrip') toast('⚡ CP2を投入したが、<b>すぐにトリップ</b>しました！短絡の原因が残っています。', 'err', 5000); };
+
+  // 情報カードと機器操作
+  function showInfo(id) {
+    const c = COMPONENTS[id];
+    if (!c) return;
+    ctx.visited.add(id);
+    info.classList.remove('hidden');
+    info.innerHTML = '';
+    const acts = h('div', { class: 'btn-row left' });
+    const act = (label, fn) => acts.appendChild(h('button', { class: 'btn small', onclick: () => { const msg = fn(); if (msg) toast(msg, 'info', 5000); showInfo(id); } }, label));
+    if (id === 'elb') { act(hw.elb ? 'OFFにする' : 'ONにする', () => { hw.elb = !hw.elb; syncElb(); }); }
+    if (id === 'cp1' || id === 'cp2' || id === 'cp3') {
+      act(hw[id] ? 'OFFにする' : 'ONにする（リセット）', () => { hw[id] = !hw[id]; if (id === 'cp2' && hw[id] && hw.faults.sensorShort) { hw.cp2 = false; return '⚡ 投入した瞬間にトリップしました！（短絡が残っている）'; } return null; });
+    }
+    if (id === 'cpu') { act('RUNにする', () => { hw.plcSwitch = 'RUN'; return 'CPUをRUNにしました'; }); act('STOPにする', () => { hw.plcSwitch = 'STOP'; return 'CPUをSTOPにしました（出力はすべてOFF）'; }); }
+    if (id === 'thr') act('リセットボタンを押す', () => hw.resetThr());
+    if (id === 'inv') act('STOP/RESETキーを押す', () => hw.resetInverter());
+    if (id === 'frl') act(hw.valveOpen ? '供給バルブを閉じる' : '供給バルブを開ける', () => { hw.valveOpen = !hw.valveOpen; return hw.valveOpen ? 'バルブを開けました' : 'バルブを閉じました'; });
+    const st = statusText(id);
+    info.append(
+      h('div', { class: 'info-head' }, h('span', { class: 'cat' }, c.cat), h('b', {}, c.name), h('button', { class: 'win-x', onclick: () => info.classList.add('hidden') }, '×')),
+      st ? h('div', { class: 'info-state' }, '現在の状態：' + st) : null,
+      h('div', { class: 'info-role', html: c.role }),
+      h('div', { class: 'info-sec' }, '👀 見るポイント'), h('ul', {}, ...c.points.map((p) => h('li', { html: p }))),
+      h('div', { class: 'info-sec' }, '⚠ よくあるトラブル'), h('ul', {}, ...c.troubles.map((p) => h('li', { html: p }))),
+      c.tip ? h('div', { class: 'note', html: '💡 ' + c.tip }) : null,
+      acts.children.length ? acts : null,
+      h('button', { class: 'link', onclick: () => p3.focusComp(id) }, '🔍 この機器にズーム'));
+  }
+  function statusText(id) {
+    const s = hw.state; if (!s) return '';
+    switch (id) {
+      case 'elb': return hw.elb ? 'ON' : 'OFF';
+      case 'cp1': case 'cp2': case 'cp3': return hw[id] ? 'ON' : 'OFF / トリップ';
+      case 'cpu': return s.plcRun ? 'RUN（実行中）' : s.plcPower ? 'STOP' : '電源なし';
+      case 'thr': return hw.thrTrip ? 'トリップ中' : '正常';
+      case 'inv': return hw.invAlarm ? `アラーム ${hw.invCode}` : s.invRun ? '運転中 60Hz' : s.invPower ? '停止中' : '電源なし';
+      case 'frl': return `圧力 ${s.air} MPa（バルブ${hw.valveOpen ? '開' : '閉'}）`;
+      case 'cr1': return `LED ${s.cr1Led ? '点灯' : '消灯'} / 接点 ${s.cr1 ? '閉' : '開'}`;
+      case 'ps': return s.dc ? 'DC ON（24V出力中）' : '出力なし';
+      default: return '';
+    }
+  }
+
+  // レッスン切替
+  let panelCtl = null;
+  let fixBtn = null;
+  const loadLesson = (id) => {
+    const L = CH1_LESSONS.find((l) => l.id === id) || CH1_LESSONS[0];
+    hw.reset(L.scenario ? L.scenario.faults : {});
+    syncElb();
+    ctx.visited.clear(); ctx.measured.clear();
+    probes = { red: null, black: null }; doMeasure();
+    info.classList.add('hidden');
+    es.classList.remove('pressed');
+    panelCtl && panelCtl.stop();
+    const idx = CH1_LESSONS.indexOf(L);
+    const next = CH1_LESSONS[idx + 1] ? () => nav('#/ch1/' + CH1_LESSONS[idx + 1].id) : () => nav('#/lesson/2-1');
+    panelCtl = mountLessonPanel(lessonBox, L, ctx, { next, chapterTitle: '第1章 制御盤の中身とトラブル' });
+    if (L.scenario) {
+      fixBtn = h('button', { class: 'btn', onclick: () => { const msg = L.scenario.fix(hw); toast('🔧 ' + msg, 'ok', 7000); fixBtn.disabled = true; } }, '🔧 修理する（原因を取り除く）');
+      const wrap = h('div', { class: 'fix-box' }, h('p', { class: 'note' }, '原因が分かったら、修理して復旧させましょう（クイズ正解後に推奨）。'), fixBtn, h('button', { class: 'btn small', onclick: () => loadLesson(L.id) }, '↺ 最初からやり直す'));
+      lessonBox.querySelector('.ls-body').appendChild(wrap);
+      if (L.id === '1-7' || L.id === '1-8') toast('運転ボタンを押して、しばらく様子を見てみましょう', 'info');
+    }
+    renderList(L.id);
+    if (id === '1-3') setTester(true);
+  };
+  function renderList(cur) {
+    list.innerHTML = '';
+    list.appendChild(h('div', { class: 'list-title' }, '第1章 レッスン'));
+    for (const L of CH1_LESSONS) {
+      list.appendChild(h('a', { class: 'list-item' + (L.id === cur ? ' cur' : '') + (progress.done(L.id) ? ' done' : ''), href: '#/ch1/' + L.id }, (progress.done(L.id) ? '✔ ' : '') + L.id + ' ' + L.title));
+    }
+    list.appendChild(h('div', { class: 'list-title' }, '機器一覧（クリックで解説）'));
+    const comps = h('div', { class: 'comp-chips' });
+    for (const k of TOUR_ORDER) comps.appendChild(h('button', { class: 'chip' + (ctx.visited.has(k) ? ' seen' : ''), onclick: () => { showInfo(k); p3.highlight(k); p3.focusComp(k); } }, SHORT[k]));
+    list.appendChild(comps);
+  }
+  loadLesson(lessonId || '1-1');
+
+  // ループ
+  let last = performance.now(), acc = 0, raf, frame = 0;
+  const loop = (now) => {
+    const dt = Math.min(100, now - last); last = now; acc += dt;
+    while (acc >= 10) { hw.step(10); acc -= 10; }
+    if (!hw.state) hw.state = hw.calc();
+    p3.update(); p3.render();
+    const s = hw.state;
+    lampR.classList.toggle('on', s.lampRun); lampA.classList.toggle('on', s.lampAlarm);
+    for (const k in ledEls) ledEls[k].classList.toggle('on', k[0] === 'X' ? !!s.X[k] : !!s.Yint[k]);
+    frame++;
+    if (probes.red && probes.black && frame % 15 === 0) doMeasure();
+    if (frame % 30 === 0) { list.querySelectorAll('.chip').forEach((c, i) => c.classList.toggle('seen', ctx.visited.has(TOUR_ORDER[i]))); }
+    raf = requestAnimationFrame(loop);
+  };
+  raf = requestAnimationFrame(loop);
+
+  return {
+    destroy() { cancelAnimationFrame(raf); panelCtl && panelCtl.stop(); p3.dispose(); root.remove(); },
+    loadLesson,
+  };
+}
