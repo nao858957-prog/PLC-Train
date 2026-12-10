@@ -73,7 +73,7 @@ function editorLesson(id) {
   // 演習で作るレッスンは、作りかけのプログラムを復元する
   if (L.spec || L.machineTest) {
     try { const saved = JSON.parse(localStorage.getItem('plctrain.lesson.' + id + '.work') || 'null'); if (saved && L.id !== '5-5') ed.loadProgram(saved); } catch { /* なし */ }
-    const t = setInterval(() => { if (ed.destroyed) return clearInterval(t); localStorage.setItem('plctrain.lesson.' + id + '.work', JSON.stringify(ed.prog)); localStorage.setItem('plctrain.lesson.' + id, JSON.stringify(ed.prog)); }, 2000);
+    const t = setInterval(() => { if (ed.destroyed) return clearInterval(t); try { localStorage.setItem('plctrain.lesson.' + id + '.work', JSON.stringify(ed.prog)); localStorage.setItem('plctrain.lesson.' + id, JSON.stringify(ed.prog)); } catch { /* 保存不可 */ } }, 2000);
   }
   ed.events.clear();
   const idx = EDITOR_LESSONS.indexOf(L);
@@ -87,7 +87,7 @@ function editorLesson(id) {
   const nav = h('div', { class: 'ls-nav' },
     idx > 0 ? h('a', { href: '#/lesson/' + EDITOR_LESSONS[idx - 1].id }, '◀ 前') : h('a', { href: '#/ch1/1-13' }, '◀ 第1章'),
     h('a', { href: '#/' }, 'カリキュラム'),
-    h('a', { href: '#', onclick: (e) => { e.preventDefault(); localStorage.removeItem('plctrain.lesson.' + id + '.work'); render(); } }, '↺ やり直す'),
+    h('a', { href: '#', onclick: (e) => { e.preventDefault(); try { localStorage.removeItem('plctrain.lesson.' + id + '.work'); } catch { /* 保存不可 */ } render(); } }, '↺ やり直す'),
     nx ? h('a', { href: '#/lesson/' + nx.id }, '次 ▶') : h('a', { href: '#/estimate/7-1' }, '第7章 ▶'));
   ed.lessonPane.prepend(nav);
   return { destroy() { ctl.stop(); ed.destroy(); wrap.remove(); } };

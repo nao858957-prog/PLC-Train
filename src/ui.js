@@ -61,11 +61,11 @@ const KEY = 'plctrain.progress.v1';
 export const progress = {
   get() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } },
   done(id) { return !!this.get()[id]; },
-  mark(id) { const p = this.get(); if (!p[id]) { p[id] = Date.now(); localStorage.setItem(KEY, JSON.stringify(p)); return true; } return false; },
-  clear() { localStorage.removeItem(KEY); },
+  mark(id) { const p = this.get(); if (!p[id]) { p[id] = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(p)); } catch { /* 保存不可 */ } return true; } return false; },
+  clear() { try { localStorage.removeItem(KEY); } catch { /* 保存不可 */ } },
 };
 
 export const store = {
   get(k, d) { try { const v = localStorage.getItem('plctrain.' + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
-  set(k, v) { localStorage.setItem('plctrain.' + k, JSON.stringify(v)); },
+  set(k, v) { try { localStorage.setItem('plctrain.' + k, JSON.stringify(v)); } catch { /* 保存不可 */ } },
 };
