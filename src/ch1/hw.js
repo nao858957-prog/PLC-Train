@@ -234,7 +234,7 @@ export const TP = {
 // ---- トラブル演習シナリオ ----
 export const SCENARIOS = [
   {
-    id: '1-4', title: '装置が全く動かない（センサも光らない）', faults: { sensorShort: true },
+    id: '1-6', title: '装置が全く動かない（センサも光らない）', faults: { sensorShort: true },
     report: '朝、オペレータが運転ボタンを押しても装置が動かない。よく見るとセンサのランプも全部消えている。前日の夕方、センサ周りの配線を直したらしい。',
     hints: ['PLCの入力ユニットのLEDはどうなっている？', '24V電源の出力（+V〜−V）を測ってみよう', 'CP2（DC24V用サーキットプロテクタ）のレバーの位置は？'],
     q: '原因として正しいものは？',
@@ -244,7 +244,7 @@ export const SCENARIOS = [
     fix: (hw) => { hw.faults.sensorShort = false; return '短絡箇所（センサケーブルの噛み込み）を修理しました。CP2のレバーをONに戻してください（CP2をクリック→リセット）。'; },
   },
   {
-    id: '1-5', title: '運転灯は点くのにコンベアが動かない', faults: { cr1Open: true },
+    id: '1-7', title: '運転灯は点くのにコンベアが動かない', faults: { cr1Open: true },
     report: '運転ボタンを押すと運転表示灯は点く。でもコンベアがまったく動かない。インバータの表示は「0.00」のまま。',
     hints: ['PLCの出力 Y20 のLEDは点いている？', '中継リレーCR1のLEDは？ 動作表示（機械式の窓）は？', 'CR1のコイル端子 A1-A2 の電圧を測ろう。電源OFFでコイル抵抗も'],
     q: '原因として正しいものは？',
@@ -254,7 +254,7 @@ export const SCENARIOS = [
     fix: (hw) => { hw.faults.cr1Open = false; return '中継リレーCR1を新品に交換しました。'; },
   },
   {
-    id: '1-6', title: 'コンベアは動くがシリンダが出ない', faults: { airLow: true },
+    id: '1-8', title: 'コンベアは動くがシリンダが出ない', faults: { airLow: true },
     report: 'ワークがセンサ位置で止まり、そのまま装置が止まっている。シリンダが前進しない。電磁弁のランプは点いているようだ。',
     hints: ['出力Y21のLEDと、電磁弁SOL1のランプを確認', 'FRL（エアフィルタ・レギュレータ）の圧力計は何MPa？', '電気が来ているのに動かない → 空気側を疑う'],
     q: '原因として正しいものは？',
@@ -264,7 +264,7 @@ export const SCENARIOS = [
     fix: (hw) => { hw.valveOpen = true; hw.faults.airLow = false; return 'FRLの供給バルブを開けました（圧力 0.5MPa）。'; },
   },
   {
-    id: '1-7', title: '突然コンベアが止まり、異常灯が点滅', faults: { invOC: true },
+    id: '1-9', title: '突然コンベアが止まり、異常灯が点滅', faults: { invOC: true },
     report: '運転中、コンベアが急停止し、赤い異常表示灯が点滅している。インバータの表示部に何か文字が出ている。',
     hints: ['運転ボタンを押してしばらく待ってみよう', 'インバータの表示部（アラームコード）を見る', 'PLC入力X6（インバータ異常）は？'],
     q: 'インバータの「E.OC1」アラームの意味と、最初にやることは？',
@@ -274,7 +274,7 @@ export const SCENARIOS = [
     fix: (hw) => { hw.faults.invOC = false; return 'コンベアに噛み込んだ異物を除去しました。インバータの STOP/RESET キーでリセットし、運転してください。'; },
   },
   {
-    id: '1-8', title: 'ポンプが止まり、異常灯が点滅', faults: { thrOver: true },
+    id: '1-10', title: 'ポンプが止まり、異常灯が点滅', faults: { thrOver: true },
     report: '運転開始から少しすると、クーラントポンプが止まって異常表示灯が点滅する。',
     hints: ['運転してしばらく待つ', '電磁接触器MC1とサーマルリレーTHRの状態は？（トリップ表示）', 'PLC入力X7は？'],
     q: '原因として正しいものは？',
@@ -284,7 +284,7 @@ export const SCENARIOS = [
     fix: (hw) => { hw.faults.thrOver = false; return 'ポンプのストレーナの詰まりを清掃しました。THRのリセットボタンを押して復帰してください。'; },
   },
   {
-    id: '1-9', title: '1個押し出したら止まったまま', faults: { sw5Shift: true },
+    id: '1-11', title: '1個押し出したら止まったまま', faults: { sw5Shift: true },
     report: '運転すると、ワークを1個押し出したあとシリンダが戻ったところで止まってしまう。エラー表示は無い。',
     hints: ['シリンダの後退端オートスイッチ（SW2）のLEDは？', 'PLC入力X5のLEDは？', '入力端子 X5 とCOMの電圧'],
     q: '原因として正しいものは？',
@@ -294,7 +294,7 @@ export const SCENARIOS = [
     fix: (hw) => { hw.faults.sw5Shift = false; return 'オートスイッチSW2の位置を合わせて固定しました。'; },
   },
   {
-    id: '1-10', title: '出力ランプは点くのに何も動かない', faults: { f1Blown: true },
+    id: '1-12', title: '出力ランプは点くのに何も動かない', faults: { f1Blown: true },
     report: '運転ボタンを押すと、PLCの出力LEDはいくつか点くのに、運転灯もコンベアも何も動かない。',
     hints: ['出力ユニットのLED（Y20,Y22）は？', '出力端子 Y22 と 0V の電圧は？', '出力ユニットのCOMの電圧、ヒューズF1の前後'],
     q: '原因として正しいものは？',
@@ -304,7 +304,7 @@ export const SCENARIOS = [
     fix: (hw) => { hw.faults.f1Blown = false; return '短絡した配線を修理し、ヒューズF1を同定格品に交換しました。'; },
   },
   {
-    id: '1-11', title: 'ときどき勝手に止まる', faults: { x1Loose: true },
+    id: '1-13', title: 'ときどき勝手に止まる', faults: { x1Loose: true },
     report: '運転中、ときどき何も触っていないのに装置が止まる。止まるタイミングはバラバラ。',
     hints: ['運転して、PLC入力X1（停止PB）のLEDをよく見る', '端子台 TB1-4（X1）と0Vの電圧を何度か測ってみよう', '「ときどき」は接触不良を疑う'],
     q: '原因として正しいものは？',
@@ -314,7 +314,7 @@ export const SCENARIOS = [
     fix: (hw) => { hw.faults.x1Loose = false; hw.x1flick = true; return '端子台TB1-4のネジを増し締めしました。'; },
   },
   {
-    id: '1-12', title: '朝から何をしても動かない（PLCのRUNランプ消灯）', faults: { plcStop: true },
+    id: '1-14', title: '朝から何をしても動かない（PLCのRUNランプ消灯）', faults: { plcStop: true },
     report: '昨日、保全担当がプログラムを修正した。今朝電源を入れたら、何をしても動かない。',
     hints: ['CPUユニットのLED（RUN）を見よう', 'CPUのRUN/STOPスイッチの位置は？'],
     q: '原因として正しいものは？',
@@ -324,7 +324,7 @@ export const SCENARIOS = [
     fix: (hw) => { hw.faults.plcStop = false; return 'CPUのスイッチをRUNにしてください（CPUをクリック→RUN）。'; },
   },
   {
-    id: '1-13', title: 'ワークが流れ落ちる（センサが光らない）', faults: { ph1Cable: true },
+    id: '1-15', title: 'ワークが流れ落ちる（センサが光らない）', faults: { ph1Cable: true },
     report: 'コンベアは動くが、ワークが押し出されずに流出する。到着センサPH1のランプが消えている。',
     hints: ['センサPH1の電源表示灯は？', '端子台TB1-6（茶）とTB1-7（青）の電圧は？ → 24Vあれば盤内は正常', '盤内が正常なら、端子台からセンサまでのケーブル'],
     q: '原因として正しいものは？',

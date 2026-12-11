@@ -289,3 +289,191 @@ export async function onlineChange(ed) {
   ed.emit('onlineChange'); ed.emit('write');
   toast('RUN中書込が完了しました', 'ok');
 }
+
+// ---------- PLCバックアップ（一括読出）／リストア（一括書込） ----------
+// 実機の「PLC読出」で対象に「デバイスメモリ」も含めるのと同じ考え方。
+// 設定値（D）・生産数・ラッチ（停電保持）デバイスは、プログラムだけ保存しても戻らない。
+const BK_KEY = 'plcBackups';
+const pad2 = (n) => String(n).padStart(2, '0');
+const stamp = (d = new Date()) => `${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}_${pad2(d.getHours())}${pad2(d.getMinutes())}`;
+
+// デバイスメモリを疎な形で取り出す（0以外のみ）
+export function dumpDevices(plc, { word = true, bit = true, tc = true } = {}) {
+  const m = plc.mem, out = {};
+  const sparse = (arr, max) => { const o = {}; for (let i = 0; i < Math.min(arr.length, max); i++) if (arr[i]) o[i] = arr[i]; return o; };
+  if (word) out.D = sparse(m.D, 4096);
+  if (bit) { out.M = sparse(m.M, 8192); out.L = sparse(m.L, 8192); }
+  if (tc) { out.TN = sparse(m.TN, 256); out.CN = sparse(m.CN, 256); out.CS = sparse(m.CS, 256); }
+  return out;
+}
+export function loadDevices(plc, dev) {
+  const m = plc.mem;
+  for (const k of ['D', 'M', 'L', 'TN', 'CN', 'CS']) {
+    if (!dev[k]) continue;
+    m[k].fill(0);
+    for (const i in dev[k]) m[k][+i] = dev[k][i];
+  }
+}
+const countDev = (dev) => Object.values(dev || {}).reduce((a, o) => a + Object.keys(o).length, 0);
+
+export const backups = {
+  list() { return store.get(BK_KEY, []); },
+  add(b) { const l = this.list(); l.unshift(b); store.set(BK_KEY, l.slice(0, 10)); },
+  remove(i) { const l = this.list(); l.splice(i, 1); store.set(BK_KEY, l); },
+};
+
+function downloadJSON(obj, name) {
+  const blob = new Blob([JSON.stringify(obj, null, 1)], { type: 'application/json' });
+  const a = h('a', { href: URL.createObjectURL(blob), download: name });
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+export async function backupPLC(ed) {
+  const o = ed.online;
+  if (!checkOnline(ed)) return;
+  if (!o.plcProgram) { toast('PLCにプログラムが書き込まれていません', 'warn'); return; }
+  const ck = (on) => h('input', { type: 'checkbox', checked: on });
+  const cP = ck(true), cG = ck(true), cC = ck(true), cD = ck(true), cT = ck(true);
+  const name = h('input', { value: 'CONV01', style: { width: '140px' } });
+  const who = h('input', { value: '', placeholder: '氏名', style: { width: '120px' } });
+  const why = h('select', {}, ...['定期バックアップ', 'プログラム変更前', 'プログラム変更後', 'CPU・バッテリ交換前', 'トラブル調査'].map((x) => h('option', {}, x)));
+  const dl = ck(true);
+  const body = h('div', { class: 'bk-dlg' },
+    h('p', {}, 'PLC内のデータを読み出して、バックアップファイルを作ります。'),
+    h('table', { class: 'tbl' },
+      h('tr', {}, h('th', {}, ''), h('th', {}, 'データ名'), h('th', {}, '内容・なぜ必要か')),
+      h('tr', {}, h('td', {}, cP), h('td', {}, 'パラメータ'), h('td', {}, 'I/O割付・ラッチ範囲・通信（IPアドレス）設定')),
+      h('tr', {}, h('td', {}, cG), h('td', {}, 'プログラム'), h('td', {}, `MAIN ${countSteps(o.plcProgram)}ステップ`)),
+      h('tr', {}, h('td', {}, cC), h('td', {}, 'デバイスコメント'), h('td', {}, o.plcHasComments ? 'PLC内に保存あり' : h('span', { class: 'warn' }, 'PLC内に保存なし（読み出せません）'))),
+      h('tr', {}, h('td', {}, cD), h('td', {}, h('b', {}, 'デバイスメモリ（D・M・L）')), h('td', { html: '<b>設定値・生産数・レシピ</b>などの現在値。<br>プログラムには入っていないので、これを取らないと復旧できない！' })),
+      h('tr', {}, h('td', {}, cT), h('td', {}, 'タイマ・カウンタ現在値'), h('td', {}, '積算タイマ・カウンタの途中経過'))),
+    h('div', { class: 'form-row' }, h('label', {}, '設備番号'), name, h('span', { class: 'note' }, '英数字（ファイル名に使います）')),
+    h('div', { class: 'form-row' }, h('label', {}, '作業者・理由'), who, why),
+    h('label', { class: 'chk' }, dl, ' ファイルとしてダウンロードもする（共有フォルダ等に保管）'),
+    h('p', { class: 'note' }, '💡 ファイル名は「設備番号_日付_時刻」にして、変更前・変更後の両方を残すのが鉄則です。'));
+  const row = h('div', { class: 'btn-row' });
+  body.appendChild(row);
+  const w = win('PLCバックアップ（一括読出）', body, { modal: true, width: 600 });
+  row.append(h('button', { class: 'btn primary', onclick: async () => {
+    if (!cG.checked) { toast('プログラムは必ず含めてください', 'warn'); return; }
+    w.close();
+    await progressBar('PLCから読出中（バックアップ）', 1400);
+    const p = cloneProgram(o.plcProgram);
+    p.comments = cC.checked && o.plcHasComments ? { ...o.plcComments } : {};
+    const b = {
+      format: 'plctrain-backup', version: 1,
+      date: new Date().toISOString(), name: (name.value.trim().replace(/[^A-Za-z0-9_-]/g, '') || 'PLC'), who: who.value.trim(), why: why.value,
+      cpu: 'CPUユニット（シミュレータ）', ip: PLC_IP,
+      has: { param: cP.checked, program: true, comments: cC.checked && o.plcHasComments, devices: cD.checked, tc: cT.checked },
+      program: p,
+      devices: cD.checked || cT.checked ? dumpDevices(o.plc, { word: cD.checked, bit: cD.checked, tc: cT.checked }) : null,
+    };
+    b.file = `${b.name}_${stamp()}.plcbak.json`;
+    backups.add(b);
+    if (dl.checked) downloadJSON(b, b.file);
+    ed.emit('backup');
+    if (b.has.devices) ed.emit('backup:dev');
+    if (b.has.devices && b.has.comments && b.has.param) ed.emit('backup:full');
+    win('バックアップ完了', h('div', {},
+      h('div', { class: 'ok-box', html: `✔ バックアップを作成しました<br><b>${b.file}</b>` }),
+      h('ul', {},
+        h('li', {}, `プログラム：${countSteps(p)}ステップ`),
+        h('li', {}, `デバイスコメント：${b.has.comments ? Object.keys(p.comments).length + '件' : 'なし'}`),
+        h('li', {}, `デバイスメモリ：${b.devices ? countDev(b.devices) + '点（0以外の値）' : h('span', { class: 'warn' }, '含まれていません')}`)),
+      !b.has.devices ? h('div', { class: 'err-box' }, '⚠ デバイスメモリを含めていません。CPU交換やバッテリ切れで設定値が消えると、このファイルでは元に戻せません。') : null,
+      h('p', { class: 'note' }, 'バックアップ一覧は「オンライン → PLCリストア」から確認できます。')), { width: 460 });
+  } }, '実行'), h('button', { class: 'btn', onclick: () => w.close() }, 'キャンセル'));
+}
+
+export async function restorePLC(ed) {
+  const o = ed.online;
+  if (!checkOnline(ed)) return;
+  let chosen = null;
+  const listBox = h('div', { class: 'bk-list' });
+  const detail = h('div', { class: 'bk-detail' });
+  const cG = h('input', { type: 'checkbox', checked: true });
+  const cC = h('input', { type: 'checkbox', checked: true });
+  const cD = h('input', { type: 'checkbox', checked: true });
+  const cE = h('input', { type: 'checkbox', checked: true });
+  const pick = (b) => {
+    chosen = b;
+    listBox.querySelectorAll('.bk-item').forEach((x) => x.classList.toggle('cur', x._b === b));
+    const d = new Date(b.date);
+    detail.innerHTML = '';
+    detail.append(
+      h('div', {}, h('b', {}, b.file)),
+      h('div', { class: 'note' }, `${d.toLocaleString()}　${b.who || ''} ${b.why || ''}`),
+      h('div', {}, `プログラム ${countSteps(b.program)}ステップ／コメント ${b.has.comments ? 'あり' : 'なし'}／デバイスメモリ ${b.devices && b.has.devices ? countDev(b.devices) + '点' : 'なし'}`));
+    cD.disabled = !(b.devices && (b.has.devices || b.has.tc));
+    if (cD.disabled) cD.checked = false;
+  };
+  const renderList = () => {
+    listBox.innerHTML = '';
+    const l = backups.list();
+    if (!l.length) listBox.appendChild(h('div', { class: 'note' }, 'バックアップがありません。先に「PLCバックアップ」を行うか、ファイルから開いてください。'));
+    l.forEach((b) => {
+      const it = h('div', { class: 'bk-item' }, h('span', {}, b.file), h('span', { class: 'bk-tags' }, b.has.devices ? '📦デバイス' : '', b.has.comments ? ' 💬コメント' : ''));
+      it._b = b; it.onclick = () => pick(b);
+      listBox.appendChild(it);
+    });
+  };
+  const openFile = () => {
+    const inp = h('input', { type: 'file', accept: '.json' });
+    inp.onchange = async () => {
+      try {
+        const j = JSON.parse(await inp.files[0].text());
+        if (j.format !== 'plctrain-backup' || !j.program) throw new Error('バックアップファイルではありません');
+        backups.add(j); renderList(); pick(backups.list()[0]);
+      } catch (err) { toast('開けませんでした: ' + err.message, 'err'); }
+    };
+    inp.click();
+  };
+  renderList();
+  const body = h('div', { class: 'bk-dlg' },
+    h('p', {}, '書き戻すバックアップを選択してください。'),
+    listBox, h('button', { class: 'link', onclick: openFile }, '📂 ファイルから開く…'),
+    detail,
+    h('table', { class: 'tbl' },
+      h('tr', {}, h('td', {}, cG), h('td', {}, 'パラメータ＋プログラム をPLCに書込')),
+      h('tr', {}, h('td', {}, cC), h('td', {}, 'デバイスコメント をPLCに書込')),
+      h('tr', {}, h('td', {}, cD), h('td', { html: '<b>デバイスメモリ</b>（設定値・生産数など）をPLCに書込' })),
+      h('tr', {}, h('td', {}, cE), h('td', {}, 'エディタにも読み込む（以後の照合・モニタ用）'))),
+    h('p', { class: 'note' }, '⚠ デバイスメモリを書き込むと、PLC内の現在値はバックアップ時点の値に置き換わります。稼働中の生産数などが戻ってしまわないか確認してから行います。'));
+  const row = h('div', { class: 'btn-row' });
+  body.appendChild(row);
+  const w = win('PLCリストア（バックアップから書き戻し）', body, { modal: true, width: 580 });
+  const l0 = backups.list(); if (l0.length) pick(l0[0]);
+  row.append(h('button', { class: 'btn primary', onclick: async () => {
+    if (!chosen) { toast('バックアップを選択してください', 'warn'); return; }
+    if (!cG.checked && !cD.checked) { toast('書き込む対象を選んでください', 'warn'); return; }
+    w.close();
+    if (o.running()) {
+      const a = await confirmBox('PLCリストア', 'PLCはRUN中です。リモートSTOPしてから書き込みますか？', ['リモートSTOPして書込', 'キャンセル']);
+      if (a !== 0) return;
+      o.remoteStop = true; ed.emit('remoteStop');
+    }
+    await progressBar('PLC書込中（リストア）', 1400);
+    const b = chosen;
+    if (cG.checked) {
+      const p = cloneProgram(b.program);
+      if (!cC.checked) p.comments = {};
+      o.setPlcProgram(p, cC.checked && b.has.comments);
+      ed.emit('write'); ed.emit('restore');
+    }
+    if (cD.checked && b.devices) { loadDevices(o.plc, b.devices); ed.emit('restore:dev'); }
+    if (cE.checked) { ed.snapshot(); ed.loadProgram(cloneProgram(b.program), { keepUndo: true }); }
+    if (o.switchPos === 'RUN') {
+      const c = await confirmBox('PLCリストア', 'リストアが完了しました。リモートRUNしますか？', ['はい（RUN）', 'いいえ']);
+      if (c === 0) { o.remoteStop = false; ed.emit('remoteRun'); }
+    } else toast('リストア完了。本体スイッチをRUNにすると運転を開始します', 'ok', 5000);
+  } }, '書込実行'), h('button', { class: 'btn', onclick: () => w.close() }, 'キャンセル'));
+}
+
+// 訓練用：CPUユニット交換・バッテリ切れでPLCのメモリが消えた状態にする
+export function simulateMemoryLoss(ed) {
+  const o = ed.online;
+  o.plcProgram = null; o.plcComments = null; o.plcHasComments = false;
+  o.plc.load({ rows: [], comments: {} });
+  o.plc.clearDevices(true);
+  ed.emit('cpuReplace');
+}

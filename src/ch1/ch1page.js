@@ -4,6 +4,7 @@ import { Hardware, SCENARIOS, TP } from './hw.js';
 import { Panel3D } from './panel3d.js';
 import { COMPONENTS, TOUR_ORDER, SHORT } from './components.js';
 import { mountLessonPanel } from '../lessons/lessonPanel.js';
+import { SensorBench } from './sensorBench.js';
 
 export const CH1_LESSONS = [
   {
@@ -60,6 +61,55 @@ export const CH1_LESSONS = [
       { t: 'ELBをONに戻す', check: (c) => c.measured.size >= 3 && c.hw.elb },
     ],
   },
+  {
+    id: '1-4', title: 'センサの種類と選び方（近接・光電・シリンダスイッチ）', bench: 'prox',
+    intro: `<p>中央の<b>センサ実習台</b>で、現場でよく使うセンサを動かしてみましょう。上のタブで切り替えます。</p>
+<table class="tbl"><tr><th>種類</th><th>何を検出？</th><th>主な用途</th></tr>
+<tr><td><b>近接センサ</b>（誘導形）</td><td>金属（非接触）</td><td>原点・位置確認、金属ワーク有無</td></tr>
+<tr><td>近接センサ（静電容量形）</td><td>樹脂・液体なども</td><td>タンクの液面、樹脂ワーク</td></tr>
+<tr><td><b>光電センサ</b></td><td>光を遮る・反射する物体</td><td>ワーク到着・通過・カウント</td></tr>
+<tr><td>ファイバセンサ</td><td>小さい物（光ファイバで導光）</td><td>狭い場所、小物部品</td></tr>
+<tr><td><b>シリンダスイッチ</b></td><td>ピストンの磁石</td><td>シリンダの前進端・後退端</td></tr>
+<tr><td>リミットスイッチ</td><td>機械的に押される</td><td>ドア・ストロークエンド（確実・安全用途）</td></tr>
+<tr><td>圧力スイッチ</td><td>エア・油の圧力</td><td>元圧低下の検出、吸着確認</td></tr></table>
+<h4>配線の形式（交換時に必ず合わせる）</h4>
+<ul><li><b>3線式</b>：茶(+24V)・青(0V)・黒(出力)。<b>NPN</b>＝ONで黒が0V側へ（プラスコモン入力用）、<b>PNP</b>＝ONで黒が+24V側へ（マイナスコモン入力用）</li>
+<li><b>2線式</b>：茶・青の2本。配線は簡単だが、OFFでも<b>漏れ電流</b>が流れ、入力ユニットによっては誤ってONになることがある</li></ul>
+<p class="note">💡 型式が同じでも「NO/NC」「L-ON/D-ON」「NPN/PNP」が違うと動きません。交換品は<b>型式の末尾まで</b>確認しましょう。</p>`,
+    tasks: [
+      { t: '近接センサ：金属を近づけて、動作表示灯（橙）を点ける', check: (c) => c.bench.on.has('prox') },
+      { t: '近接センサ：「樹脂」を選んで、検出できないことを確認する', check: (c) => c.bench.prox.mat === 'resin' && c.bench.prox.dist < 2 },
+      { t: '光電センサ：ワーク通過で出力が点くのを見る', check: (c) => c.bench.on.has('photo') },
+      { t: '光電センサ：回帰反射形で「光沢のある金属」を試す（なぜ検出しにくい？）', check: (c) => c.bench.photo.type === 'retro' && c.bench.photo.work === 'metal' },
+      { t: 'シリンダスイッチ：前進させてスイッチのLEDを点ける', check: (c) => c.bench.on.has('cyl') },
+    ],
+    quiz: [
+      { q: 'アルミ製のワークを近接センサ（誘導形）で検出したい。注意点は？', opts: ['鉄と同じ距離で検出できる', '検出距離が鉄より大きく短くなる', 'アルミは一切検出できない'], a: 1, exp: '誘導形は鉄が基準。アルミ・銅は検出距離が4〜5割程度まで下がります。' },
+      { q: '透明なペットボトルを確実に検出したい。一番まずい選択は？', opts: ['透過形でしきい値を高めに調整', '透明体検出用の回帰反射形を使う', '拡散反射形をそのまま使う'], a: 2, exp: '透明体は光をほとんど反射しないので、拡散反射形は苦手です。' },
+      { q: 'プラスコモン（シンク入力）の入力ユニットに付けるセンサは？', opts: ['NPN出力', 'PNP出力', 'どちらでもよい'], a: 0 },
+      { q: '2線式センサで「OFFのはずなのに入力LEDがうっすら点く・ONのまま」。考えられる原因は？', opts: ['漏れ電流', '電源電圧が高すぎる', 'センサの寿命で検出距離が伸びた'], a: 0, exp: '2線式はOFF時も動作用に少し電流が流れます。入力ユニットのOFF電流仕様と合わないと誤ONします。' },
+    ],
+  },
+  {
+    id: '1-5', title: 'センサの調整実習（感度・位置合わせ）', bench: 'cyl',
+    intro: `<p>センサは「付ければ動く」ではなく、<b>余裕を持って検出するように調整</b>して初めて安定します。ギリギリの調整は「ときどき止まる」トラブルの元です。</p>
+<h4>課題</h4>
+<ol><li><b>シリンダスイッチ</b>：前進端スイッチが<b>ずれて</b>います。前進端で点灯する範囲の<b>中央</b>に合わせましょう（LEDが点く位置と消える位置の中間）</li>
+<li><b>近接センサ</b>：アルミのワークを<b>安定検出</b>できる距離にする（定格×材質係数×80%以内）</li>
+<li><b>光電センサ（透過形）</b>：透明ボトルを安定検出（しきい値を「ワークあり」と「なし」の中間に）</li>
+<li><b>光電センサ（拡散反射形）</b>：黒い樹脂を安定検出（背景は検出しない）</li></ol>
+<p class="note">💡 アンプの緑の帯（しきい値±余裕）の外に、「ワークあり」「ワークなし」の両方の受光量が出ていれば安定です。</p>`,
+    tasks: [
+      { t: 'シリンダスイッチを前進端の動作範囲の中央に合わせる（±1.5mm）', check: (c) => c.bench.done.cyl },
+      { t: '近接センサでアルミを安定検出する', check: (c) => c.bench.done.proxAl },
+      { t: '光電センサで透明ボトルを安定検出する', check: (c) => c.bench.done.photoClear },
+      { t: '拡散反射形で黒い樹脂を安定検出する', check: (c) => c.bench.done.photoBlack },
+    ],
+    quiz: [
+      { q: 'シリンダスイッチを固定する位置として最も良いのは？', opts: ['LEDが点いた瞬間の位置', 'LEDが点灯する範囲の中央', 'LEDが消える直前の位置'], a: 1, exp: '範囲の端だと、振動・温度・ピストンの止まり位置のばらつきでON/OFFがばたつきます。' },
+      { q: '光電センサのレンズが汚れて受光量が下がってきた。最初に誤動作しやすいのは？', opts: ['しきい値に余裕がある設定', 'しきい値ギリギリの設定', 'どちらも同じ'], a: 1 },
+    ],
+  },
 ];
 
 for (const s of SCENARIOS) {
@@ -88,6 +138,8 @@ export function mountCh1(container, lessonId, nav) {
   const view = h('div', { class: 'ch1-view' });
   center.appendChild(view);
   root.append(left, center);
+  const bench = new SensorBench(center, { onExit: () => bench.hide() });
+  ctx.bench = bench.state;
 
   // ツールバー
   const tb = h('div', { class: 'ch1-toolbar' });
@@ -97,7 +149,7 @@ export function mountCh1(container, lessonId, nav) {
   const syncElb = () => { elbBtn.textContent = hw.elb ? '⚡ ELB：ON（電源投入中）' : '⛔ ELB：OFF（電源遮断）'; elbBtn.classList.toggle('danger', !hw.elb); };
   elbBtn.onclick = () => { hw.elb = !hw.elb; syncElb(); toast(hw.elb ? 'ELBを投入しました' : 'ELBを切りました。盤内の電源が遮断されます（一次側には電気が来ています！）', hw.elb ? 'info' : 'warn'); };
   syncElb();
-  tb.append(vbtn('全体', 'all'), vbtn('盤全体', 'panel'), vbtn('PLC', 'plc'), vbtn('盤下部', 'lower'), vbtn('装置', 'field'), h('span', { class: 'tb-sep' }), testerBtn, elbBtn);
+  tb.append(vbtn('全体', 'all'), vbtn('盤全体', 'panel'), vbtn('PLC', 'plc'), vbtn('盤下部', 'lower'), vbtn('装置', 'field'), h('span', { class: 'tb-sep' }), testerBtn, elbBtn, h('span', { class: 'tb-sep' }), h('button', { class: 'btn small', onclick: () => bench.show() }, '🧪 センサ実習台'));
   center.appendChild(tb);
 
   // 情報カード
@@ -198,15 +250,19 @@ export function mountCh1(container, lessonId, nav) {
     if (id === 'inv') act('STOP/RESETキーを押す', () => hw.resetInverter());
     if (id === 'frl') act(hw.valveOpen ? '供給バルブを閉じる' : '供給バルブを開ける', () => { hw.valveOpen = !hw.valveOpen; return hw.valveOpen ? 'バルブを開けました' : 'バルブを閉じました'; });
     const st = statusText(id);
-    info.append(
+    info.append(...[
       h('div', { class: 'info-head' }, h('span', { class: 'cat' }, c.cat), h('b', {}, c.name), h('button', { class: 'win-x', onclick: () => info.classList.add('hidden') }, '×')),
       st ? h('div', { class: 'info-state' }, '現在の状態：' + st) : null,
       h('div', { class: 'info-role', html: c.role }),
       h('div', { class: 'info-sec' }, '👀 見るポイント'), h('ul', {}, ...c.points.map((p) => h('li', { html: p }))),
       h('div', { class: 'info-sec' }, '⚠ よくあるトラブル'), h('ul', {}, ...c.troubles.map((p) => h('li', { html: p }))),
       c.tip ? h('div', { class: 'note', html: '💡 ' + c.tip }) : null,
+      c.how ? h('details', { class: 'info-more' }, h('summary', {}, '⚙ 仕組み'), h('div', { html: c.how })) : null,
+      c.spec ? h('details', { class: 'info-more' }, h('summary', {}, '📋 仕様の見方・選定のポイント'), h('ul', {}, ...c.spec.map((p) => h('li', { html: p })))) : null,
+      c.inspect ? h('details', { class: 'info-more' }, h('summary', {}, '🔧 点検・交換の注意'), h('ul', {}, ...c.inspect.map((p) => h('li', { html: p })))) : null,
+      ['ph1', 'ph2', 'cyl'].includes(id) ? h('button', { class: 'btn small', onclick: () => bench.show(id === 'cyl' ? 'cyl' : 'photo') }, '🧪 センサ実習台で試す') : null,
       acts.children.length ? acts : null,
-      h('button', { class: 'link', onclick: () => p3.focusComp(id) }, '🔍 この機器にズーム'));
+      h('button', { class: 'link', onclick: () => p3.focusComp(id) }, '🔍 この機器にズーム')].filter(Boolean));
   }
   function statusText(id) {
     const s = hw.state; if (!s) return '';
@@ -242,10 +298,12 @@ export function mountCh1(container, lessonId, nav) {
       fixBtn = h('button', { class: 'btn', onclick: () => { const msg = L.scenario.fix(hw); toast('🔧 ' + msg, 'ok', 7000); fixBtn.disabled = true; } }, '🔧 修理する（原因を取り除く）');
       const wrap = h('div', { class: 'fix-box' }, h('p', { class: 'note' }, '原因が分かったら、修理して復旧させましょう（クイズ正解後に推奨）。'), fixBtn, h('button', { class: 'btn small', onclick: () => loadLesson(L.id) }, '↺ 最初からやり直す'));
       lessonBox.querySelector('.ls-body').appendChild(wrap);
-      if (L.id === '1-7' || L.id === '1-8') toast('運転ボタンを押して、しばらく様子を見てみましょう', 'info');
+      if (L.scenario.faults.invOC || L.scenario.faults.thrOver) toast('運転ボタンを押して、しばらく様子を見てみましょう', 'info');
     }
     renderList(L.id);
     if (id === '1-3') setTester(true);
+    bench.reset();
+    if (L.bench) bench.show(L.bench); else bench.hide();
   };
   function renderList(cur) {
     list.innerHTML = '';
@@ -266,7 +324,8 @@ export function mountCh1(container, lessonId, nav) {
     const dt = Math.min(100, now - last); last = now; acc += dt;
     while (acc >= 10) { hw.step(10); acc -= 10; }
     if (!hw.state) hw.state = hw.calc();
-    p3.update(); p3.render();
+    bench.update(dt);
+    if (!bench.visible) { p3.update(); p3.render(); }
     const s = hw.state;
     lampR.classList.toggle('on', s.lampRun); lampA.classList.toggle('on', s.lampAlarm);
     for (const k in ledEls) ledEls[k].classList.toggle('on', k[0] === 'X' ? !!s.X[k] : !!s.Yint[k]);
@@ -278,7 +337,7 @@ export function mountCh1(container, lessonId, nav) {
   raf = requestAnimationFrame(loop);
 
   return {
-    destroy() { cancelAnimationFrame(raf); panelCtl && panelCtl.stop(); p3.dispose(); root.remove(); },
+    destroy() { cancelAnimationFrame(raf); panelCtl && panelCtl.stop(); p3.dispose(); bench.dispose(); root.remove(); },
     loadLesson,
   };
 }

@@ -85,7 +85,7 @@ function editorLesson(id) {
     next: () => { location.hash = nx ? '#/lesson/' + nx.id : '#/estimate/7-1'; },
   });
   const nav = h('div', { class: 'ls-nav' },
-    idx > 0 ? h('a', { href: '#/lesson/' + EDITOR_LESSONS[idx - 1].id }, '◀ 前') : h('a', { href: '#/ch1/1-13' }, '◀ 第1章'),
+    idx > 0 ? h('a', { href: '#/lesson/' + EDITOR_LESSONS[idx - 1].id }, '◀ 前') : h('a', { href: '#/ch1/' + CH1_LESSONS[CH1_LESSONS.length - 1].id }, '◀ 第1章'),
     h('a', { href: '#/' }, 'カリキュラム'),
     h('a', { href: '#', onclick: (e) => { e.preventDefault(); try { localStorage.removeItem('plctrain.lesson.' + id + '.work'); } catch { /* 保存不可 */ } render(); } }, '↺ やり直す'),
     nx ? h('a', { href: '#/lesson/' + nx.id }, '次 ▶') : h('a', { href: '#/estimate/7-1' }, '第7章 ▶'));

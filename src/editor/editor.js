@@ -4,7 +4,7 @@ import { PLC, COLS, OUTCOL, emptyRow, newProgram, cloneProgram, validate, countS
 import { parseInstr, cellText, MN_HELP } from '../plc/instr.js';
 import { Machine, SimpleWiring, DEFAULT_COMMENTS } from '../sim/machine.js';
 import { MachineView } from '../sim/machineView.js';
-import { OnlineState, PlcUnitView, openConnDialog, writeToPLC, readFromPLC, verifyWithPLC, remoteOp, onlineChange } from './online.js';
+import { OnlineState, PlcUnitView, openConnDialog, writeToPLC, readFromPLC, verifyWithPLC, remoteOp, onlineChange, backupPLC, restorePLC } from './online.js';
 import { openDevMon, openCurChange, openSearch, openComments, openCrossRef } from './tools.js';
 
 const CW0 = 84, RH = 58, GUT = 54, TOP = 6;
@@ -120,6 +120,8 @@ export class LadderEditor {
         ['PLC書込', () => writeToPLC(this)],
         ['PLC読出', () => readFromPLC(this)],
         ['PLCとの照合', () => verifyWithPLC(this)],
+        ['PLCバックアップ（デバイスメモリ含む一括読出）', () => backupPLC(this)],
+        ['PLCリストア（バックアップから書き戻し）', () => restorePLC(this)],
         ['リモート操作（RUN/STOP）', () => remoteOp(this)],
         ['モニタ開始  F3', () => this.startMonitor()],
         ['モニタ停止  Ctrl+F3', () => this.setMode('write')],
@@ -172,6 +174,8 @@ export class LadderEditor {
       btn('⤓PLC', '', 'PLC書込', () => writeToPLC(this)),
       btn('⤒PLC', '', 'PLC読出', () => readFromPLC(this)),
       btn('≡', '', 'PLCとの照合', () => verifyWithPLC(this)),
+      btn('💾BK', '', 'PLCバックアップ（プログラム＋コメント＋デバイスメモリ）', () => backupPLC(this)),
+      btn('♻RS', '', 'PLCリストア（バックアップから書き戻し）', () => restorePLC(this)),
       btn('▦', '', 'デバイス一括モニタ', () => openDevMon(this)),
       btn('✐', '', '現在値変更', () => openCurChange(this)),
     );

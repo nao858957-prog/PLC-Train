@@ -1,7 +1,9 @@
 // 第2〜6章：ラダーエディタを使うレッスン定義
 import { newProgram } from '../plc/plc.js';
 import { DEFAULT_COMMENTS } from '../sim/machine.js';
-import { PROG_RUNLAMP, PROG_AUTO, PROG_AUTO_MODIFIED, PROG_TIMER, PROG_COUNT, PROG_BUG_STOP } from './programs.js';
+import { PROG_RUNLAMP, PROG_AUTO, PROG_AUTO_MODIFIED, PROG_TIMER, PROG_COUNT, PROG_BUG_STOP, PROG_SETTING } from './programs.js';
+import { simulateMemoryLoss } from '../editor/online.js';
+import { h, toast } from '../ui.js';
 import { runSpec, runMachine } from './tester.js';
 
 const blank = () => { const p = newProgram(16); p.comments = { ...DEFAULT_COMMENTS }; return p; };
@@ -124,6 +126,48 @@ export const EDITOR_LESSONS = [
       { t: 'モニタを開始する（F3）', check: ev('monitor') },
     ],
     quiz: [{ q: '既設設備のプログラムを修正するとき、最初にやるべきことは？', opts: ['手元のファイルを修正してすぐ書込', 'PLC読出してバックアップを取る', 'PLCをリセットする'], a: 1, exp: '現場のPLCが「正」です。必ず読出→保存してから作業します。' }],
+  },
+
+  {
+    id: '2-6', ch: 2, title: 'PLCのバックアップと復元（デバイスデータも取る）',
+    intro: `<p>この装置は、現場で<b>ロット数（D10）</b>を設定して運転しています。D10の値はプログラムの中には書かれておらず、<b>PLCのデバイスメモリにだけ</b>入っています。</p>
+<table class="tbl"><tr><th>データ</th><th>中身</th><th>プログラム読出だけで戻る？</th></tr>
+<tr><td>パラメータ</td><td>I/O割付・ラッチ範囲・IPアドレス</td><td>△（対象に含めれば）</td></tr>
+<tr><td>プログラム</td><td>ラダー回路</td><td>○</td></tr>
+<tr><td>デバイスコメント</td><td>X0「運転PB」などの説明</td><td>△ PLCに書いてあれば</td></tr>
+<tr><td><b>デバイスメモリ</b></td><td><b>設定値・生産数・レシピ・補正値</b></td><td><b style="color:#d93025">×（別に取らないと消える）</b></td></tr></table>
+<h4>バックアップの手順（現場の鉄則）</h4>
+<ol><li>接続して <b>オンライン → PLCバックアップ</b>（ツールバー「💾BK」）</li>
+<li>対象：<b>パラメータ・プログラム・コメント・デバイスメモリ</b>すべてにチェック</li>
+<li>ファイル名は <b>設備番号_日付_時刻</b>。変更前と変更後の両方を残す</li>
+<li>共有フォルダなど、<b>PC以外の場所</b>にも保管する</li></ol>
+<p>バックアップが取れたら、下のボタンで<b>「CPUユニット交換（メモリ消去）」</b>を起こしてみましょう。その後 <b>オンライン → PLCリストア</b>（「♻RS」）で復旧します。</p>
+<p class="note">💡 デバイスメモリは<b>運転中も変わり続けます</b>（生産数など）。いつの値か分かるよう、日時を必ず記録します。リストアすると生産数もバックアップ時点に戻るので注意。</p>`,
+    setup: (ed) => {
+      online(ed, { connected: true, run: true, prog: PROG_SETTING(), editor: blank() });
+      ed.online.plc.setWord('D10', 500); ed.online.plc.setWord('D100', 123);
+      ed.listeners.push((e) => { if (e === 'cpuReplace' || e === 'restore:dev') ed.events.delete('on:Y20'); });
+    },
+    extra: (body, ed) => {
+      const b = h('button', { class: 'btn danger' }, '⚠ CPUユニット交換（メモリ消去）を発生させる');
+      b.onclick = () => {
+        if (!ed.events.has('backup')) { toast('先にバックアップを取りましょう！（取らずに交換すると復旧できません）', 'warn', 5000); return; }
+        simulateMemoryLoss(ed);
+        toast('CPUユニットを新品に交換しました。<b>プログラムも設定値も空</b>です（ERROR点滅）', 'err', 6000);
+      };
+      body.appendChild(h('div', { class: 'fix-box' }, b));
+    },
+    tasks: [
+      { t: 'デバイス一括モニタで D10（ロット数設定）の値を確認する', check: ev('devmon') },
+      { t: 'PLCバックアップ：パラメータ・プログラム・コメント・デバイスメモリをすべて含めて保存', check: ev('backup:full') },
+      { t: '「CPUユニット交換」を発生させる', check: ev('cpuReplace') },
+      { t: 'PLCリストアで、デバイスメモリも含めて書き戻す', check: (ed) => ed.events.has('restore:dev') && ed.online.hasProgram() && ed.online.plc.getWord('D10') === 500 },
+      { t: '運転PBを押して、コンベアが動くことを確認する', check: (ed) => ed.events.has('cpuReplace') && ed.events.has('restore:dev') && ed.events.has('on:Y20') },
+    ],
+    quiz: [
+      { q: 'プログラムだけを書き戻したら、コンベアが動かない。D10を見ると0だった。原因は？', opts: ['プログラムのバグ', 'ロット数設定（デバイスメモリ）がバックアップ・復元されていない', 'PLCの故障'], a: 1, exp: 'D10=0 なので「生産数≧ロット数」が最初から成立し、ロット完了扱いでコンベアが止まっています。設定値はデバイスメモリにしかありません。' },
+      { q: 'バックアップのタイミングとして適切でないものは？', opts: ['プログラム変更の前と後', 'CPU・バッテリ交換の前', 'トラブルで設備が止まってから初めて取る'], a: 2, exp: '止まってからでは、正常時のデータが残っていないことがあります。定期的に、そして変更の前後に取ります。' },
+    ],
   },
 
   // ===================== 第3章 =====================

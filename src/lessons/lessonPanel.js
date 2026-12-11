@@ -57,6 +57,7 @@ export function mountLessonPanel(container, lesson, ctx, { runTest, next, chapte
     progress.done(lesson.id) ? h('span', { class: 'badge ok' }, '修了') : null);
   const body = h('div', { class: 'ls-body' });
   body.appendChild(h('div', { class: 'ls-intro', html: lesson.intro || '' }));
+  if (lesson.extra) lesson.extra(body, ctx);
 
   let taskEls = [];
   if (lesson.tasks) {
@@ -72,7 +73,8 @@ export function mountLessonPanel(container, lesson, ctx, { runTest, next, chapte
     const first = progress.mark(lesson.id);
     doneBox.classList.remove('hidden');
     doneBox.innerHTML = '';
-    doneBox.append(h('div', {}, '🎉 レッスン完了！'), next ? h('button', { class: 'btn primary', onclick: next }, '次のレッスンへ ▶') : null);
+    doneBox.append(h('div', {}, '🎉 レッスン完了！'));
+    if (next) doneBox.append(h('button', { class: 'btn primary', onclick: next }, '次のレッスンへ ▶'));
     if (first) toast(`レッスン ${lesson.id} 修了！`, 'ok');
   };
   if (lesson.quiz) {
