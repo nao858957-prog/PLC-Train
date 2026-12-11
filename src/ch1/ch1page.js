@@ -50,7 +50,8 @@ export const CH1_LESSONS = [
     id: '1-3', title: 'テスター（マルチメータ）の使い方',
     intro: `<p>右下の<b>テスター</b>を使って測定してみましょう。上の「🔧テスター」ボタンを押すと、測定できる端子（金色の点）が表示されます。</p>
 <ol><li>レンジを選ぶ（<b>DCV</b>＝直流電圧、<b>ACV</b>＝交流電圧、<b>Ω</b>＝抵抗）</li>
-<li>端子をクリック → 1回目が<b>赤プローブ（＋）</b>、2回目が<b>黒プローブ（−/COM）</b></li>
+<li>端子の近くで<b>左クリック＝赤プローブ（＋）</b>、<b>右クリック＝黒プローブ（−/COM）</b>。マウスが少しずれていても、一番近い端子に吸い付きます（黄色く光る端子が対象）</li>
+<li>入力ユニットなど端子が並んでいるところは、<kbd>←</kbd><kbd>→</kbd>キーで赤プローブを隣の端子へ移せます（<kbd>Shift</kbd>＋矢印で黒）。黒を「0V」「入力COM」に固定するボタンや、端子一覧からの選択もあります</li>
 <li>表示を読む</li></ol>
 <p>視点ボタン「盤全体」「PLC」「盤下部」を使うと端子をクリックしやすくなります。端子にマウスを乗せると名前が出ます。</p>
 <p class="note">💡 直流は赤・黒を逆にするとマイナス表示になります。交流は向き関係なし。</p>`,
@@ -168,12 +169,33 @@ export function mountCh1(container, lessonId, nav) {
     return b;
   });
   modeBtns[0].classList.add('on');
+  // 端子を一覧から選ぶ（マウスで当てにくいとき）
+  const tpGroups = {};
+  for (const [k, v] of Object.entries(TP)) {
+    const g = v.label.startsWith('入力') || k === 'IN_COM' ? 'PLC 入力ユニット' : v.label.startsWith('出力') || k === 'OUT_COM' ? 'PLC 出力ユニット' : k.startsWith('TB_') ? '端子台 TB1' : k.startsWith('INV') ? 'インバータ' : '電源・保護・リレー';
+    (tpGroups[g] = tpGroups[g] || []).push([k, v.label]);
+  }
+  const mkSel = (which) => {
+    const e = h('select', { class: 'probe-sel ' + which }, h('option', { value: '' }, '（外す）'),
+      ...Object.entries(tpGroups).map(([g, list]) => h('optgroup', { label: g }, ...list.map(([k, l]) => h('option', { value: k }, l)))));
+    e.onchange = () => { probes[which] = e.value || null; doMeasure(); };
+    return e;
+  };
+  const selR = mkSel('red'), selB = mkSel('black');
+  const syncProbeSel = () => { selR.value = probes.red || ''; selB.value = probes.black || ''; };
+  const quickB = (label, id) => h('button', { class: 'btn tiny', onclick: () => { probes.black = id; syncProbeSel(); doMeasure(); } }, label);
   const meter = h('div', { class: 'meter hidden' },
     h('div', { class: 'meter-head' }, 'デジタルテスター', h('button', { class: 'win-x', onclick: () => setTester(false) }, '×')),
     disp, h('div', { class: 'meter-modes' }, ...modeBtns), pinfo, warn,
-    h('button', { class: 'btn tiny', onclick: () => { probes = { red: null, black: null }; doMeasure(); } }, 'プローブを外す'));
+    h('div', { class: 'probe-row' }, h('span', { class: 'pr red' }, '赤'), selR),
+    h('div', { class: 'probe-row' }, h('span', { class: 'pr blk' }, '黒'), selB),
+    h('div', { class: 'probe-quick' }, h('span', {}, '黒を固定：'), quickB('0V（TB1-2）', 'TB_2'), quickB('入力COM', 'IN_COM'), quickB('24V −V', 'PS_M')),
+    h('div', { class: 'btn-row left' },
+      h('button', { class: 'btn tiny', onclick: () => { probes = { red: probes.black, black: probes.red }; syncProbeSel(); doMeasure(); } }, '⇄ 赤黒入替'),
+      h('button', { class: 'btn tiny', onclick: () => { probes = { red: null, black: null }; syncProbeSel(); doMeasure(); } }, 'プローブを外す')),
+    h('div', { class: 'meter-help' }, '端子の近くで 左クリック＝赤／右クリック＝黒。← → で赤を隣の端子へ（Shift＋← →で黒）、X で入替。'));
   center.appendChild(meter);
-  const setTester = (on) => { p3.testerMode = on; meter.classList.toggle('hidden', !on); testerBtn.classList.toggle('on', on); if (on && !probes.red) pinfo.innerHTML = '端子（金色の点）をクリック：1回目＝<b style="color:#d00">赤</b>、2回目＝<b>黒</b>'; };
+  const setTester = (on) => { p3.testerMode = on; meter.classList.toggle('hidden', !on); testerBtn.classList.toggle('on', on); if (on && !probes.red) pinfo.innerHTML = '端子（金色の点）の近くで<b style="color:#d00">左クリック＝赤</b>、<b>右クリック＝黒</b>'; };
   testerBtn.onclick = () => setTester(!p3.testerMode);
   const doMeasure = () => {
     const lab = (k) => (k ? TP[k].label : '—');
@@ -186,12 +208,29 @@ export function mountCh1(container, lessonId, nav) {
     const key = probes.red + '|' + probes.black;
     if ((key === 'PS_P|PS_M' && meterMode === 'DCV') || (/ELB_[RS]1\|ELB_[RS]1/.test(key) && meterMode === 'ACV') || (/CR1_A[12]\|CR1_A[12]/.test(key) && meterMode === 'OHM' && !hw.elb)) ctx.measured.add(key);
   };
-  let nextProbe = 'red';
-  const onTestPoint = (id) => {
-    if (nextProbe === 'red') { probes.red = id; probes.black = null; nextProbe = 'black'; }
-    else { probes.black = id; nextProbe = 'red'; }
+  const onTestPoint = (id, which = 'red') => {
+    probes[which] = id;
+    syncProbeSel();
     doMeasure();
   };
+  // 同じ端子台・ユニットの隣の端子へ（矢印キー）
+  const TP_IDS = Object.keys(TP);
+  const groupOf = (id) => id.replace(/_[^_]*$/, '');
+  const stepProbe = (which, dir) => {
+    const cur = probes[which];
+    if (!cur) return;
+    const g = TP_IDS.filter((k) => groupOf(k) === groupOf(cur));
+    const i = g.indexOf(cur) + dir;
+    if (i < 0 || i >= g.length) return;
+    probes[which] = g[i]; syncProbeSel(); doMeasure();
+  };
+  const onKey = (e) => {
+    if (!p3.testerMode || /INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName || '')) return;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { stepProbe(e.shiftKey ? 'black' : 'red', 1); e.preventDefault(); }
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { stepProbe(e.shiftKey ? 'black' : 'red', -1); e.preventDefault(); }
+    else if (e.key === 'x' || e.key === 'X') { probes = { red: probes.black, black: probes.red }; syncProbeSel(); doMeasure(); }
+  };
+  window.addEventListener('keydown', onKey);
 
   // 操作ボックス（HTML）
   const m = hw.m;
@@ -287,7 +326,7 @@ export function mountCh1(container, lessonId, nav) {
     hw.reset(L.scenario ? L.scenario.faults : {});
     syncElb();
     ctx.visited.clear(); ctx.measured.clear();
-    probes = { red: null, black: null }; doMeasure();
+    probes = { red: null, black: null }; syncProbeSel(); doMeasure();
     info.classList.add('hidden');
     es.classList.remove('pressed');
     panelCtl && panelCtl.stop();
@@ -337,7 +376,7 @@ export function mountCh1(container, lessonId, nav) {
   raf = requestAnimationFrame(loop);
 
   return {
-    destroy() { cancelAnimationFrame(raf); panelCtl && panelCtl.stop(); p3.dispose(); bench.dispose(); root.remove(); },
+    destroy() { window.removeEventListener('keydown', onKey); cancelAnimationFrame(raf); panelCtl && panelCtl.stop(); p3.dispose(); bench.dispose(); root.remove(); },
     loadLesson,
   };
 }

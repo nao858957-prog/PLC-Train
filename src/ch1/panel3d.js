@@ -50,6 +50,9 @@ export class Panel3D {
       downAt = null;
       if (moved < 5) this.pick(e);
     });
+    // テスター中の右クリック＝黒プローブ（ブラウザのメニューは出さない）
+    el.addEventListener('contextmenu', (e) => { if (this.testerMode) e.preventDefault(); });
+    el.addEventListener('pointerleave', () => { this.hoverTp = null; this.tip.classList.add('hidden'); });
     el.addEventListener('pointermove', (e) => this.hover(e));
     this.tip = document.createElement('div');
     this.tip.className = 'tp-tip hidden';
@@ -608,8 +611,9 @@ export class Panel3D {
     for (const t of this.tps) {
       t.visible = this.testerMode;
       const sel = this.cb.probeState ? this.cb.probeState(t.userData.tp) : null;
-      t.material.emissive.set(sel === 'red' ? '#ff0000' : sel === 'black' ? '#3050ff' : '#000000');
-      t.scale.setScalar(sel ? 1.6 : 1);
+      const hov = this.hoverTp === t.userData.tp;
+      t.material.emissive.set(sel === 'red' ? '#ff0000' : sel === 'black' ? '#3050ff' : hov ? '#ffcc00' : '#000000');
+      t.scale.setScalar(sel ? 1.6 : hov ? 1.9 : 1);
     }
   }
 
@@ -663,10 +667,29 @@ export class Panel3D {
     return this.ray.intersectObjects(list, true);
   }
 
+  // 画面上でマウスに一番近い端子を探す（小さな端子でも当てやすいように、半径 px 以内に吸い付ける）
+  nearestTP(e, px = 22) {
+    const r = this.renderer.domElement.getBoundingClientRect();
+    const mx = e.clientX - r.left, my = e.clientY - r.top;
+    const v = new THREE.Vector3();
+    let best = null, bd = px;
+    for (const t of this.tps) {
+      if (!t.visible) continue;
+      t.getWorldPosition(v);
+      v.project(this.camera);
+      if (v.z > 1) continue;
+      const sx = (v.x + 1) / 2 * r.width, sy = (1 - v.y) / 2 * r.height;
+      const d = Math.hypot(sx - mx, sy - my);
+      if (d < bd) { bd = d; best = t.userData.tp; }
+    }
+    return best;
+  }
+
   pick(e) {
     if (this.testerMode) {
-      const hit = this.intersect(e, this.tps.filter((t) => t.visible))[0];
-      if (hit) { this.cb.onTestPoint && this.cb.onTestPoint(hit.object.userData.tp); return; }
+      const id = this.nearestTP(e);
+      if (id) { this.cb.onTestPoint && this.cb.onTestPoint(id, e.button === 2 ? 'black' : 'red'); return; }
+      if (e.button === 2) return;
     }
     const hits = this.intersect(e, this.pickables);
     for (const h of hits) {
@@ -678,10 +701,11 @@ export class Panel3D {
 
   hover(e) {
     if (!this.testerMode) { this.tip.classList.add('hidden'); return; }
-    const hit = this.intersect(e, this.tps.filter((t) => t.visible))[0];
-    if (hit) {
+    const id = this.nearestTP(e);
+    this.hoverTp = id;
+    if (id) {
       const r = this.container.getBoundingClientRect();
-      this.tip.textContent = TP[hit.object.userData.tp]?.label || hit.object.userData.tp;
+      this.tip.innerHTML = `<b>${TP[id]?.label || id}</b><br><span style="color:#ff8a80">左クリック＝赤</span>　<span style="color:#9fb4ff">右クリック＝黒</span>`;
       this.tip.style.left = (e.clientX - r.left + 12) + 'px'; this.tip.style.top = (e.clientY - r.top + 12) + 'px';
       this.tip.classList.remove('hidden');
       this.renderer.domElement.style.cursor = 'crosshair';

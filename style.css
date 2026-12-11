@@ -352,3 +352,9 @@ details summary { cursor: pointer; color: var(--accent); }
 .easy summary { font-weight: 700; }
 .easy-grid { display: grid; grid-template-columns: repeat(2, minmax(300px, 1fr)); gap: 0 20px; }
 .easy-res { background: #fff; border-radius: 6px; padding: 6px 8px; margin: 6px 0; font-size: 12.5px; }
+.meter { width: 300px; }
+.probe-row { display: flex; align-items: center; gap: 6px; margin: 3px 0; }
+.probe-row select { flex: 1; font-size: 12px; padding: 2px; }
+.probe-quick { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; font-size: 11px; margin: 4px 0; }
+.meter-help { font-size: 10.5px; line-height: 1.5; margin-top: 4px; color: #333; }
+.tp-tip { line-height: 1.5; }
