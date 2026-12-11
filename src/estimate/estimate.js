@@ -1,6 +1,7 @@
 // 第7章：PLCソフトの見積もり（規模の見方・内訳・計算ツール・妥当性チェック演習）
 import { h, progress, toast } from '../ui.js';
 import { buildQuiz } from '../lessons/lessonPanel.js';
+import { panelForm, PANEL_DOC } from './panel.js';
 
 // 係数は「目安」。社内実績で校正して使うことを前提とする
 export const DEFAULT_COEF = {
@@ -169,7 +170,7 @@ export function mountEstimate(container, lessonId) {
   const root = h('div', { class: 'est-root' });
   container.appendChild(root);
   const nav = h('div', { class: 'est-nav' },
-    ...[['7-1', '規模の見方'], ['7-2', '見積の内訳と相場観'], ['7-3', '計算ツール'], ['7-4', '妥当性チェック演習']].map(([id, t]) =>
+    ...[['7-1', '規模の見方'], ['7-2', '見積の内訳と相場観'], ['7-3', '計算ツール'], ['7-4', '妥当性チェック演習'], ['7-5', '制御盤の見積']].map(([id, t]) =>
       h('a', { href: '#/estimate/' + id, class: 'est-tab' + (id === (lessonId || '7-1') ? ' cur' : '') + (progress.done(id) ? ' done' : '') }, `${progress.done(id) ? '✔ ' : ''}${id} ${t}`)));
   root.appendChild(nav);
   const body = h('div', { class: 'est-body' });
@@ -179,6 +180,7 @@ export function mountEstimate(container, lessonId) {
   if (id === '7-2') page72(body);
   if (id === '7-3') page73(body);
   if (id === '7-4') page74(body);
+  if (id === '7-5') page75(body);
   return { destroy() { root.remove(); } };
 }
 
@@ -530,7 +532,18 @@ function page74(b) {
     const calcBox = h('div', {});
     card.appendChild(h('button', { class: 'btn small', onclick: () => { calcBox.innerHTML = ''; estimateForm(calcBox, c.spec); } }, '🧮 計算ツールで比較する'));
     card.appendChild(calcBox);
-    card.appendChild(buildQuiz([{ q: 'この見積の判断は？', opts: ['安すぎる（範囲の抜け・後からの追加に注意）', '妥当な範囲', '高すぎる（内訳と前提を確認）'], a: c.answer, exp: c.exp }], () => { state[i] = true; if (state.every(Boolean)) { b.appendChild(doneBtn('7-4', '#/')); } }));
+    card.appendChild(buildQuiz([{ q: 'この見積の判断は？', opts: ['安すぎる（範囲の抜け・後からの追加に注意）', '妥当な範囲', '高すぎる（内訳と前提を確認）'], a: c.answer, exp: c.exp }], () => { state[i] = true; if (state.every(Boolean)) { b.appendChild(doneBtn('7-4', '#/estimate/7-5')); } }));
     b.appendChild(card);
   }
+}
+
+function page75(b) {
+  b.append(h('div', { class: 'doc', html: PANEL_DOC }));
+  b.appendChild(h('h3', {}, '制御盤の見積 計算ツール（PLCソフトとは別見積）'));
+  panelForm(b);
+  b.appendChild(buildQuiz([
+    { q: '制御盤の見積で、金額の割合が大きくなりやすいのは？', opts: ['部品・材料費（特にサーボ・タッチパネル）', '試験費', '管理費'], a: 0, exp: '制御盤は部品代の比率が高く、サーボやタッチパネルが入ると一気に上がります。手配区分（支給か盤メーカー手配か）を必ず確認します。' },
+    { q: '盤製作（組立・配線）の工数に最も効くのは？', opts: ['プログラムのステップ数', '配線本数と部品点数', 'タッチパネルの画面数'], a: 1, exp: '盤製作は手作業の量で決まります。配線1本あたり数分×本数、部品の取付点数が目安です。' },
+    { q: '盤メーカーの見積で「盤外配線工事：別途」とあった。まずすることは？', opts: ['安いのでそのまま発注', '誰が・いくらで行うのかを決め、全体予算に入れる', '気にしない'], a: 1, exp: '盤外の配線工事は範囲から抜けやすい項目です。装置メーカー・電気工事会社・自社のどこが行うかを決め、別途の金額を把握します。' },
+  ], () => b.appendChild(doneBtn('7-5', '#/'))));
 }

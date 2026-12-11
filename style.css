@@ -358,3 +358,4 @@ details summary { cursor: pointer; color: var(--accent); }
 .probe-quick { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; font-size: 11px; margin: 4px 0; }
 .meter-help { font-size: 10.5px; line-height: 1.5; margin-top: 4px; color: #333; }
 .tp-tip { line-height: 1.5; }
+.est-tbl td.num{white-space:nowrap}
