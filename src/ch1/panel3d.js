@@ -592,7 +592,7 @@ export class Panel3D {
     const em = (mesh, on, col) => { mesh.material.emissive.set(on ? col : '#000000'); mesh.material.emissiveIntensity = on ? 2 : 0; };
     em(this.sw1[1], s.sensorLed.sw4, '#ff2020');
     em(this.sw2[1], s.sensorLed.sw5, '#ff2020');
-    this.sw2[0].position.x = this.MX(GEOM.pusherX) + 0.028; this.sw2[0].position.z = hw.faults.sw5Shift ? 0.33 : 0.38;
+    this.sw2[0].position.x = this.MX(GEOM.pusherX) + 0.028; this.sw2[0].position.z = hw.faults.sw5Shift && hw.m.pushedOnce ? 0.33 : 0.38;
     this.sw2[1].position.z = this.sw2[0].position.z - 0.012;
     em(this.solLed, s.sol, '#ff3b30');
     for (const p of this.sensorParts) {

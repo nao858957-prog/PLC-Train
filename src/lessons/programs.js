@@ -48,12 +48,16 @@ export const PROG_TIMER = () => P([
 
 // カウント（データ）
 export const PROG_COUNT = () => P([
+  R(['X0', 'X1', 'X2', 'OUT M0'], [1]),
+  R(['M0']),
+  R(['M0', 'OUT Y20']),
+  R(['M0', 'OUT Y22']),
   R(['^XA', 'INCP D0']),
   R(['[>= D0 K3]', 'OUT Y23']),
   R(['X9', 'MOV K0 D0']),
   R(['M20', 'OUT Y25']),
   R(['SM400', 'MOV K123 D10']),
-], C({ D0: '投入数', D10: '機種番号', M20: 'テストモード' }));
+], C({ M0: '運転中', D0: '投入数', D10: '機種番号', M20: 'テストモード' }));
 
 // バグ入り：停止PBをb接点で書いてしまった
 export const PROG_BUG_STOP = () => P([

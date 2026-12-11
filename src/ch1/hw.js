@@ -51,7 +51,7 @@ export class Hardware {
       X2: !m.btn.estop,
       X3: sen.ph1 && !f.ph1Cable,
       X4: sen.fwd,
-      X5: sen.back && !f.sw5Shift,
+      X5: sen.back && !(f.sw5Shift && m.pushedOnce),
       X6: this.invAlarm,
       X7: this.thrTrip,
       X8: m.btn.auto,
@@ -59,7 +59,7 @@ export class Hardware {
       XA: sen.ph2,
     };
     s.closed = closed;
-    s.sensorLed = { ph1: s.p2 && !f.ph1Cable, ph2: !!s.p2, ph1Det: s.p2 && !f.ph1Cable && sen.ph1, ph2Det: s.p2 && sen.ph2, sw4: s.p2 && sen.fwd, sw5: s.p2 && sen.back && !f.sw5Shift };
+    s.sensorLed = { ph1: s.p2 && !f.ph1Cable, ph2: !!s.p2, ph1Det: s.p2 && !f.ph1Cable && sen.ph1, ph2Det: s.p2 && sen.ph2, sw4: s.p2 && sen.fwd, sw5: s.p2 && sen.back && !(f.sw5Shift && m.pushedOnce) };
     s.X = {};
     for (const k in closed) s.X[k] = !!(s.p2 && closed[k]);
     // 出力（PLC内部のY）
@@ -285,7 +285,7 @@ export const SCENARIOS = [
   },
   {
     id: '1-11', title: '1個押し出したら止まったまま', faults: { sw5Shift: true },
-    report: '運転すると、ワークを1個押し出したあとシリンダが戻ったところで止まってしまう。エラー表示は無い。',
+    report: '運転すると最初は正常に流れるが、ワークを1個押し出したあとシリンダが戻ったところで止まってしまう。エラー表示は無い。（運転ボタンを押して、1個目が押し出されるまで様子を見てください）',
     hints: ['シリンダの後退端オートスイッチ（SW2）のLEDは？', 'PLC入力X5のLEDは？', '入力端子 X5 とCOMの電圧'],
     q: '原因として正しいものは？',
     opts: ['シリンダのパッキン摩耗', '後退端オートスイッチ（SW2）の位置ズレ', '電磁弁のコイル焼損', 'コンベアモータの過負荷'],

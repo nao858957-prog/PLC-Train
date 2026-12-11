@@ -48,10 +48,12 @@ export function confirmBox(title, msg, buttons = ['はい', 'いいえ']) {
   return new Promise((res) => {
     const body = h('div', {}, h('div', { class: 'msg', html: msg }));
     const row = h('div', { class: 'btn-row' });
-    let w;
-    buttons.forEach((b, i) => row.appendChild(h('button', { class: 'btn' + (i === 0 ? ' primary' : ''), onclick: () => { w.close(); res(i); } }, b)));
+    let w, answered = false;
+    // 先に答えを確定してから閉じる（close時のonCloseで「キャンセル」扱いにならないように）
+    const answer = (i) => { if (answered) return; answered = true; res(i); };
+    buttons.forEach((b, i) => row.appendChild(h('button', { class: 'btn' + (i === 0 ? ' primary' : ''), onclick: () => { answer(i); w.close(); } }, b)));
     body.appendChild(row);
-    w = win(title, body, { modal: true, width: 420, onClose: () => res(-1) });
+    w = win(title, body, { modal: true, width: 420, onClose: () => answer(-1) });
     setTimeout(() => row.querySelector('button')?.focus(), 0);
   });
 }

@@ -33,10 +33,22 @@ export const DEFAULT_COEF = {
   perPcScreen: 0.8,  // PC検査ソフト1画面
   checkMode: 2.0,    // 日常点検・マスターワーク確認モード
   hvSafety: 1.5,     // 高電圧の安全（扉インターロック・試験中表示・放電確認）
+  // ---- 共通の追加項目（仮の値） ----
+  setupLv: [0, 1.0, 4.0],  // 段取り替え：なし／画面で機種選択（設定値の切替）／自動段取り（軸・ガイド位置を自動変更）
+  manualExtra: 2.0,  // 運転モードの充実（ステップ運転・サイクル停止・単動）の基本分
+  // ---- ロボット（PLCソフトとは別枠で表示。仮の値） ----
+  robotBase: 3.0,    // ロボット1台：座標系・ツール設定・干渉エリア・安全設定・PLCとの信号の取り決め
+  perRobotProg: 1.5, // 作業パターン（ロボットプログラム）1つ
+  perTeachPt: 0.05,  // ティーチング1点（1日20点程度、微調整込み）
+  robotVision: 4.0,  // ビジョンによる位置補正（1台分）
 };
 
 // 検査装置の入力項目（搬送・組立のときは0）
-export const INSP_DEFAULT = { type: 'conv', instrNew: 0, instrKnown: 0, items: 0, ch: 0, cams: 0, tools: 0, kinds: 1, data: 0, pcApp: 0, pcScreens: 0, check: 0, hv: 0, tune: 0 };
+export const INSP_DEFAULT = {
+  type: 'conv', kinds: 1, setup: 0, manual: 0,
+  instrNew: 0, instrKnown: 0, items: 0, ch: 0, cams: 0, tools: 0, data: 0, pcApp: 0, pcScreens: 0, check: 0, hv: 0, tune: 0,
+  robots: 0, robotProgs: 0, teachPts: 0, robotVision: 0, robotSite: 0,
+};
 
 export const CASES = [
   {
@@ -95,6 +107,9 @@ export function calcEstimate(s0, k = DEFAULT_COEF) {
     'HMI（タッチパネル）作画': s.hmi * k.perHmi,
     '通信（上位・ロボット等）': s.comm * k.perComm,
     '安全回路': k.safety[s.safety] || 0,
+    '機種（品種）ごとの設定値': Math.max(0, s.kinds - 1) * k.perKind,
+    '段取り替え機能': k.setupLv[s.setup] || 0,
+    '運転モード（ステップ運転・単動など）': s.manual ? k.manualExtra + 0.05 * s.act : 0,
   };
   if (insp) {
     Object.assign(make, {
@@ -102,7 +117,6 @@ export function calcEstimate(s0, k = DEFAULT_COEF) {
       '検査項目（条件・判定・表示）': s.items * k.perItem,
       '測定点の切替（リレーマトリクス）': s.ch * k.perCh,
       '画像検査（カメラ・ツール作成）': s.cams * k.perCam + s.tools * k.perTool,
-      '品種切替（レシピ）': Math.max(0, s.kinds - 1) * k.perKind,
       '品種別の画像マスター登録・閾値調整': s.cams ? s.kinds * s.cams * k.perKindCam : 0,
       'データ記録・トレーサビリティ': k.data[s.data] || 0,
       'PC検査ソフト': s.pcApp ? (k.pcApp[s.pcApp] || 0) + s.pcScreens * k.perPcScreen : 0,
@@ -132,7 +146,21 @@ export function calcEstimate(s0, k = DEFAULT_COEF) {
     ['管理費', mgmt],
   ].filter(([, v]) => v > 0);
   const steps = Math.round(s.io * 12 + s.steps * 25 + s.alarm * 8 + s.axis * 150 + s.act * 10 + (insp ? s.items * 15 + (s.instrNew + s.instrKnown) * 200 + s.cams * 80 : 0));
-  return { rows, total, cost: total * k.rate, expense: (site + tune) * k.expense, steps, offDesk: design + makeSum + debug + docs + analysis };
+  // ロボットは担当（ロボットメーカー・SIer）も技術も別なので、PLCソフトとは別枠で計算する
+  let robot = null;
+  if (s.robots > 0) {
+    const rm = {
+      'ロボット基本設定（座標系・ツール・干渉・安全）': s.robots * k.robotBase,
+      'ロボットプログラム（作業パターン）': s.robotProgs * k.perRobotProg,
+      'ティーチング（教示点）': s.teachPts * k.perTeachPt,
+      'ビジョン位置補正': s.robotVision ? s.robots * k.robotVision : 0,
+    };
+    let rs = 0; for (const key in rm) rs += rm[key];
+    const rrows = [...Object.entries(rm).filter(([, v]) => v > 0), ['机上確認（シミュレーション）', rs * 0.2], ['現地ティーチング・調整', s.robotSite], ['管理費', (rs * 1.2 + s.robotSite) * k.mgmtRatio]];
+    const rtotal = rrows.reduce((a, [, v]) => a + v, 0);
+    robot = { rows: rrows.filter(([, v]) => v > 0), total: rtotal, cost: rtotal * k.rate, expense: s.robotSite * k.expense };
+  }
+  return { robot, rows, total, cost: total * k.rate, expense: (site + tune) * k.expense, steps, offDesk: design + makeSum + debug + docs + analysis };
 }
 
 const yen = (v) => Math.round(v / 10000).toLocaleString() + ' 万円';
@@ -221,6 +249,12 @@ function page72(b) {
 <li><b>納品物</b>：プログラム（ソース）、コメント、I/O表、取説。<b>プロテクト（パスワード）をかけないこと</b>、著作権・改造の可否</li>
 <li><b>保証</b>：不具合対応の期間・範囲</li>
 <li>支給品（PLC本体・タッチパネル・ソフトライセンス）は誰が用意するか</li></ol>
+<h3>ロボットのプログラム・ティーチング費用はどこに入る？</h3>
+<p>多関節ロボットのプログラム作成・ティーチングは、<b>PLCソフトとは別項目</b>にするのが一般的です。ロボットメーカーやロボットSIerが担当することが多く、技術も単価も違うためです。</p>
+<ul><li>見積書で「ロボットティーチング」が<b>PLCソフトの「一式」に混ざっていないか</b>確認する（混ざっていると比較できない）</li>
+<li><b>PLCとロボットの信号のやり取り</b>（運転開始・完了・異常・機種番号など）はPLC側の作業。どちらが作るか、取り決めを誰がするかを明確に</li>
+<li>ティーチングは<b>現地で機械の実物に合わせて</b>行うので、現地日数がかかる。機種追加時の追加ティーチング費用も確認</li></ul>
+<p>計算ツールでも、ロボットは<b>別枠</b>で計算して合計を並べて表示します。</p>
 <h3>検査装置の見積で追加で確認すること</h3>
 <table class="tbl">
 <tr><th>機器（例）</th><th>工数に効くポイント</th></tr>
@@ -245,25 +279,62 @@ function page72(b) {
   ], () => b.appendChild(doneBtn('7-2', '#/estimate/7-3'))));
 }
 
+// 各入力欄の説明（マウスを乗せると表示）
+export const HELP = {
+  type: '搬送・組立装置：コンベア・シリンダ・サーボ等で物を動かす装置。検査装置：計測器や画像処理で良否を判定する装置（電気試験機・抵抗試験・画像検査など）。',
+  io: '入力（センサ・スイッチ・ボタン）と出力（電磁弁・ランプ・モータ起動）の合計点数。電気図面の「I/O表」で数えます。分からなければ上の「かんたん入力」で、シリンダ1本＝約4点（前進端・後退端センサ＋電磁弁）として推定できます。',
+  steps: '自動運転で装置が順番に行う動作の数。例：「ワーク到着→ストッパで止める→クランプ→加工→アンクランプ→排出」なら6工程。タイムチャートやフローチャートの1マス＝1工程。同時に動く別ユニットの動作も1つずつ数えます。',
+  act: '動くものの数：エアシリンダ・モータ・チャック・ストッパなど。1つごとに「手動操作ボタン」「原点（戻り位置）への復帰」「動作が遅いときの異常検出」を作るので、工数に効きます。',
+  alarm: '異常の種類の数（タッチパネルにメッセージを出すもの）。目安：シリンダ1本につき2（前進・後退が時間内に終わらない）＋モータ1台につき1〜2＋非常停止・エア圧低下・扉開など共通で10前後。',
+  axis: 'サーボモータなど、位置を数値で指定して動かす軸の数。普通のモータ（インバータ・直入れ）は含めません。1軸ごとにパラメータ設定・位置の登録・原点出しが必要です。',
+  hmi: 'タッチパネルの画面数。目安：メイン・運転準備・手動操作（数枚）・アラーム・アラーム履歴・設定・機種選択・生産数。小規模で5〜10、中規模で20〜30。',
+  comm: 'PLC以外の機器とデータをやり取りする相手の数：上位PC・生産管理システム・ロボット・他の設備・バーコードリーダなど。I/O線を数本つなぐだけなら含めません。',
+  safety: '安全回路の種類。非常停止だけ／安全リレーとドアスイッチ／安全PLC・ライトカーテン（人が入る範囲を監視）で大きく変わります。',
+  kinds: '流す製品の種類（機種・品種）の数。種類ごとに位置・時間・判定値などの設定値を登録して切り替えます。1種類だけなら1。',
+  setup: '段取り替え（機種を変えるときの準備）をどこまで自動化するか。画面で機種を選ぶだけ（設定値が切り替わる）／サーボやガイドの位置まで自動で変わる、で工数が変わります。',
+  manual: '標準＝各アクチュエータの手動ボタンと原点復帰。充実＝それに加えて、1工程ずつ進める「ステップ運転」、サイクルの途中で止める「サイクル停止」、ユニット単位で動かす「単動」など。保全しやすい装置ほど充実させます。',
+  reuse: '同じメーカーが似た装置を作った実績があり、プログラムを流用できる割合。流用しても確認・修正は残るので、工数は「流用率×60%」だけ減る計算です。',
+  analysis: '改造案件で、既設のプログラムを読み解く工数（人日）。コメントや図面が無いと大きく増えます。新規装置なら0。',
+  siteDays: '装置を現地（工場）に据え付けてから、実際に動かして調整・試運転する日数。',
+  sitePeople: '現地立上げに来る技術者の人数。',
+  instrNew: '初めて使う計測器の台数。通信マニュアルの調査、コマンドの実装、エラー・タイムアウト処理まで必要です。',
+  instrKnown: 'メーカーが使い慣れている計測器の台数。通信部分を流用できるので少なめ。',
+  items: '良否を判定する測定値の数。例：絶縁抵抗・耐電圧・巻線3相のインパルス判定なら5項目。項目ごとに条件・判定値（上下限）・表示・保存列が必要。',
+  ch: 'リレーで測定点を切り替える場合のチャンネル数（例：巻線U-V, V-W, W-U…）。切替しないなら0。',
+  cams: '画像検査のカメラ台数。',
+  tools: '画像処理の検査ツールの数（全カメラ合計）。位置補正・有無・寸法・キズ・文字読取などを1つずつ数えます。',
+  data: '検査結果の記録方法。CSV保存／シリアル番号と紐付けてサーバ保存／データベース・生産管理システムに送信、の順に工数が増えます。',
+  pcApp: 'PCの検査ソフト（検査画面・データ保存）があるか。新規作成は大きな工数です。PLCと計測器だけで判定するなら「なし」。',
+  pcScreens: 'PC検査ソフトの画面数（検査画面・設定・履歴・マスター登録など）。',
+  check: '始業前にマスターワーク（良品・NG品の見本）を流して、検査装置が正しく判定できるか確認するモード。',
+  hv: '耐電圧試験など高電圧を使う場合の安全回路（扉インターロック・試験中表示・放電確認）。',
+  tune: '良品・NGサンプルを流して判定値を決める作業の人日。サンプルや判定基準を誰がいつ用意するかで大きく変わるので、直接入力します。',
+  robots: '多関節ロボットなどの台数。ロボットのプログラム・ティーチングは担当会社も技術も別なので、PLCソフトとは別枠で計算します。',
+  robotProgs: 'ロボットの作業パターン（プログラム）の数。例：「ワークを取る→置く」で機種が3種類なら3。',
+  teachPts: 'ロボットに位置を教える点の数（ティーチングポイント）。取る・置く位置、その手前の通過点など。1日20点程度が目安。',
+  robotVision: 'カメラでワークの位置を測ってロボットの動きを補正する機能。',
+  robotSite: '現地でのティーチング・調整の人日（1人×日数）。',
+};
+
 function estimateForm(b, init, k = { ...DEFAULT_COEF }) {
   const s = { ...INSP_DEFAULT, ...init };
   const out = h('div', { class: 'est-out' });
+  const lab = (key, label) => h('label', HELP[key] ? { class: 'has-tip', 'data-tip': HELP[key], tabIndex: 0 } : {}, label, HELP[key] ? h('span', { class: 'tip-i' }, 'ⓘ') : null);
   const field = (key, label, unit, max = 1000, note) => {
     const inp = h('input', { type: 'number', value: s[key], min: 0, max, class: 'num-in' });
     inp.oninput = () => { s[key] = Math.max(0, +inp.value || 0); render(); };
-    return h('div', { class: 'est-field' }, h('label', {}, label), inp, h('span', { class: 'est-unit' }, unit), note ? h('span', { class: 'note' }, note) : null);
+    return h('div', { class: 'est-field' }, lab(key, label), inp, h('span', { class: 'est-unit' }, unit), note ? h('span', { class: 'note' }, note) : null);
   };
-  const safeSel = h('select', {}, h('option', { value: 0 }, 'なし（非常停止のみ）'), h('option', { value: 1 }, '安全リレー・ドアSW程度'), h('option', { value: 2 }, '安全PLC・ライトカーテン等'));
-  safeSel.value = s.safety; safeSel.onchange = () => { s.safety = +safeSel.value; render(); };
   const sel = (key, opts) => {
     const e = h('select', {}, ...opts.map((o, i) => h('option', { value: i }, o)));
     e.value = s[key]; e.onchange = () => { s[key] = +e.value; render(); };
     return e;
   };
+  const selRow = (key, label, opts) => h('div', { class: 'est-field' }, lab(key, label), sel(key, opts));
   const chk = (key, label) => {
     const e = h('input', { type: 'checkbox', checked: !!s[key] });
     e.onchange = () => { s[key] = e.checked ? 1 : 0; render(); };
-    return h('div', { class: 'est-field' }, h('label', {}, label), e);
+    return h('div', { class: 'est-field' }, lab(key, label), e);
   };
   const inspBox = h('div', { class: 'est-insp' + (s.type === 'insp' ? '' : ' hidden') },
     h('h3', {}, '検査装置の仕様'),
@@ -273,20 +344,28 @@ function estimateForm(b, init, k = { ...DEFAULT_COEF }) {
     field('ch', '測定点の切替', 'ch', 1000, 'リレーマトリクス等'),
     field('cams', 'カメラ台数', '台', 20),
     field('tools', '画像検査ツール数', 'ツール', 200, '全カメラの合計'),
-    field('kinds', '品種数', '品種', 200),
-    h('div', { class: 'est-field' }, h('label', {}, 'データ記録'), sel('data', ['なし', 'CSVで保存', 'シリアル紐付け＋サーバ保存', 'DB・MES連携'])),
-    h('div', { class: 'est-field' }, h('label', {}, 'PC検査ソフト'), sel('pcApp', ['なし（PLC・計測器で判定）', 'あり（既存ソフトの改造）', 'あり（新規作成）'])),
+    selRow('data', 'データ記録', ['なし', 'CSVで保存', 'シリアル紐付け＋サーバ保存', 'DB・MES連携']),
+    selRow('pcApp', 'PC検査ソフト', ['なし（PLC・計測器で判定）', 'あり（既存ソフトの改造）', 'あり（新規作成）']),
     field('pcScreens', 'PC検査ソフトの画面数', '画面', 100),
     chk('check', '日常点検・校正モード'),
     chk('hv', '高電圧の試験あり（耐電圧等）'),
     field('tune', '条件出し・相関確認', '人日', 100, '良品・NGサンプルでの評価'));
+  const robotBox = h('div', { class: 'est-robot' },
+    h('h3', {}, 'ロボット（別枠で計算）'),
+    h('p', { class: 'note' }, 'ロボットのプログラム・ティーチングは、PLCソフトと担当も技術も違うため別枠にしています。見積書でも別項目になっているか確認しましょう。'),
+    field('robots', 'ロボット台数', '台', 20),
+    field('robotProgs', '作業パターン数', '個', 200),
+    field('teachPts', 'ティーチング点数', '点', 2000),
+    chk('robotVision', 'ビジョン位置補正あり'),
+    field('robotSite', '現地ティーチング・調整', '人日', 200));
   const typeSel = h('select', {}, h('option', { value: 'conv' }, '搬送・組立装置'), h('option', { value: 'insp' }, '検査装置（電気試験・画像検査）'));
   typeSel.value = s.type;
   typeSel.onchange = () => { s.type = typeSel.value; inspBox.classList.toggle('hidden', s.type !== 'insp'); render(); };
   const rate = h('input', { type: 'number', value: k.rate, step: 5000, class: 'num-in' });
   rate.oninput = () => { k.rate = +rate.value || 0; render(); };
   const form = h('div', { class: 'est-form' },
-    h('div', { class: 'est-field' }, h('label', {}, h('b', {}, '装置の種類')), typeSel),
+    h('p', { class: 'note' }, 'ⓘ の付いた項目名にマウスを乗せると、意味と数え方の目安が出ます。'),
+    h('div', { class: 'est-field' }, lab('type', h('b', {}, '装置の種類')), typeSel),
     h('h3', {}, '装置の仕様'),
     field('io', 'I/O点数', '点', 4096, '入力＋出力'),
     field('steps', '自動運転の工程数', '工程'),
@@ -295,30 +374,85 @@ function estimateForm(b, init, k = { ...DEFAULT_COEF }) {
     field('axis', 'サーボ・位置決め軸数', '軸'),
     field('hmi', 'タッチパネル画面数', '画面'),
     field('comm', '通信（上位・ロボット等）', '系統'),
-    h('div', { class: 'est-field' }, h('label', {}, '安全回路'), safeSel),
+    selRow('safety', '安全回路', ['なし（非常停止のみ）', '安全リレー・ドアSW程度', '安全PLC・ライトカーテン等']),
+    h('h3', {}, '機種・段取り・手動操作'),
+    field('kinds', '機種（品種）数', '種類', 500),
+    selRow('setup', '段取り替え', ['なし（1機種のみ／手作業）', '画面で機種を選ぶ（設定値の切替）', '自動段取り（軸・ガイド位置を自動変更）']),
+    selRow('manual', '手動操作・運転モード', ['標準（手動ボタン・原点復帰）', '充実（ステップ運転・サイクル停止・単動）']),
+    h('h3', {}, '流用・改造・現地'),
     field('reuse', '既存プログラムの流用率', '%', 100),
     field('analysis', '既設プログラム解析', '人日', 100, '改造案件のみ'),
     field('siteDays', '現地立上げ日数', '日'),
     field('sitePeople', '現地立上げ人数', '人'),
     inspBox,
+    robotBox,
     h('h3', {}, '単価'),
     h('div', { class: 'est-field' }, h('label', {}, '技術者単価'), rate, h('span', { class: 'est-unit' }, '円/人日')));
+  const table = (rows) => {
+    const max = Math.max(...rows.map((x) => x[1]));
+    return rows.map(([n, v]) => h('tr', {}, h('td', {}, n), h('td', { class: 'num' }, v.toFixed(1)), h('td', {}, h('div', { class: 'bar', style: { width: (v / max * 160) + 'px' } }))));
+  };
   const render = () => {
     const r = calcEstimate(s, k);
-    const max = Math.max(...r.rows.map((x) => x[1]));
     out.innerHTML = '';
     out.append(
-      h('h3', {}, '目安の工数と金額'),
+      h('h3', {}, '目安の工数と金額（PLC・制御ソフト）'),
       h('table', { class: 'tbl est-tbl' }, h('tr', {}, h('th', {}, '項目'), h('th', {}, '人日'), h('th', {}, '')),
-        ...r.rows.map(([n, v]) => h('tr', {}, h('td', {}, n), h('td', { class: 'num' }, v.toFixed(1)), h('td', {}, h('div', { class: 'bar', style: { width: (v / max * 160) + 'px' } })))),
+        ...table(r.rows),
         h('tr', { class: 'sum' }, h('td', {}, '合計'), h('td', { class: 'num' }, r.total.toFixed(1)), h('td', {}, ''))),
       h('div', { class: 'est-big' }, '人件費 目安：', h('b', {}, yen(r.cost)), `　＋ 現地経費 ${yen(r.expense)}`),
       h('div', { class: 'est-range' }, `幅を持たせると：${yen(r.cost * 0.8)} 〜 ${yen(r.cost * 1.3)}（±の要因：仕様の確定度、機械の完成度、メーカーの標準化度）`),
       h('div', { class: 'note' }, `参考：想定プログラム規模 約 ${r.steps.toLocaleString()} ステップ（机上作業 ${r.offDesk.toFixed(1)}人日 → ${Math.round(r.steps / Math.max(0.1, r.offDesk))} ステップ/人日）`));
+    if (r.robot) {
+      out.append(
+        h('h3', {}, '目安の工数と金額（ロボット・別枠）'),
+        h('table', { class: 'tbl est-tbl' }, h('tr', {}, h('th', {}, '項目'), h('th', {}, '人日'), h('th', {}, '')),
+          ...table(r.robot.rows),
+          h('tr', { class: 'sum' }, h('td', {}, '合計'), h('td', { class: 'num' }, r.robot.total.toFixed(1)), h('td', {}, ''))),
+        h('div', { class: 'est-big' }, 'ロボット 目安：', h('b', {}, yen(r.robot.cost)), `　＋ 現地経費 ${yen(r.robot.expense)}`),
+        h('div', { class: 'est-big small' }, `PLC＋ロボット 合計：${yen(r.cost + r.robot.cost)}　＋ 現地経費 ${yen(r.expense + r.robot.expense)}`),
+        h('div', { class: 'note' }, 'ロボット側の単価は、ロボットメーカー・SIerによってPLCより高めのこともあります。PLCとの信号のやり取り（ハンドシェイク）は、PLC側の「通信」にも1系統入れておきます。'));
+    }
   };
   render();
   b.appendChild(h('div', { class: 'est-grid' }, form, out));
   return { s, k, render };
+}
+
+// かんたん入力：装置の構成（見れば分かるもの）から、I/O点数などを推定する
+function easyInput(onApply) {
+  const v = { cyl: 6, motor: 2, servo: 0, sensor: 8, ops: 10, flow: 8, robot: 0 };
+  const res = h('div', { class: 'easy-res' });
+  const calc = () => {
+    const io = v.cyl * 4 + v.motor * 3 + v.servo * 4 + v.sensor + v.ops;
+    const act = v.cyl + v.motor + v.servo;
+    const alarm = v.cyl * 2 + v.motor * 2 + v.servo * 3 + Math.round(v.sensor * 0.3) + 10;
+    const hmi = 5 + Math.ceil(act / 8) + (v.servo ? 2 : 0);
+    return { io, steps: v.flow, act, alarm, axis: v.servo, hmi, robots: v.robot, comm: v.robot ? 1 : 0 };
+  };
+  const show = () => {
+    const e = calc();
+    res.innerHTML = `推定：I/O <b>${e.io}</b>点（= シリンダ×4 ＋ モータ×3 ＋ サーボ×4 ＋ センサ ＋ ボタン・ランプ）／アクチュエータ <b>${e.act}</b>／アラーム <b>${e.alarm}</b>（= シリンダ×2 ＋ モータ×2 ＋ サーボ×3 ＋ センサ×0.3 ＋ 共通10）／画面 <b>${e.hmi}</b>`;
+  };
+  const f = (key, label, tip) => {
+    const inp = h('input', { type: 'number', value: v[key], min: 0, class: 'num-in' });
+    inp.oninput = () => { v[key] = Math.max(0, +inp.value || 0); show(); };
+    return h('div', { class: 'est-field' }, h('label', { class: 'has-tip', 'data-tip': tip, tabIndex: 0 }, label, h('span', { class: 'tip-i' }, 'ⓘ')), inp);
+  };
+  show();
+  return h('details', { class: 'easy' },
+    h('summary', {}, '🔰 かんたん入力：装置の構成から推定する（I/O点数などが分からないとき）'),
+    h('p', { class: 'note' }, '装置の写真や構想図を見れば数えられるものから、I/O点数・アラーム数などを推定します。'),
+    h('div', { class: 'easy-grid' },
+      f('cyl', 'エアシリンダの本数', 'ストッパ・クランプ・プッシャなど、空気で動くものすべて'),
+      f('motor', 'モータの台数', 'コンベア・ポンプなど、インバータや直入れで回すモータ（サーボは除く）'),
+      f('servo', 'サーボ軸の数', '位置を数値で決めて動かす軸'),
+      f('sensor', 'センサの数', 'ワーク検出・位置確認・圧力など（シリンダに付くスイッチは除く）'),
+      f('ops', 'ボタン・表示灯の数', '操作盤の押しボタン・セレクタ・表示灯・ブザー。小規模で10前後'),
+      f('flow', '動作の流れの数（工程数）', '装置の動きを「〜する」で書き出した数。例：止める→つかむ→運ぶ→置く→戻る で5'),
+      f('robot', 'ロボットの台数', '多関節ロボット等。別枠で計算します')),
+    res,
+    h('button', { class: 'btn primary small', onclick: () => onApply(calc()) }, '↓ この推定値を下の表に入れる'));
 }
 
 const ASSUMPTIONS = `<h4>計算の前提（係数はすべて学習用の仮の値です）</h4>
@@ -335,6 +469,8 @@ const ASSUMPTIONS = `<h4>計算の前提（係数はすべて学習用の仮の�
 <li><b>検査項目</b>：1項目0.15人日（条件設定・上下限判定・表示・記録列の追加）</li>
 <li><b>画像</b>：カメラ1台1人日＋ツール1つ0.5人日。さらに<b>品種×カメラごとに0.5人日</b>（マスター登録・閾値調整）。品種が多い画像検査は、ここが一番効きます</li>
 <li><b>PC検査ソフト</b>：既存ソフトの改造5人日／新規12人日＋1画面0.8人日。データ記録はCSV 1.5人日〜DB・MES連携 7人日</li>
+<li><b>機種数・段取り替え</b>：機種1つ増えるごとに0.3人日（設定値の登録）。段取り替えは「画面で選ぶだけ」1人日、「自動段取り」4人日</li>
+<li><b>ロボット</b>は別枠：1台3人日（座標系・ツール・干渉・安全）＋作業パターン1つ1.5人日＋教示1点0.05人日（1日20点）＋ビジョン補正4人日。<b>PLCとの信号のやり取りはPLC側の「通信」に入れる</b></li>
 <li><b>条件出し・相関確認</b>は計算せず、人日で直接入れる（サンプルの準備状況・判定基準の決まり具合で大きく変わるため）</li>
 </ul>`;
 
@@ -354,14 +490,15 @@ function page73(b) {
   let f;
   const load = (spec) => { box.innerHTML = ''; f = estimateForm(box, spec, k); };
   for (const [label, spec] of PRESETS) presetRow.appendChild(h('button', { class: 'btn small', onclick: () => load(spec) }, label));
-  b.append(presetRow, box);
+  b.append(easyInput((e) => { load({ ...f.s, ...e }); toast('推定値を入れました。分かる項目は実際の値に直してください', 'ok'); }), presetRow, box);
   load(PRESETS[0][1]);
   b.appendChild(h('details', { class: 'coef' }, h('summary', {}, '📌 計算の前提（係数をどう決めたか）'), h('div', { class: 'doc', html: ASSUMPTIONS })));
   const det = h('details', { class: 'coef' }, h('summary', {}, '係数の詳細（社内実績に合わせて調整）'));
   const tbl = h('table', { class: 'tbl' });
   const names = {
     designPerIo: '設計：I/O 1点あたり', perStep: '工程1つあたり', perAct: 'アクチュエータ1つあたり', perAlarm: 'アラーム1つあたり', perAxis: 'サーボ1軸あたり', perHmi: 'HMI 1画面あたり', perComm: '通信1系統あたり',
-    instrNew: '【検査】計測器（初めての機種）1台', instrKnown: '【検査】計測器（実績あり）1台', perItem: '【検査】検査項目1つ', perCh: '【検査】測定点の切替1ch', perCam: '【検査】カメラ1台', perTool: '【検査】画像ツール1つ', perKind: '【検査】品種1つ（レシピ）', perKindCam: '【検査】品種×カメラ（登録・調整）', perPcScreen: '【検査】PC検査ソフト1画面', checkMode: '【検査】日常点検・校正モード', hvSafety: '【検査】高電圧の安全回路',
+    instrNew: '【検査】計測器（初めての機種）1台', instrKnown: '【検査】計測器（実績あり）1台', perItem: '【検査】検査項目1つ', perCh: '【検査】測定点の切替1ch', perCam: '【検査】カメラ1台', perTool: '【検査】画像ツール1つ', perKindCam: '【検査】品種×カメラ（登録・調整）', perPcScreen: '【検査】PC検査ソフト1画面', checkMode: '【検査】日常点検・校正モード', hvSafety: '【検査】高電圧の安全回路',
+    perKind: '機種（品種）1つの設定値', manualExtra: '運転モード充実の基本分', robotBase: '【ロボット】1台の基本設定', perRobotProg: '【ロボット】作業パターン1つ', perTeachPt: '【ロボット】ティーチング1点', robotVision: '【ロボット】ビジョン補正（1台）',
     debugRatio: 'デバッグ比率（製作の何倍）', mgmtRatio: '管理費比率', expense: '現地経費（円/人日）',
   };
   for (const [key, label] of Object.entries(names)) {

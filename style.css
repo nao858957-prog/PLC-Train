@@ -342,3 +342,13 @@ details summary { cursor: pointer; color: var(--accent); }
 .est-insp { border-left: 4px solid #ff9f1a; padding-left: 10px; margin-top: 8px; background: #fffaf2; border-radius: 4px; }
 .coef .doc h4 { margin: 8px 0 2px; }
 .case-detail { background: #fffaf2; border-left: 4px solid #ff9f1a; padding: 6px 10px; font-size: 13px; border-radius: 4px; }
+/* 見積：ホバー説明 */
+.has-tip { position: relative; cursor: help; }
+.tip-i { color: var(--accent); font-size: 11px; margin-left: 3px; }
+.has-tip:hover::after, .has-tip:focus::after { content: attr(data-tip); position: absolute; left: 0; top: 100%; margin-top: 4px; width: 340px; background: #14273d; color: #fff; font-size: 12px; font-weight: 400; line-height: 1.6; padding: 8px 10px; border-radius: 6px; box-shadow: 0 4px 14px rgba(0,0,0,.25); z-index: 20; white-space: normal; }
+.est-robot { border-left: 4px solid #7a5cd6; padding-left: 10px; margin-top: 8px; background: #f7f4ff; border-radius: 4px; }
+.est-big.small { font-size: 15px; font-weight: 700; }
+.easy { background: #f3f8ff; border: 1px solid #c9dcf7; border-radius: 8px; padding: 6px 12px; margin: 8px 0; }
+.easy summary { font-weight: 700; }
+.easy-grid { display: grid; grid-template-columns: repeat(2, minmax(300px, 1fr)); gap: 0 20px; }
+.easy-res { background: #fff; border-radius: 6px; padding: 6px 8px; margin: 6px 0; font-size: 12.5px; }

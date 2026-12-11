@@ -30,7 +30,7 @@ export const FAULTS = {
   ph1Dirty: '到着センサPH1のレンズ汚れ（X3が入らない）',
   ph1Stuck: '到着センサPH1の光軸ズレ（X3が入りっぱなし）',
   sw4Shift: '前進端オートスイッチの位置ズレ（X4が入らない）',
-  sw5Shift: '後退端オートスイッチの位置ズレ（X5が入らない）',
+  sw5Shift: '後退端オートスイッチの位置ズレ（1回押し出した後、X5が入らなくなる）',
   airLow: 'エア圧低下（シリンダが動かない）',
   cr1Fail: '中継リレーCR1のコイル断線（Y20が出てもコンベア停止）',
   invTrip: 'インバータ過電流トリップ（X6 ON）',
@@ -61,6 +61,7 @@ export class Machine {
     this.airOk = true;
     this.jam = false;
     this.time = 0;
+    this.pushedOnce = false;   // 1回目の押出しが終わったか（振動でSWがずれる故障の再現用）
   }
 
   addWork() {
@@ -94,6 +95,7 @@ export class Machine {
     const v = (1 / GEOM.cylTime) * air;
     if (this.cyl < target) this.cyl = Math.min(1, this.cyl + v * s);
     else if (this.cyl > target) this.cyl = Math.max(0, this.cyl - v * s);
+    if (this.cyl >= 0.97) this.pushedOnce = true;
 
     // ワーク供給
     if (this.autoSupply) {
@@ -150,7 +152,7 @@ export class SimpleWiring {
       X2: !m.btn.estop && !f.estopWireBreak,
       X3: f.ph1Stuck ? true : (s.ph1 && !f.ph1Dirty),
       X4: s.fwd && !f.sw4Shift,
-      X5: s.back && !f.sw5Shift,
+      X5: s.back && !(f.sw5Shift && m.pushedOnce),   // 1回目の押出しの衝撃でSWがずれる
       X6: this.invAlarm,
       X7: this.thrTrip,
       X8: m.btn.auto,
