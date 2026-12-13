@@ -6,20 +6,26 @@ import { panelForm, PANEL_DOC } from './panel.js';
 // 係数は「目安」。社内実績で校正して使うことを前提とする
 export const DEFAULT_COEF = {
   rate: 60000,       // 技術者単価 円/人日
-  expense: 15000,    // 現地経費 円/人日（旅費・宿泊）
-  designBase: 1.0, designPerIo: 0.02,
+  expense: 18000,    // 現地の滞在費 円/人日（宿泊＋日当）。2025〜26年のホテル代高騰を反映
+  travel: 30000,     // 往復交通費 円/人・回（実費。遠方なら増やす）
+  // 基本設計：タイムチャート・インタロック・異常時の動き・通信仕様の取り決め
+  designBase: 1.5, designPerIo: 0.02, designPerStep: 0.1, designPerComm: 0.3, designPerAxis: 0.2,
   ioPer: 0.25 / 32,  // I/O割付・I/O表
   perStep: 0.4,      // 自動工程1つあたり
   perAct: 0.15,      // 手動・原点復帰（アクチュエータ1つあたり）
   perAlarm: 0.05,
   perAxis: 1.5,
-  perHmi: 0.4,
+  perHmi: 0.5,
   perComm: 1.5,
   safety: [0, 1.0, 3.0],
-  debugRatio: 0.25,
+  debugRatio: 0.30,
   docBase: 1.0, docPerHmi: 0.1,
   mgmtRatio: 0.10,
-  stepsPerDay: 400,
+  // ---- 条件による割増（仮の値。根拠の強さは docs/estimate-model.md 参照） ----
+  holidayF: [1.0, 1.35, 1.25, 1.6], // 現地作業：平日昼／休日／夜間／休日夜間（労働基準法の割増率が根拠）
+  vendorF: [0.7, 1.0, 1.5],         // 発注先：中小・個人／中堅SIer／大手・メーカー直系（単価に掛ける）
+  certF: [1.0, 1.15, 1.3],          // 仕様の確定度：確定／一部未定／並行して決める（統計なし・社内実績で校正）
+  rushF: [1.0, 1.15],               // 納期：標準／短納期（統計なし・社内実績で校正）
   // ---- 検査装置用（仮の値。社内実績で校正すること） ----
   instrNew: 3.0,     // 初めて使う計測器1台：通信仕様の調査・コマンド実装・エラー/タイムアウト処理
   instrKnown: 1.0,   // 使ったことのある計測器1台：既存の通信部品を流用
@@ -34,6 +40,9 @@ export const DEFAULT_COEF = {
   perPcScreen: 0.8,  // PC検査ソフト1画面
   checkMode: 2.0,    // 日常点検・マスターワーク確認モード
   hvSafety: 1.5,     // 高電圧の安全（扉インターロック・試験中表示・放電確認）
+  imgPoc: 5.0,       // 画像検査の事前撮像テスト（照明・レンズ・見え方の確認）
+  aiBase: 10.0,      // AI検査：画像収集・教示（アノテーション）・学習・評価の基本分
+  aiPerKindCam: 1.0, // AI検査：品種×カメラごとの追加学習・過検出調整
   // ---- 共通の追加項目（仮の値） ----
   setupLv: [0, 1.0, 4.0],  // 段取り替え：なし／画面で機種選択（設定値の切替）／自動段取り（軸・ガイド位置を自動変更）
   manualExtra: 2.0,  // 運転モードの充実（ステップ運転・サイクル停止・単動）の基本分
@@ -42,11 +51,14 @@ export const DEFAULT_COEF = {
   perRobotProg: 1.5, // 作業パターン（ロボットプログラム）1つ
   perTeachPt: 0.05,  // ティーチング1点（1日20点程度、微調整込み）
   robotVision: 4.0,  // ビジョンによる位置補正（1台分）
+  robotRA: 1.0,      // ロボット1台の安全リスクアセスメント・安全設定の確認
+  robotCP: [1.0, 2.5], // 教示点の重さ：搬送・パレタイズ（点で動く）／溶接・塗布・精密組立（軌跡が品質を決める）
+  robotRate: 70000,  // ロボット技術者の単価 円/人日（PLCより高めのことが多い）
 };
 
 // 検査装置の入力項目（搬送・組立のときは0）
 export const INSP_DEFAULT = {
-  type: 'conv', kinds: 1, setup: 0, manual: 0,
+  type: 'conv', kinds: 1, setup: 0, manual: 0, holiday: 0, vendor: 1, cert: 0, rush: 0, trips: 1, imgPoc: 0, ai: 0, robotType: 0,
   instrNew: 0, instrKnown: 0, items: 0, ch: 0, cams: 0, tools: 0, data: 0, pcApp: 0, pcScreens: 0, check: 0, hv: 0, tune: 0,
   robots: 0, robotProgs: 0, teachPts: 0, robotVision: 0, robotSite: 0,
 };
@@ -55,23 +67,23 @@ export const CASES = [
   {
     id: 'A', title: 'ケースA：小規模の搬送装置（新規）',
     spec: { io: 48, steps: 8, act: 6, alarm: 20, axis: 0, hmi: 5, comm: 0, safety: 0, reuse: 0, analysis: 0, siteDays: 3, sitePeople: 1 },
-    quote: [['ソフト設計・製作 一式', 1200000], ['現地立上げ（3日×1名）', 300000], ['旅費', 45000]],
+    quote: [['ソフト設計・製作 一式', 1500000], ['現地立上げ（3日×1名）', 300000], ['旅費', 45000]],
     answer: 2,
-    exp: '目安計算では約17人日（約105万円＋経費）。見積は約1.4倍。「一式」で内訳がないので、<b>工数の内訳（設計・製作・デバッグ・HMI）と前提条件</b>を確認しましょう。メーカー標準ユニットの流用があるなら、むしろ安くなるはずです。ただし短納期・特殊仕様などの理由があれば妥当なこともあります。',
+    exp: '目安計算では約20人日（人件費 約120万円＋現地経費 約8万円）。見積の人件費は180万円で約1.5倍。「一式」で内訳がないので、<b>工数の内訳（設計・製作・デバッグ・HMI）と前提条件</b>を確認しましょう。メーカー標準ユニットの流用があるなら、むしろ安くなるはずです。ただし短納期・特殊仕様・大手メーカー（単価が高い）などの理由があれば妥当なこともあります。',
   },
   {
     id: 'B', title: 'ケースB：中規模の組立機（サーボ4軸・ロボット・MES通信）',
     spec: { io: 256, steps: 40, act: 30, alarm: 120, axis: 4, hmi: 25, comm: 2, safety: 2, reuse: 0, analysis: 0, siteDays: 10, sitePeople: 2 },
     quote: [['ソフト設計・製作 一式', 3000000], ['現地立上げ（10日×2名）', 800000]],
     answer: 0,
-    exp: '目安計算では約100人日（600万円＋経費）。見積は約6割。安いのは一見うれしいですが、<b>範囲の抜け（HMI作画・MES通信・安全回路が含まれていない？）</b>や、立上げ日数が足りずに<b>後から追加請求・品質不足</b>になる危険があります。見積範囲と「含まれないもの」を必ず確認。',
+    exp: '目安計算では約115人日（人件費 約690万円＋現地経費 約40万円）。見積は約5割。安いのは一見うれしいですが、<b>範囲の抜け（HMI作画・MES通信・安全回路が含まれていない？）</b>や、立上げ日数が足りずに<b>後から追加請求・品質不足</b>になる危険があります。見積範囲と「含まれないもの」を必ず確認。',
   },
   {
     id: 'C', title: 'ケースC：既設設備の改造（センサ2点追加・工程1つ追加）',
-    spec: { io: 4, steps: 1, act: 0, alarm: 2, axis: 0, hmi: 1, comm: 0, safety: 0, reuse: 0, analysis: 3, siteDays: 2, sitePeople: 2 },
+    spec: { io: 4, steps: 1, act: 0, alarm: 2, axis: 0, hmi: 1, comm: 0, safety: 0, reuse: 0, analysis: 3, siteDays: 2, sitePeople: 2, holiday: 1, trips: 0 },
     quote: [['既設プログラム調査', 200000], ['改造設計・製作', 300000], ['現地作業（休日2日×2名）', 240000], ['管理費', 60000]],
     answer: 1,
-    exp: '追加I/Oはわずか4点でも、<b>既設プログラムの解析（コメント・図面が無いとさらに増える）</b>と<b>休日の現地作業</b>が費用の大半です。目安で約11人日（約70万円）＋経費となり、80万円は妥当な範囲。改造は「規模の割に高く見える」のが普通です。',
+    exp: '追加I/Oはわずか4点でも、<b>既設プログラムの解析（コメント・図面が無いとさらに増える）</b>と<b>休日の現地作業（休日割増1.35倍）</b>が費用の大半です。目安で約14人日（人件費 約83万円＋滞在費 約7万円）となり、80万円は妥当な範囲（やや安め）。改造は「規模の割に高く見える」のが普通です。',
   },
   {
     id: 'D', title: 'ケースD：モータ巻線の検査装置（絶縁抵抗・耐電圧＋インパルス巻線試験、PCでデータ保存）',
@@ -81,7 +93,7 @@ export const CASES = [
     quote: [['PLCソフト設計・製作 一式', 1200000], ['現地立上げ（5日×1名）', 300000], ['旅費', 80000]],
     note: '※PC側検査ソフト、データ保存、マスター波形の登録は別途ご相談',
     answer: 0,
-    exp: '目安は約67人日（約400万円）。見積の158万円は、<b>PLCの部分だけ</b>の目安（約33人日・約200万円）にも届きません。しかも注記で<b>PC検査ソフト・データ保存・マスター波形の登録が範囲外</b>になっています。検査装置の工数の多くはこの部分なので、発注後に大きな追加費用になる典型です。<b>範囲外の項目の見積を同時に出してもらい</b>、総額で比べましょう。',
+    exp: '目安は約70人日（約420万円＋経費）。見積の158万円は、<b>PLCの部分だけ</b>の目安（約35人日・約210万円）にも届きません。しかも注記で<b>PC検査ソフト・データ保存・マスター波形の登録が範囲外</b>になっています。検査装置の工数の多くはこの部分なので、発注後に大きな追加費用になる典型です。<b>範囲外の項目の見積を同時に出してもらい</b>、総額で比べましょう。',
   },
   {
     id: 'E', title: 'ケースE：画像外観検査装置（画像処理装置 カメラ2台・8品種）',
@@ -91,14 +103,14 @@ export const CASES = [
     quote: [['PLCソフト設計・製作', 900000], ['画像処理プログラム作成（カメラ2台）', 800000], ['品種登録・閾値調整（8品種）', 600000], ['現地立上げ・条件出し（10日×1名）', 600000], ['管理費', 200000]],
     note: '※追加品種：1品種あたり 7万円／量産開始後1か月の閾値調整を含む',
     answer: 1,
-    exp: '目安は約51人日（約310万円＋経費）で、見積の310万円とほぼ同じ。<b>品種ごとの登録・調整や条件出しの日数が内訳で分かれており</b>、追加品種の単価や量産後の調整期間まで書いてある、良い見積の例です。画像検査は量産が始まってから<b>過検出（良品をNGにする）・見逃し</b>の調整が必ず発生するので、この「調整期間」の記載があるかが重要です。',
+    exp: '目安は約54人日（人件費 約325万円＋現地経費 約20万円）で、見積の310万円（現地・管理費込み）と近い値です。<b>品種ごとの登録・調整や条件出しの日数が内訳で分かれており</b>、追加品種の単価や量産後の調整期間まで書いてある、良い見積の例です。画像検査は量産が始まってから<b>過検出（良品をNGにする）・見逃し</b>の調整が必ず発生するので、この「調整期間」の記載があるかが重要です。',
   },
 ];
 
 export function calcEstimate(s0, k = DEFAULT_COEF) {
   const s = { ...INSP_DEFAULT, ...s0 };
   const insp = s.type === 'insp';
-  const design = k.designBase + k.designPerIo * s.io + (insp ? 0.05 * s.items : 0);
+  const design = k.designBase + k.designPerIo * s.io + k.designPerStep * s.steps + k.designPerComm * s.comm + k.designPerAxis * s.axis + (insp ? 0.05 * s.items : 0);
   const make = {
     'I/O割付・I/O表': s.io * k.ioPer,
     '自動運転シーケンス': s.steps * k.perStep,
@@ -119,6 +131,8 @@ export function calcEstimate(s0, k = DEFAULT_COEF) {
       '測定点の切替（リレーマトリクス）': s.ch * k.perCh,
       '画像検査（カメラ・ツール作成）': s.cams * k.perCam + s.tools * k.perTool,
       '品種別の画像マスター登録・閾値調整': s.cams ? s.kinds * s.cams * k.perKindCam : 0,
+      '画像の事前撮像テスト（PoC）': s.cams && s.imgPoc ? k.imgPoc : 0,
+      'AI検査（画像収集・学習・評価）': s.cams && s.ai ? k.aiBase + s.kinds * s.cams * k.aiPerKindCam : 0,
       'データ記録・トレーサビリティ': k.data[s.data] || 0,
       'PC検査ソフト': s.pcApp ? (k.pcApp[s.pcApp] || 0) + s.pcScreens * k.perPcScreen : 0,
       '日常点検・校正モード': s.check ? k.checkMode : 0,
@@ -133,7 +147,9 @@ export function calcEstimate(s0, k = DEFAULT_COEF) {
   const tune = insp ? s.tune : 0;
   const analysis = s.analysis;
   const site = s.siteDays * s.sitePeople;
-  const sub = design + makeSum + debug + docs + analysis + site + tune;
+  const holidayExtra = site * ((k.holidayF[s.holiday] || 1) - 1);
+  const riskExtra = (design + makeSum + debug) * ((k.certF[s.cert] || 1) * (k.rushF[s.rush] || 1) - 1);
+  const sub = design + makeSum + debug + docs + analysis + site + tune + holidayExtra + riskExtra;
   const mgmt = sub * k.mgmtRatio;
   const total = sub + mgmt;
   const rows = [
@@ -143,25 +159,31 @@ export function calcEstimate(s0, k = DEFAULT_COEF) {
     ['既設プログラム解析', analysis],
     ['書類（I/O表・取説・コメント整備）', docs],
     ['現地立上げ・試運転', site],
+    ['休日・夜間作業の割増', holidayExtra],
+    ['仕様未確定・短納期の割増', riskExtra],
     ['条件出し・相関確認（サンプル評価）', tune],
     ['管理費', mgmt],
   ].filter(([, v]) => v > 0);
-  const steps = Math.round(s.io * 12 + s.steps * 25 + s.alarm * 8 + s.axis * 150 + s.act * 10 + (insp ? s.items * 15 + (s.instrNew + s.instrKnown) * 200 + s.cams * 80 : 0));
+  // プログラム規模（ステップ数）はCPUの容量を選ぶ目安。工数の物差しには使わない（ST・FBDでは当てはまらないため）
+  const steps = Math.round(s.io * 25 + s.steps * 60 + s.alarm * 15 + s.axis * 200 + s.act * 30 + (insp ? s.items * 20 + (s.instrNew + s.instrKnown) * 300 + s.cams * 100 : 0));
   // ロボットは担当（ロボットメーカー・SIer）も技術も別なので、PLCソフトとは別枠で計算する
   let robot = null;
   if (s.robots > 0) {
     const rm = {
       'ロボット基本設定（座標系・ツール・干渉・安全）': s.robots * k.robotBase,
-      'ロボットプログラム（作業パターン）': s.robotProgs * k.perRobotProg,
-      'ティーチング（教示点）': s.teachPts * k.perTeachPt,
+      '安全リスクアセスメント': s.robots * k.robotRA,
+      'ロボットプログラム（作業パターン）': s.robotProgs * k.perRobotProg * (s.robotType ? 1.5 : 1),
+      'ティーチング（教示点）': s.teachPts * k.perTeachPt * (k.robotCP[s.robotType] || 1),
       'ビジョン位置補正': s.robotVision ? s.robots * k.robotVision : 0,
     };
     let rs = 0; for (const key in rm) rs += rm[key];
     const rrows = [...Object.entries(rm).filter(([, v]) => v > 0), ['机上確認（シミュレーション）', rs * 0.2], ['現地ティーチング・調整', s.robotSite], ['管理費', (rs * 1.2 + s.robotSite) * k.mgmtRatio]];
     const rtotal = rrows.reduce((a, [, v]) => a + v, 0);
-    robot = { rows: rrows.filter(([, v]) => v > 0), total: rtotal, cost: rtotal * k.rate, expense: s.robotSite * k.expense };
+    robot = { rows: rrows.filter(([, v]) => v > 0), total: rtotal, cost: rtotal * k.robotRate, expense: s.robotSite * k.expense };
   }
-  return { robot, rows, total, cost: total * k.rate, expense: (site + tune) * k.expense, steps, offDesk: design + makeSum + debug + docs + analysis };
+  const rate = k.rate * (k.vendorF[s.vendor] || 1);
+  const stay = (site + tune) * k.expense, travel = s.trips * s.sitePeople * k.travel;
+  return { robot, rows, total, rate, cost: total * rate, expense: stay + travel, stay, travel, steps, offDesk: design + makeSum + debug + docs + analysis, design };
 }
 
 const yen = (v) => Math.round(v / 10000).toLocaleString() + ' 万円';
@@ -299,6 +321,14 @@ export const HELP = {
   analysis: '改造案件で、既設のプログラムを読み解く工数（人日）。コメントや図面が無いと大きく増えます。新規装置なら0。',
   siteDays: '装置を現地（工場）に据え付けてから、実際に動かして調整・試運転する日数。',
   sitePeople: '現地立上げに来る技術者の人数。',
+  trips: '現地への出張の回数（往復）。据付・立上げ・量産立会いで分かれて来るなら回数を増やします。近くの工場で日帰りなら0にして、滞在費だけにします。',
+  holiday: '現地作業を休日・夜間に行うか。稼働中のラインの改造は休日・夜間になりやすく、労働基準法の割増（休日1.35倍、時間外1.25倍、深夜+0.25）が人件費に乗ります。現地立上げの人日に掛けます。',
+  vendor: '発注先の種類で技術者単価が変わります。中小の盤屋・個人：4万円前後、中堅SIer：6〜7万円、大手・メーカー直系：9万円以上（間接費・管理体制の分）。',
+  cert: '着手時点で仕様がどこまで決まっているか。タイムチャートやI/O表が無いまま並行して決めると、手戻りで設計・製作・デバッグが増えます（割増率は統計がないため仮の値）。',
+  rush: '通常より短い納期か。人を増やしたり残業したりするため、設計・製作・デバッグが割増しになります（仮の値）。',
+  imgPoc: '本番の前に、実際のワークで照明・レンズ・カメラの見え方を確かめるテスト。新しいワークや微妙なキズの検査では必須です。',
+  ai: 'AI（ディープラーニング）で判定する方式。良品・不良品の画像を集め、印を付け（アノテーション）、学習・評価・過検出の調整が必要で、ルールベースより工数が大きくなります。',
+  robotType: '搬送・パレタイズは「点から点へ動く」だけなので教示が速い。溶接・シール塗布・精密組立は軌跡そのものが品質を決めるため、教示と調整に何倍も時間がかかります。',
   instrNew: '初めて使う計測器の台数。通信マニュアルの調査、コマンドの実装、エラー・タイムアウト処理まで必要です。',
   instrKnown: 'メーカーが使い慣れている計測器の台数。通信部分を流用できるので少なめ。',
   items: '良否を判定する測定値の数。例：絶縁抵抗・耐電圧・巻線3相のインパルス判定なら5項目。項目ごとに条件・判定値（上下限）・表示・保存列が必要。',
@@ -351,11 +381,14 @@ function estimateForm(b, init, k = { ...DEFAULT_COEF }) {
     field('pcScreens', 'PC検査ソフトの画面数', '画面', 100),
     chk('check', '日常点検・校正モード'),
     chk('hv', '高電圧の試験あり（耐電圧等）'),
+    chk('imgPoc', '画像の事前撮像テスト（PoC）'),
+    chk('ai', 'AI検査（学習型）'),
     field('tune', '条件出し・相関確認', '人日', 100, '良品・NGサンプルでの評価'));
   const robotBox = h('div', { class: 'est-robot' },
     h('h3', {}, 'ロボット（別枠で計算）'),
     h('p', { class: 'note' }, 'ロボットのプログラム・ティーチングは、PLCソフトと担当も技術も違うため別枠にしています。見積書でも別項目になっているか確認しましょう。'),
     field('robots', 'ロボット台数', '台', 20),
+    selRow('robotType', 'ロボットの用途', ['搬送・パレタイズ（点で動く）', '溶接・塗布・精密組立（軌跡が品質を決める）']),
     field('robotProgs', '作業パターン数', '個', 200),
     field('teachPts', 'ティーチング点数', '点', 2000),
     chk('robotVision', 'ビジョン位置補正あり'),
@@ -386,10 +419,16 @@ function estimateForm(b, init, k = { ...DEFAULT_COEF }) {
     field('analysis', '既設プログラム解析', '人日', 100, '改造案件のみ'),
     field('siteDays', '現地立上げ日数', '日'),
     field('sitePeople', '現地立上げ人数', '人'),
+    field('trips', '出張の回数（往復）', '回', 50),
+    selRow('holiday', '現地作業の時間帯', ['平日の昼間', '休日（×1.35）', '夜間（×1.25）', '休日の夜間（×1.6）']),
+    h('h3', {}, '発注条件'),
+    selRow('vendor', '発注先', ['中小の盤屋・個人（単価×0.7）', '中堅SIer（×1.0）', '大手・メーカー直系（×1.5）']),
+    selRow('cert', '仕様の確定度', ['確定（タイムチャート・I/O表あり）', '一部未定（×1.15）', '並行して決める（×1.3）']),
+    selRow('rush', '納期', ['標準', '短納期（×1.15）']),
     inspBox,
     robotBox,
     h('h3', {}, '単価'),
-    h('div', { class: 'est-field' }, h('label', {}, '技術者単価'), rate, h('span', { class: 'est-unit' }, '円/人日')));
+    h('div', { class: 'est-field' }, h('label', {}, '技術者単価（中堅SIer）'), rate, h('span', { class: 'est-unit' }, '円/人日')));
   const table = (rows) => {
     const max = Math.max(...rows.map((x) => x[1]));
     return rows.map(([n, v]) => h('tr', {}, h('td', {}, n), h('td', { class: 'num' }, v.toFixed(1)), h('td', {}, h('div', { class: 'bar', style: { width: (v / max * 160) + 'px' } }))));
@@ -402,9 +441,10 @@ function estimateForm(b, init, k = { ...DEFAULT_COEF }) {
       h('table', { class: 'tbl est-tbl' }, h('tr', {}, h('th', {}, '項目'), h('th', {}, '人日'), h('th', {}, '')),
         ...table(r.rows),
         h('tr', { class: 'sum' }, h('td', {}, '合計'), h('td', { class: 'num' }, r.total.toFixed(1)), h('td', {}, ''))),
-      h('div', { class: 'est-big' }, '人件費 目安：', h('b', {}, yen(r.cost)), `　＋ 現地経費 ${yen(r.expense)}`),
+      h('div', { class: 'est-big' }, '人件費 目安：', h('b', {}, yen(r.cost)), `　＋ 現地経費 ${yen(r.expense)}　＝ ${yen(r.cost + r.expense)}`),
+      h('div', { class: 'note' }, `単価 ${r.rate.toLocaleString()}円/人日。現地経費＝滞在費 ${yen(r.stay)}（宿泊・日当）＋ 交通費 ${yen(r.travel)}`),
       h('div', { class: 'est-range' }, `幅を持たせると：${yen(r.cost * 0.8)} 〜 ${yen(r.cost * 1.3)}（±の要因：仕様の確定度、機械の完成度、メーカーの標準化度）`),
-      h('div', { class: 'note' }, `参考：想定プログラム規模 約 ${r.steps.toLocaleString()} ステップ（机上作業 ${r.offDesk.toFixed(1)}人日 → ${Math.round(r.steps / Math.max(0.1, r.offDesk))} ステップ/人日）`));
+      h('div', { class: 'note' }, `参考：プログラム規模 約 ${r.steps.toLocaleString()} ステップ（CPUのプログラム容量を選ぶ目安。ST・FBDを多く使う場合や、工数の物差しとしては使えません）`));
     if (r.robot) {
       out.append(
         h('h3', {}, '目安の工数と金額（ロボット・別枠）'),
@@ -413,7 +453,7 @@ function estimateForm(b, init, k = { ...DEFAULT_COEF }) {
           h('tr', { class: 'sum' }, h('td', {}, '合計'), h('td', { class: 'num' }, r.robot.total.toFixed(1)), h('td', {}, ''))),
         h('div', { class: 'est-big' }, 'ロボット 目安：', h('b', {}, yen(r.robot.cost)), `　＋ 現地経費 ${yen(r.robot.expense)}`),
         h('div', { class: 'est-big small' }, `PLC＋ロボット 合計：${yen(r.cost + r.robot.cost)}　＋ 現地経費 ${yen(r.expense + r.robot.expense)}`),
-        h('div', { class: 'note' }, 'ロボット側の単価は、ロボットメーカー・SIerによってPLCより高めのこともあります。PLCとの信号のやり取り（ハンドシェイク）は、PLC側の「通信」にも1系統入れておきます。'));
+        h('div', { class: 'note' }, `ロボット技術者の単価 ${k.robotRate.toLocaleString()}円/人日（PLCより高めのことが多い）。`, 'ロボットメーカー・SIerのスポット依頼では1日20〜30万円の例もあります。PLCとの信号のやり取り（ハンドシェイク）は、PLC側の「通信」にも1系統入れておきます。'));
     }
   };
   render();
@@ -461,9 +501,12 @@ const ASSUMPTIONS = `<h4>計算の前提（係数はすべて学習用の仮の�
 <ul>
 <li>係数は一般的な相場感から置いた<b>仮の値</b>で、統計データの裏付けはありません。<b>社内の発注実績で校正</b>して使います</li>
 <li>想定：三菱系PLC＋タッチパネル（またはPC）、中堅の技術者が担当、<b>仕様はおおむね固まってから着手</b>、流用できる自社標準なし（流用率0%）</li>
-<li>工数＝ 設計 ＋ 製作（数量×係数の合計）＋ 机上デバッグ（製作の25%）＋ 書類 ＋ 現地 ＋ 管理費（10%）</li>
+<li>工数＝ 基本設計（I/O・工程・通信・軸から）＋ 製作（数量×係数の合計）＋ 机上デバッグ（製作の30%）＋ 書類 ＋ 現地 ＋ 割増（休日・夜間、仕様未確定、短納期）＋ 管理費（10%）</li>
 <li>流用率は「流用率×60%」だけ製作を減らす（流用しても確認・修正が残るため）</li>
-<li>単価 6万円/人日（協力会社の技術者単価 5〜8万円の中間）、現地経費 1.5万円/人日は別</li>
+<li>単価 6万円/人日＝中堅SIerの請求単価（すでに会社の諸経費を含む）。中小は×0.7、大手・メーカー直系は×1.5を選べます</li>
+<li>管理費10%は、請求単価に含まれない<b>案件の管理（工程・打合せ・購買）</b>の分。公共工事の一般管理費率（20%など）は直接人件費に掛けるもので、請求単価に重ねると二重になるため使いません</li>
+<li>現地経費＝滞在費 1.8万円/人日（宿泊＋日当。2025〜26年のホテル代高騰を反映）＋往復交通費 3万円/人・回（実費で直す）</li>
+<li>休日・夜間の割増は労働基準法の割増率（休日1.35、時間外1.25、深夜+0.25）を現地の人日に掛けます。仕様未確定・短納期の割増は統計が無い仮の値です</li>
 </ul>
 <h4>検査装置の係数の考え方</h4>
 <ul>
@@ -472,7 +515,8 @@ const ASSUMPTIONS = `<h4>計算の前提（係数はすべて学習用の仮の�
 <li><b>画像</b>：カメラ1台1人日＋ツール1つ0.5人日。さらに<b>品種×カメラごとに0.5人日</b>（マスター登録・閾値調整）。品種が多い画像検査は、ここが一番効きます</li>
 <li><b>PC検査ソフト</b>：既存ソフトの改造5人日／新規12人日＋1画面0.8人日。データ記録はCSV 1.5人日〜DB・MES連携 7人日</li>
 <li><b>機種数・段取り替え</b>：機種1つ増えるごとに0.3人日（設定値の登録）。段取り替えは「画面で選ぶだけ」1人日、「自動段取り」4人日</li>
-<li><b>ロボット</b>は別枠：1台3人日（座標系・ツール・干渉・安全）＋作業パターン1つ1.5人日＋教示1点0.05人日（1日20点）＋ビジョン補正4人日。<b>PLCとの信号のやり取りはPLC側の「通信」に入れる</b></li>
+<li><b>画像</b>：新しいワークでは事前撮像テスト（PoC）5人日、AI検査は学習・評価10人日＋品種×カメラ1人日を追加</li>
+<li><b>ロボット</b>は別枠・単価7万円/人日：1台3人日（座標系・ツール・干渉・安全）＋リスクアセスメント1人日＋作業パターン1つ1.5人日＋教示1点0.05人日（1日20点。溶接・塗布などは×2.5）＋ビジョン補正4人日。<b>PLCとの信号のやり取りはPLC側の「通信」に入れる</b></li>
 <li><b>条件出し・相関確認</b>は計算せず、人日で直接入れる（サンプルの準備状況・判定基準の決まり具合で大きく変わるため）</li>
 </ul>`;
 
@@ -501,12 +545,13 @@ function page73(b) {
     designPerIo: '設計：I/O 1点あたり', perStep: '工程1つあたり', perAct: 'アクチュエータ1つあたり', perAlarm: 'アラーム1つあたり', perAxis: 'サーボ1軸あたり', perHmi: 'HMI 1画面あたり', perComm: '通信1系統あたり',
     instrNew: '【検査】計測器（初めての機種）1台', instrKnown: '【検査】計測器（実績あり）1台', perItem: '【検査】検査項目1つ', perCh: '【検査】測定点の切替1ch', perCam: '【検査】カメラ1台', perTool: '【検査】画像ツール1つ', perKindCam: '【検査】品種×カメラ（登録・調整）', perPcScreen: '【検査】PC検査ソフト1画面', checkMode: '【検査】日常点検・校正モード', hvSafety: '【検査】高電圧の安全回路',
     perKind: '機種（品種）1つの設定値', manualExtra: '運転モード充実の基本分', robotBase: '【ロボット】1台の基本設定', perRobotProg: '【ロボット】作業パターン1つ', perTeachPt: '【ロボット】ティーチング1点', robotVision: '【ロボット】ビジョン補正（1台）',
-    debugRatio: 'デバッグ比率（製作の何倍）', mgmtRatio: '管理費比率', expense: '現地経費（円/人日）',
+    designBase: '基本設計の固定分', designPerStep: '基本設計：工程1つあたり', designPerComm: '基本設計：通信1系統あたり',
+    debugRatio: 'デバッグ比率（製作の何倍）', mgmtRatio: '管理費比率', expense: '現地の滞在費（円/人日）', travel: '往復交通費（円/人・回）', robotRate: '【ロボット】技術者単価（円/人日）',
   };
   for (const [key, label] of Object.entries(names)) {
-    const inp = h('input', { type: 'number', value: k[key], step: 0.05, class: 'num-in' });
+    const inp = h('input', { type: 'number', value: k[key], step: ['expense', 'travel', 'robotRate'].includes(key) ? 1000 : 0.05, class: 'num-in' });
     inp.oninput = () => { k[key] = +inp.value || 0; f.render(); };
-    tbl.appendChild(h('tr', {}, h('td', {}, label), h('td', {}, inp), h('td', {}, key.includes('Ratio') ? '' : key === 'expense' ? '円' : '人日')));
+    tbl.appendChild(h('tr', {}, h('td', {}, label), h('td', {}, inp), h('td', {}, key.includes('Ratio') ? '' : ['expense', 'travel', 'robotRate'].includes(key) ? '円' : '人日')));
   }
   det.appendChild(tbl);
   b.appendChild(det);
@@ -524,7 +569,7 @@ function page74(b) {
       c.detail ? h('p', { class: 'case-detail' }, '検査の内容：' + c.detail) : null,
       h('div', { class: 'case-grid' },
         h('table', { class: 'tbl' }, h('tr', {}, h('th', { colspan: 2 }, '仕様')),
-          ...[...(c.spec.type === 'insp' ? [['検査項目', c.spec.items + '項目'], ['品種', c.spec.kinds + '品種'], ['条件出し', c.spec.tune + '人日相当']] : []), ['I/O点数', c.spec.io + '点'], ['工程数', c.spec.steps], ['アクチュエータ', c.spec.act], ['アラーム', c.spec.alarm], ['サーボ軸', c.spec.axis], ['HMI画面', c.spec.hmi], ['通信', c.spec.comm + '系統'], ['安全回路', ['なし', '安全リレー', '安全PLC'][c.spec.safety]], ['既設解析', c.spec.analysis ? c.spec.analysis + '人日相当' : '—'], ['現地', `${c.spec.siteDays}日×${c.spec.sitePeople}名`]].map(([a, v]) => h('tr', {}, h('td', {}, a), h('td', {}, String(v))))),
+          ...[...(c.spec.type === 'insp' ? [['検査項目', c.spec.items + '項目'], ['品種', c.spec.kinds + '品種'], ['条件出し', c.spec.tune + '人日相当']] : []), ['I/O点数', c.spec.io + '点'], ['工程数', c.spec.steps], ['アクチュエータ', c.spec.act], ['アラーム', c.spec.alarm], ['サーボ軸', c.spec.axis], ['HMI画面', c.spec.hmi], ['通信', c.spec.comm + '系統'], ['安全回路', ['なし', '安全リレー', '安全PLC'][c.spec.safety]], ['既設解析', c.spec.analysis ? c.spec.analysis + '人日相当' : '—'], ['現地', `${c.spec.siteDays}日×${c.spec.sitePeople}名${c.spec.holiday ? '（休日）' : ''}`]].map(([a, v]) => h('tr', {}, h('td', {}, a), h('td', {}, String(v))))),
         h('table', { class: 'tbl' }, h('tr', {}, h('th', { colspan: 2 }, 'メーカー見積')),
           ...c.quote.map(([n, v]) => h('tr', {}, h('td', {}, n), h('td', { class: 'num' }, yen(v)))),
           h('tr', { class: 'sum' }, h('td', {}, '合計'), h('td', { class: 'num' }, yen(sum))),
