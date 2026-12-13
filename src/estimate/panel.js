@@ -101,6 +101,12 @@ export function calcPanel(s, k = PANEL_COEF) {
       ['管理費', mgmt, ''],
     ].filter(([, v]) => v > 0),
     parts, makeDetail, total: sub + mgmt, designDays, makeH, fieldH, nParts, nWires, size,
+    // 見積書用の明細（数量×単価）
+    q: {
+      designDays: designDays - k.docDays, docDays: k.docDays, designRate: k.designRate,
+      partsTotal, buildH: (assyH + sheetH + wireH + markH) * (k.stdFactor[s.std] > 1 ? 1.15 : 1), testH: testH * (k.stdFactor[s.std] > 1 ? 1.15 : 1), makeRate: k.makeRate * rf,
+      stdFixed, fieldH, fieldRate: k.fieldRate * rf, mgmt,
+    },
   };
 }
 

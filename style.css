@@ -359,3 +359,21 @@ details summary { cursor: pointer; color: var(--accent); }
 .meter-help { font-size: 10.5px; line-height: 1.5; margin-top: 4px; color: #333; }
 .tp-tip { line-height: 1.5; }
 .est-tbl td.num{white-space:nowrap}
+.quote-wrap{margin-top:24px;border-top:2px solid var(--line,#ddd);padding-top:12px}
+.q-opts{margin:6px 0}
+.q-panel{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;background:#f6f8fb;border:1px solid #dde3ec;border-radius:8px;padding:8px 12px;margin-bottom:10px}
+.q-panel .q-in{display:inline-flex;gap:4px;align-items:center;font-size:13px}
+.q-panel .num-in{width:60px}
+.quote{background:#fff;border:1px solid #ccd3de;border-radius:6px;padding:16px 20px;max-width:900px}
+.q-head{display:flex;justify-content:space-between;align-items:baseline;border-bottom:3px double #333;padding-bottom:6px;margin-bottom:8px}
+.q-title{font-size:22px;font-weight:700;letter-spacing:.3em}
+.q-total{font-size:15px;margin:8px 0 12px;display:flex;gap:12px;align-items:baseline;border-bottom:1px solid #333;padding-bottom:4px;width:fit-content}
+.q-total b{font-size:24px}
+.q-tbl{width:100%}
+.q-tbl td.num{white-space:nowrap;text-align:right}
+.q-tbl .q-cat td{background:#eef2f7;font-weight:700}
+.q-kind{display:inline-block;font-size:11px;padding:1px 6px;border-radius:8px;color:#fff;white-space:nowrap}
+.q-kind.k0{background:#8a5a00}.q-kind.k1{background:#1f5fbf}.q-kind.k2{background:#6b3fa0}
+.q-mx{max-width:640px}
+.q-cond{font-size:13px;margin:4px 0 8px 18px}
+@media print{body.print-quote *{visibility:hidden}body.print-quote .quote,body.print-quote .quote *{visibility:visible}body.print-quote .quote{position:absolute;left:0;top:0;width:100%;border:none}body.print-quote .quote details{display:none}}

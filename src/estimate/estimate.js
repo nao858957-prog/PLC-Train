@@ -2,6 +2,7 @@
 import { h, progress, toast } from '../ui.js';
 import { buildQuiz } from '../lessons/lessonPanel.js';
 import { panelForm, PANEL_DOC } from './panel.js';
+import { quoteSection } from './quote.js';
 
 // 係数は「目安」。社内実績で校正して使うことを前提とする
 export const DEFAULT_COEF = {
@@ -41,8 +42,6 @@ export const DEFAULT_COEF = {
   checkMode: 2.0,    // 日常点検・マスターワーク確認モード
   hvSafety: 1.5,     // 高電圧の安全（扉インターロック・試験中表示・放電確認）
   imgPoc: 5.0,       // 画像検査の事前撮像テスト（照明・レンズ・見え方の確認）
-  aiBase: 10.0,      // AI検査：画像収集・教示（アノテーション）・学習・評価の基本分
-  aiPerKindCam: 1.0, // AI検査：品種×カメラごとの追加学習・過検出調整
   // ---- 共通の追加項目（仮の値） ----
   setupLv: [0, 1.0, 4.0],  // 段取り替え：なし／画面で機種選択（設定値の切替）／自動段取り（軸・ガイド位置を自動変更）
   manualExtra: 2.0,  // 運転モードの充実（ステップ運転・サイクル停止・単動）の基本分
@@ -58,7 +57,7 @@ export const DEFAULT_COEF = {
 
 // 検査装置の入力項目（搬送・組立のときは0）
 export const INSP_DEFAULT = {
-  type: 'conv', kinds: 1, setup: 0, manual: 0, holiday: 0, vendor: 1, cert: 0, rush: 0, trips: 1, imgPoc: 0, ai: 0, robotType: 0,
+  type: 'conv', kinds: 1, setup: 0, manual: 0, holiday: 0, vendor: 1, cert: 0, rush: 0, trips: 1, imgPoc: 0, robotType: 0,
   instrNew: 0, instrKnown: 0, items: 0, ch: 0, cams: 0, tools: 0, data: 0, pcApp: 0, pcScreens: 0, check: 0, hv: 0, tune: 0,
   robots: 0, robotProgs: 0, teachPts: 0, robotVision: 0, robotSite: 0,
 };
@@ -132,7 +131,6 @@ export function calcEstimate(s0, k = DEFAULT_COEF) {
       '画像検査（カメラ・ツール作成）': s.cams * k.perCam + s.tools * k.perTool,
       '品種別の画像マスター登録・閾値調整': s.cams ? s.kinds * s.cams * k.perKindCam : 0,
       '画像の事前撮像テスト（PoC）': s.cams && s.imgPoc ? k.imgPoc : 0,
-      'AI検査（画像収集・学習・評価）': s.cams && s.ai ? k.aiBase + s.kinds * s.cams * k.aiPerKindCam : 0,
       'データ記録・トレーサビリティ': k.data[s.data] || 0,
       'PC検査ソフト': s.pcApp ? (k.pcApp[s.pcApp] || 0) + s.pcScreens * k.perPcScreen : 0,
       '日常点検・校正モード': s.check ? k.checkMode : 0,
@@ -183,7 +181,9 @@ export function calcEstimate(s0, k = DEFAULT_COEF) {
   }
   const rate = k.rate * (k.vendorF[s.vendor] || 1);
   const stay = (site + tune) * k.expense, travel = s.trips * s.sitePeople * k.travel;
-  return { robot, rows, total, rate, cost: total * rate, expense: stay + travel, stay, travel, steps, offDesk: design + makeSum + debug + docs + analysis, design };
+  const riskF = (k.certF[s.cert] || 1) * (k.rushF[s.rush] || 1);
+  const detail = { design, make, debug, docs, analysis, site, holidayExtra, tune, mgmt, riskF };
+  return { robot, rows, detail, total, rate, cost: total * rate, expense: stay + travel, stay, travel, steps, offDesk: design + makeSum + debug + docs + analysis, design };
 }
 
 const yen = (v) => Math.round(v / 10000).toLocaleString() + ' 万円';
@@ -327,7 +327,6 @@ export const HELP = {
   cert: '着手時点で仕様がどこまで決まっているか。タイムチャートやI/O表が無いまま並行して決めると、手戻りで設計・製作・デバッグが増えます（割増率は統計がないため仮の値）。',
   rush: '通常より短い納期か。人を増やしたり残業したりするため、設計・製作・デバッグが割増しになります（仮の値）。',
   imgPoc: '本番の前に、実際のワークで照明・レンズ・カメラの見え方を確かめるテスト。新しいワークや微妙なキズの検査では必須です。',
-  ai: 'AI（ディープラーニング）で判定する方式。良品・不良品の画像を集め、印を付け（アノテーション）、学習・評価・過検出の調整が必要で、ルールベースより工数が大きくなります。',
   robotType: '搬送・パレタイズは「点から点へ動く」だけなので教示が速い。溶接・シール塗布・精密組立は軌跡そのものが品質を決めるため、教示と調整に何倍も時間がかかります。',
   instrNew: '初めて使う計測器の台数。通信マニュアルの調査、コマンドの実装、エラー・タイムアウト処理まで必要です。',
   instrKnown: 'メーカーが使い慣れている計測器の台数。通信部分を流用できるので少なめ。',
@@ -348,7 +347,7 @@ export const HELP = {
   robotSite: '現地でのティーチング・調整の人日（1人×日数）。',
 };
 
-function estimateForm(b, init, k = { ...DEFAULT_COEF }) {
+function estimateForm(b, init, k = { ...DEFAULT_COEF }, opts = {}) {
   const s = { ...INSP_DEFAULT, ...init };
   const out = h('div', { class: 'est-out' });
   const lab = (key, label) => h('label', HELP[key] ? { class: 'has-tip', 'data-tip': HELP[key], tabIndex: 0 } : {}, label, HELP[key] ? h('span', { class: 'tip-i' }, 'ⓘ') : null);
@@ -382,7 +381,7 @@ function estimateForm(b, init, k = { ...DEFAULT_COEF }) {
     chk('check', '日常点検・校正モード'),
     chk('hv', '高電圧の試験あり（耐電圧等）'),
     chk('imgPoc', '画像の事前撮像テスト（PoC）'),
-    chk('ai', 'AI検査（学習型）'),
+    h('p', { class: 'note' }, 'AI判定（学習型）を使う場合：最近の画像処理装置は良品画像を数十枚程度で学習でき、設定の工数はルールベースと大きく変わらないことも多いため、ここでは別計算していません。その代わり「範囲」が不透明になりやすいので、見積書で確認します：画像・NGサンプルを誰が集めるか／学習・過検出の調整をどこまで含むか／量産後の再学習は有償か。'),
     field('tune', '条件出し・相関確認', '人日', 100, '良品・NGサンプルでの評価'));
   const robotBox = h('div', { class: 'est-robot' },
     h('h3', {}, 'ロボット（別枠で計算）'),
@@ -429,18 +428,18 @@ function estimateForm(b, init, k = { ...DEFAULT_COEF }) {
     robotBox,
     h('h3', {}, '単価'),
     h('div', { class: 'est-field' }, h('label', {}, '技術者単価（中堅SIer）'), rate, h('span', { class: 'est-unit' }, '円/人日')));
-  const table = (rows) => {
+  const table = (rows, rate) => {
     const max = Math.max(...rows.map((x) => x[1]));
-    return rows.map(([n, v]) => h('tr', {}, h('td', {}, n), h('td', { class: 'num' }, v.toFixed(1)), h('td', {}, h('div', { class: 'bar', style: { width: (v / max * 160) + 'px' } }))));
+    return rows.map(([n, v]) => h('tr', {}, h('td', {}, n), h('td', { class: 'num' }, v.toFixed(1)), h('td', { class: 'num' }, yen(v * rate)), h('td', {}, h('div', { class: 'bar', style: { width: (v / max * 120) + 'px' } }))));
   };
-  const render = () => {
+  let render = () => {
     const r = calcEstimate(s, k);
     out.innerHTML = '';
     out.append(
       h('h3', {}, '目安の工数と金額（PLC・制御ソフト）'),
-      h('table', { class: 'tbl est-tbl' }, h('tr', {}, h('th', {}, '項目'), h('th', {}, '人日'), h('th', {}, '')),
-        ...table(r.rows),
-        h('tr', { class: 'sum' }, h('td', {}, '合計'), h('td', { class: 'num' }, r.total.toFixed(1)), h('td', {}, ''))),
+      h('table', { class: 'tbl est-tbl' }, h('tr', {}, h('th', {}, '項目'), h('th', {}, '人日'), h('th', {}, '金額'), h('th', {}, '')),
+        ...table(r.rows, r.rate),
+        h('tr', { class: 'sum' }, h('td', {}, '合計'), h('td', { class: 'num' }, r.total.toFixed(1)), h('td', { class: 'num' }, yen(r.cost)), h('td', {}, ''))),
       h('div', { class: 'est-big' }, '人件費 目安：', h('b', {}, yen(r.cost)), `　＋ 現地経費 ${yen(r.expense)}　＝ ${yen(r.cost + r.expense)}`),
       h('div', { class: 'note' }, `単価 ${r.rate.toLocaleString()}円/人日。現地経費＝滞在費 ${yen(r.stay)}（宿泊・日当）＋ 交通費 ${yen(r.travel)}`),
       h('div', { class: 'est-range' }, `幅を持たせると：${yen(r.cost * 0.8)} 〜 ${yen(r.cost * 1.3)}（±の要因：仕様の確定度、機械の完成度、メーカーの標準化度）`),
@@ -448,16 +447,21 @@ function estimateForm(b, init, k = { ...DEFAULT_COEF }) {
     if (r.robot) {
       out.append(
         h('h3', {}, '目安の工数と金額（ロボット・別枠）'),
-        h('table', { class: 'tbl est-tbl' }, h('tr', {}, h('th', {}, '項目'), h('th', {}, '人日'), h('th', {}, '')),
-          ...table(r.robot.rows),
-          h('tr', { class: 'sum' }, h('td', {}, '合計'), h('td', { class: 'num' }, r.robot.total.toFixed(1)), h('td', {}, ''))),
+        h('table', { class: 'tbl est-tbl' }, h('tr', {}, h('th', {}, '項目'), h('th', {}, '人日'), h('th', {}, '金額'), h('th', {}, '')),
+          ...table(r.robot.rows, k.robotRate),
+          h('tr', { class: 'sum' }, h('td', {}, '合計'), h('td', { class: 'num' }, r.robot.total.toFixed(1)), h('td', { class: 'num' }, yen(r.robot.cost)), h('td', {}, ''))),
         h('div', { class: 'est-big' }, 'ロボット 目安：', h('b', {}, yen(r.robot.cost)), `　＋ 現地経費 ${yen(r.robot.expense)}`),
         h('div', { class: 'est-big small' }, `PLC＋ロボット 合計：${yen(r.cost + r.robot.cost)}　＋ 現地経費 ${yen(r.expense + r.robot.expense)}`),
         h('div', { class: 'note' }, `ロボット技術者の単価 ${k.robotRate.toLocaleString()}円/人日（PLCより高めのことが多い）。`, 'ロボットメーカー・SIerのスポット依頼では1日20〜30万円の例もあります。PLCとの信号のやり取り（ハンドシェイク）は、PLC側の「通信」にも1系統入れておきます。'));
     }
   };
+  const qbox = opts.quote ? h('div', { class: 'quote-wrap' }) : null;
+  const quote = opts.quote ? quoteSection(qbox, () => s, () => calcEstimate(s, k), k) : null;
+  const render0 = render;
+  render = () => { render0(); if (quote) quote(); };
   render();
   b.appendChild(h('div', { class: 'est-grid' }, form, out));
+  if (qbox) b.appendChild(qbox);
   return { s, k, render };
 }
 
@@ -534,7 +538,7 @@ function page73(b) {
   const presetRow = h('div', { class: 'btn-row left' }, h('span', { class: 'note' }, '例を読み込む：'));
   const box = h('div', {});
   let f;
-  const load = (spec) => { box.innerHTML = ''; f = estimateForm(box, spec, k); };
+  const load = (spec) => { box.innerHTML = ''; f = estimateForm(box, spec, k, { quote: true }); };
   for (const [label, spec] of PRESETS) presetRow.appendChild(h('button', { class: 'btn small', onclick: () => load(spec) }, label));
   b.append(easyInput((e) => { load({ ...f.s, ...e }); toast('推定値を入れました。分かる項目は実際の値に直してください', 'ok'); }), presetRow, box);
   load(PRESETS[0][1]);
