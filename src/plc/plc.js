@@ -42,6 +42,8 @@ export const isContactCell = (c) => c && CONTACT_TYPES.includes(c.t);
 export const FN_DEFS = {
   MOV: 2, MOVP: 2, INC: 1, INCP: 1, DEC: 1, DECP: 1,
   '+': 3, '+P': 3, '-': 3, '-P': 3, ADD: 3, ADDP: 3, SUB: 3, SUBP: 3, ZRST: 2, ZRSTP: 2,
+  '*': 3, '*P': 3, '/': 3, '/P': 3, MUL: 3, MULP: 3, DIV: 3, DIVP: 3,
+  BMOV: 3, BMOVP: 3, FMOV: 3, FMOVP: 3,
 };
 
 function newMem() {
@@ -394,6 +396,25 @@ export class PLC {
           case 'DEC': this.setWord(o[0], this.getWord(o[0]) - 1); break;
           case '+': case 'ADD': this.setWord(o[2], this.getWord(o[0]) + this.getWord(o[1])); break;
           case '-': case 'SUB': this.setWord(o[2], this.getWord(o[0]) - this.getWord(o[1])); break;
+          case '*': case 'MUL': this.setWord(o[2], this.getWord(o[0]) * this.getWord(o[1])); break;
+          case '/': case 'DIV': {
+            const b = this.getWord(o[1]);
+            if (b === 0) break; // 0除算は実行しない（実機は演算エラー）
+            const a = this.getWord(o[0]);
+            const q = Math.trunc(a / b);
+            this.setWord(o[2], q);
+            const d = parseDev(o[2]);
+            if (d && d.type === 'D') m.D[d.n + 1] = a - q * b; // 余りは次の番号へ（三菱と同じ）
+            break;
+          }
+          case 'BMOV': case 'FMOV': {
+            const s0 = parseDev(o[0]), d0 = parseDev(o[1]), n = Math.max(0, Math.min(512, this.getWord(o[2])));
+            if (!d0 || d0.type !== 'D') break;
+            const vals = [];
+            for (let i = 0; i < n; i++) vals.push(name === 'FMOV' || !s0 || s0.type !== 'D' ? this.getWord(o[0]) : m.D[s0.n + i]);
+            for (let i = 0; i < n; i++) if (d0.n + i < m.D.length) m.D[d0.n + i] = vals[i];
+            break;
+          }
           case 'ZRST': {
             const a = parseDev(o[0]), b = parseDev(o[1]);
             if (a && b && a.type === b.type) for (let i = a.n; i <= b.n; i++) {

@@ -1,7 +1,8 @@
 // GX Works風ラダーエディタ
 import { h, toast, win, confirmBox, store } from '../ui.js';
 import { PLC, COLS, OUTCOL, emptyRow, newProgram, cloneProgram, validate, countSteps, rungStartSteps, findRungs, parseDev, programsEqual, isOutputCell } from '../plc/plc.js';
-import { parseInstr, cellText, MN_HELP } from '../plc/instr.js';
+import { parseInstr, cellText, INSTR_LIST, P_OK } from '../plc/instr.js';
+import { FN_DEFS } from '../plc/plc.js';
 import { Machine, SimpleWiring, DEFAULT_COMMENTS } from '../sim/machine.js';
 import { MachineView } from '../sim/machineView.js';
 import { OnlineState, PlcUnitView, openConnDialog, writeToPLC, readFromPLC, verifyWithPLC, remoteOp, onlineChange, backupPLC, restorePLC } from './online.js';
@@ -41,6 +42,8 @@ export class LadderEditor {
     this.destroyed = true;
     document.querySelectorAll('.win, .modal-bg').forEach((w) => w.remove());
     window.removeEventListener('resize', this._onResize);
+    window.removeEventListener('mouseup', this._onUp);
+    document.querySelectorAll('.in-box').forEach((b) => b.remove());
   }
 
   emit(ev) { this.events.add(ev); this.listeners.forEach((f) => f(ev)); }
@@ -82,6 +85,9 @@ export class LadderEditor {
 
     this.wrap.addEventListener('keydown', (e) => this.onKey(e));
     this.canvas.addEventListener('mousedown', (e) => this.onMouse(e));
+    this.canvas.addEventListener('mousemove', (e) => this.onMouseMove(e));
+    this._onUp = () => { this.dragging = false; };
+    window.addEventListener('mouseup', this._onUp);
     this.canvas.addEventListener('dblclick', (e) => this.onDbl(e));
     this._onResize = () => this.machineView.resize();
     window.addEventListener('resize', this._onResize);
@@ -100,6 +106,8 @@ export class LadderEditor {
         ['やり直し  Ctrl+Y', () => this.doRedo()],
         ['行挿入  Shift+Insert', () => this.insertRow()],
         ['行削除  Shift+Delete', () => this.deleteRow()],
+        ['罫線入力モード（マウスでなぞる）  F10', () => this.setLineMode('draw')],
+        ['罫線削除モード（マウスでなぞる）  Alt+F9', () => this.setLineMode('erase')],
         ['書込モード  F2', () => this.setMode('write')],
         ['読出モード  Shift+F2', () => this.setMode('read')],
       ]],
@@ -125,6 +133,10 @@ export class LadderEditor {
         ['リモート操作（RUN/STOP）', () => remoteOp(this)],
         ['モニタ開始  F3', () => this.startMonitor()],
         ['モニタ停止  Ctrl+F3', () => this.setMode('write')],
+      ]],
+      ['ヘルプ', [
+        ['命令一覧（使える命令と書き方）', () => openInstrList(this)],
+        ['キー操作一覧', () => openKeyHelp()],
       ]],
       ['デバッグ', [
         ['デバイス一括モニタ', () => openDevMon(this)],
@@ -169,6 +181,9 @@ export class LadderEditor {
       btn('│', 'sF9', '縦線入力', () => this.toggleV(true)),
       btn('<s>──</s>', 'cF9', '横線削除', () => this.delH()),
       btn('<s>│</s>', 'cF10', '縦線削除', () => this.toggleV(false)),
+      btn('✏┼', 'F10', '罫線入力モード：マウスでなぞって線を引く（Ctrl+矢印でも引けます）', () => this.setLineMode('draw')),
+      btn('⌫┼', 'aF9', '罫線削除モード：マウスでなぞって線を消す（Ctrl+Shift+矢印でも消せます）', () => this.setLineMode('erase')),
+      btn('📖', '', '命令一覧', () => openInstrList(this)),
       h('span', { class: 'tb-sep' }),
       btn('⚙', '', '接続先指定', () => openConnDialog(this)),
       btn('⤓PLC', '', 'PLC書込', () => writeToPLC(this)),
@@ -212,42 +227,165 @@ export class LadderEditor {
   }
 
   // ---------- 編集 ----------
+  // 現在のセルを、命令の種類＋デバイスに分けて入力欄に出す（記号を切り替えて上書きできるように）
+  editCell(forceMn) {
+    const cell = this.prog.rows[this.cur.r]?.cells[this.cur.c];
+    const CONTACT = { NO: 'LD', NC: 'LDI', P: 'LDP', F: 'LDF' };
+    if (!cell || cell.t === 'H') return this.openInput(forceMn || (this.cur.c === OUTCOL ? 'OUT' : 'LD'));
+    if (CONTACT[cell.t]) return this.openInput(forceMn || CONTACT[cell.t], cell.d);
+    if (cell.t === 'OUT') return this.openInput('OUT', cell.d + (cell.k ? ' ' + cell.k : ''));
+    return this.openInput('SET', cellText(cell));
+  }
+
   openInput(defMn, initial = '') {
     if (!this.requireWrite()) return;
     document.querySelectorAll('.in-box').forEach((b) => b.remove());
+    // F5/F6等を既存の接点の上で押したら、デバイスを残して記号だけ変える（GX Works と同じ）
+    const here = this.prog.rows[this.cur.r]?.cells[this.cur.c];
+    if (!initial && here && ['NO', 'NC', 'P', 'F'].includes(here.t) && ['LD', 'LDI', 'OR', 'ORI', 'LDP', 'LDF'].includes(defMn)) initial = here.d;
     const { r, c } = this.cur;
     const rect = this.canvas.getBoundingClientRect();
-    const x = rect.left + GUT + c * this.CW - this.wrap.scrollLeft * 0 + 0;
-    const y = rect.top + TOP + (r + 1) * RH;
+    const x = rect.left + GUT + c * this.CW;
+    const y = rect.top + TOP + (r + 1) * RH - this.wrap.scrollTop;
     const sel = h('select', { class: 'in-sym' },
       ...[['LD', '┤ ├  a接点'], ['LDI', '┤/├  b接点'], ['OR', '┤ ├  並列a'], ['ORI', '┤/├  並列b'], ['LDP', '┤↑├ 立上り'], ['LDF', '┤↓├ 立下り'], ['OUT', '( )  コイル'], ['SET', '[ ]  応用命令']]
         .map(([v, l]) => h('option', { value: v, selected: v === defMn || (defMn === 'RST' && v === 'SET') }, l)));
-    const inp = h('input', { class: 'in-text', value: initial, spellcheck: false, autocomplete: 'off' });
+    const inp = h('input', { class: 'in-text', value: initial, spellcheck: false, autocomplete: 'off', placeholder: '例: X0 ／ LDI X1 ／ MOV K10 D0' });
     const msg = h('div', { class: 'in-msg' });
-    const help = h('div', { class: 'in-help hidden' }, h('table', {}, ...MN_HELP.map(([a, b]) => h('tr', {}, h('td', {}, a), h('td', {}, b)))));
+    const hint = h('div', { class: 'in-hint' });
+    const list = h('div', { class: 'in-sug hidden' });
     const ok = h('button', { class: 'btn primary small' }, 'OK');
     const cancel = h('button', { class: 'btn small' }, 'キャンセル');
-    const hb = h('button', { class: 'btn small' }, '?');
-    const box = h('div', { class: 'in-box' }, h('div', { class: 'in-title' }, '回路入力'), h('div', { class: 'in-row' }, sel, inp, ok, cancel, hb), msg, help);
+    const hb = h('button', { class: 'btn small', title: '命令一覧' }, '📖');
+    const box = h('div', { class: 'in-box' }, h('div', { class: 'in-title' }, '回路入力', h('span', { class: 'note' }, '　↑↓で候補を選び Tab で確定／Enter で入力')), h('div', { class: 'in-row' }, sel, h('div', { class: 'in-wrapinp' }, inp, list), ok, cancel, hb), hint, msg);
     document.body.appendChild(box);
-    box.style.left = Math.min(window.innerWidth - 480, Math.max(4, x)) + 'px';
-    box.style.top = Math.min(window.innerHeight - 120, y + 4) + 'px';
+    box.style.left = Math.min(window.innerWidth - 560, Math.max(4, x)) + 'px';
+    box.style.top = Math.min(window.innerHeight - 260, y + 4) + 'px';
     const close = () => { box.remove(); this.wrap.focus(); };
     const apply = () => {
-      let mn = sel.value;
-      if (mn === 'SET' && !/^\s*(SET|RST|PLS|PLF|MOV|INC|DEC|\+|-|ADD|SUB|ZRST)/i.test(inp.value)) mn = 'SET';
-      const res = parseInstr(inp.value, mn);
+      const res = parseInstr(inp.value, sel.value);
       if (!res.ok) { msg.textContent = res.err; inp.focus(); return; }
       close();
       this.place(res);
     };
-    ok.onclick = apply; cancel.onclick = close; hb.onclick = () => help.classList.toggle('hidden');
+    // ---- インテリセンス（入力補完） ----
+    const devs = this.knownDevices();
+    let items = [], hi = -1;
+    const firstWord = (t) => (t.trim().split(/\s+/)[0] || '').toUpperCase();
+    const isMn = (w) => MN_INDEX.has(w) || FN_DEFS[w] !== undefined;
+    const suggest = () => {
+      const v = inp.value.toUpperCase();
+      const toks = v.split(/\s+/).filter(Boolean);
+      const endSp = /\s$/.test(v);
+      const cur = endSp ? '' : (toks[toks.length - 1] || '');
+      const idx = endSp ? toks.length : Math.max(0, toks.length - 1);
+      const mn = toks.length && isMn(toks[0]) && (idx > 0) ? toks[0] : null;
+      items = [];
+      if (idx === 0 && cur) {
+        for (const m of MN_ALL) if (m.mn.startsWith(cur)) items.push({ v: m.mn, label: m.mn, sub: m.desc, mn: true });
+      }
+      if (cur && /^[A-Z]/.test(cur)) {
+        for (const d of devs) if (d.name.startsWith(cur) && d.name !== cur) items.push({ v: d.name, label: d.name, sub: d.comment || '' });
+      }
+      items = items.slice(0, 10);
+      hi = -1;
+      list.innerHTML = '';
+      items.forEach((it, i) => {
+        const row = h('div', { class: 'sug' + (it.mn ? ' mn' : '') }, h('b', {}, it.label), h('span', {}, it.sub));
+        row.onmousedown = (e) => { e.preventDefault(); hi = i; accept(); };
+        list.appendChild(row);
+      });
+      list.classList.toggle('hidden', !items.length);
+      const m = MN_ALL.find((x) => x.mn === (mn || firstWord(v)));
+      if (m && (mn || isMn(firstWord(v)))) hint.innerHTML = `<b>${m.form}</b>　${m.desc}`;
+      else hint.innerHTML = `記号「${sel.options[sel.selectedIndex].text.trim()}」で入力します。デバイスだけ（例: X0）でOK`;
+    };
+    const mark = () => [...list.children].forEach((el, i) => el.classList.toggle('on', i === hi));
+    const accept = () => {
+      const it = items[hi >= 0 ? hi : 0];
+      if (!it) return;
+      const v = inp.value;
+      const m = v.match(/^(.*?)(\S*)$/);
+      inp.value = m[1] + it.v + (it.mn ? ' ' : '');
+      inp.focus(); suggest();
+    };
+    sel.onchange = () => {
+      // 記号を切り替えたら、文字の命令語は消してデバイスだけ残す（＝記号を上書き）
+      const w = firstWord(inp.value);
+      if (w && isMn(w)) inp.value = inp.value.trim().split(/\s+/).slice(1).join(' ');
+      suggest(); inp.focus();
+    };
+    ok.onclick = apply; cancel.onclick = close; hb.onclick = () => openInstrList(this);
+    inp.addEventListener('input', suggest);
     inp.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') { e.preventDefault(); apply(); }
-      if (e.key === 'Escape') { e.preventDefault(); close(); }
+      const open = !list.classList.contains('hidden') && items.length;
+      if (e.key === 'ArrowDown' && open) { e.preventDefault(); hi = (hi + 1) % items.length; mark(); }
+      else if (e.key === 'ArrowUp' && open) { e.preventDefault(); hi = (hi - 1 + items.length) % items.length; mark(); }
+      else if (e.key === 'Tab') { e.preventDefault(); if (open) accept(); }
+      else if (e.key === 'Enter') { e.preventDefault(); if (open && hi >= 0) accept(); else apply(); }
+      else if (e.key === 'Escape') { e.preventDefault(); if (open && hi >= 0) { list.classList.add('hidden'); hi = -1; } else close(); }
       e.stopPropagation();
     });
+    suggest(); list.classList.add('hidden');
     inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length);
+  }
+
+  knownDevices() {
+    const m = new Map();
+    const com = this.prog.comments || {};
+    const add = (n) => { if (n && /^[A-Z]+\d+$/.test(n) && !/^K/.test(n) && !m.has(n)) m.set(n, { name: n, comment: com[n] || '' }); };
+    for (const n of Object.keys(com)) add(n);
+    for (const row of this.prog.rows) for (const c of row.cells) if (c) { add(c.d); add(c.a); add(c.b); (c.ops || []).forEach(add); }
+    const order = (n) => ['X', 'Y', 'M', 'T', 'C', 'D'].indexOf(n.replace(/\d+$/, ''));
+    return [...m.values()].sort((a, b) => (order(a.name) - order(b.name)) || (parseInt(a.name.replace(/^\D+/, '')) - parseInt(b.name.replace(/^\D+/, ''))));
+  }
+
+  // ---------- 罫線（Ctrl+矢印・マウスでなぞる） ----------
+  setLineMode(mode) {
+    if (mode && !this.requireWrite()) return;
+    this.lineMode = this.lineMode === mode ? null : mode;
+    this.canvas.style.cursor = this.lineMode ? 'crosshair' : '';
+    if (this.lineMode) toast(this.lineMode === 'draw' ? '罫線入力モード：マウスでドラッグしてなぞると線を引きます（Esc で終了）' : '罫線削除モード：なぞった線を消します（Esc で終了）', 'ok');
+    this.wrap.focus();
+  }
+  lineStep(dir, erase) {
+    if (!this.requireWrite()) return false;
+    const rows = this.prog.rows;
+    const now = Date.now();
+    if (!this._lineT || now - this._lineT > 1000) this.snapshot();
+    this._lineT = now;
+    let { r, c } = this.cur;
+    this.ensureRows(r + 3);
+    const setH = (rr, cc) => {
+      if (cc >= OUTCOL) return;
+      const cell = rows[rr].cells[cc];
+      if (erase) { if (cell && cell.t === 'H') { rows[rr].cells[cc] = null; this.dirty(rr); } }
+      else if (!cell) { rows[rr].cells[cc] = { t: 'H' }; this.dirty(rr); }
+    };
+    if (dir === 'R') { if (c >= OUTCOL) return false; setH(r, c); c++; }
+    else if (dir === 'L') { if (c === 0) return false; c--; setH(r, c); }
+    else if (dir === 'D') {
+      if (c === 0) { toast('左端の母線には縦線は不要です。1列右で引いてください', 'warn'); return false; }
+      rows[r].v[c] = !erase; this.dirty(r); this.dirty(r + 1); r++;
+    } else if (dir === 'U') {
+      if (r === 0 || c === 0) return false;
+      r--; rows[r].v[c] = !erase; this.dirty(r); this.dirty(r + 1);
+    }
+    this.cur = { r, c };
+    this.ensureRows(r + 3);
+    this.save(); this.scrollToCursor();
+    return true;
+  }
+  onMouseMove(e) {
+    if (!this.lineMode || !this.dragging) return;
+    const p = this.cellAt(e);
+    let guard = 0;
+    while ((p.r !== this.cur.r || p.c !== this.cur.c) && guard++ < 40) {
+      const dir = p.c !== this.cur.c ? (p.c > this.cur.c ? 'R' : 'L') : (p.r > this.cur.r ? 'D' : 'U');
+      const before = { ...this.cur };
+      this.lineStep(dir, this.lineMode === 'erase');
+      if (before.r === this.cur.r && before.c === this.cur.c) break;
+    }
   }
 
   place(res) {
@@ -260,7 +398,11 @@ export class LadderEditor {
       const row = rows[r];
       const wasEmpty = row.cells.every((x) => !x);
       row.cells[OUTCOL] = res.cell;
-      for (let i = Math.min(c, OUTCOL); i < OUTCOL; i++) if (!row.cells[i]) row.cells[i] = { t: 'H' };
+      // 行の最後の命令から右端までを横線でつなぐ（途中の空きを自動で埋める）
+      let last = -1;
+      for (let i = 0; i < OUTCOL; i++) if (row.cells[i]) last = i;
+      const from = wasEmpty ? Math.min(c, OUTCOL) : Math.min(c, last + 1);
+      for (let i = from; i < OUTCOL; i++) if (!row.cells[i]) row.cells[i] = { t: 'H' };
       // 並列出力の自動縦線
       if (wasEmpty && c > 0 && r > 0 && rows[r - 1].cells[c - 1] && rows[r - 1].cells[OUTCOL]) rows[r - 1].v[c] = true;
       this.dirty(r); if (r > 0) this.dirty(r - 1);
@@ -378,6 +520,7 @@ export class LadderEditor {
   onMouse(e) {
     const p = this.cellAt(e);
     this.cur = p; this.ensureRows(p.r + 3);
+    if (this.lineMode) { this.dragging = true; e.preventDefault(); }
     this.wrap.focus();
   }
   onDbl(e) {
@@ -392,10 +535,8 @@ export class LadderEditor {
       } else openCurChange(this, dev);
       return;
     }
-    if (cell && cell.t !== 'H') {
-      const mn = cell.t === 'NC' ? 'LDI' : cell.t === 'OUT' ? 'OUT' : isOutputCell(cell) ? 'SET' : 'LD';
-      this.openInput(mn, cellText(cell));
-    } else this.openInput('LD');
+    this.cur = p;
+    this.editCell();
   }
 
   toggleDevice(name) {
@@ -421,6 +562,9 @@ export class LadderEditor {
     const ctrl = e.ctrlKey || e.metaKey;
     const fkeys = /^F\d+$/.test(k);
     if (fkeys || (ctrl && ['z', 'y', 'f'].includes(k.toLowerCase()))) e.preventDefault();
+    const arrow = { ArrowLeft: 'L', ArrowRight: 'R', ArrowUp: 'U', ArrowDown: 'D' }[k];
+    if (arrow && ctrl) { e.preventDefault(); this.lineStep(arrow, e.shiftKey); return; }
+    if (k === 'Escape' && this.lineMode) { this.setLineMode(null); return; }
     if (k === 'F2') { e.shiftKey ? this.setMode('read') : this.setMode('write'); return; }
     if (k === 'F3') { ctrl ? this.setMode('write') : this.startMonitor(); return; }
     if (k === 'F4') { if (e.shiftKey && e.altKey) onlineChange(this); else this.convert(); return; }
@@ -428,8 +572,8 @@ export class LadderEditor {
     if (k === 'F6') { this.openInput(e.shiftKey ? 'ORI' : 'LDI'); return; }
     if (k === 'F7') { this.openInput(e.shiftKey ? 'LDP' : 'OUT'); return; }
     if (k === 'F8') { this.openInput(e.shiftKey ? 'LDF' : 'SET'); return; }
-    if (k === 'F9') { ctrl ? this.delH() : e.shiftKey ? this.toggleV(true) : this.placeH(); return; }
-    if (k === 'F10') { if (ctrl) this.toggleV(false); return; }
+    if (k === 'F9') { e.altKey ? this.setLineMode('erase') : ctrl ? this.delH() : e.shiftKey ? this.toggleV(true) : this.placeH(); return; }
+    if (k === 'F10') { if (ctrl) this.toggleV(false); else this.setLineMode('draw'); return; }
     if (ctrl && k.toLowerCase() === 'z') { this.doUndo(); return; }
     if (ctrl && k.toLowerCase() === 'y') { this.doRedo(); return; }
     if (ctrl && k.toLowerCase() === 'f') { openSearch(this); return; }
@@ -451,10 +595,10 @@ export class LadderEditor {
       e.preventDefault();
       const cell = this.prog.rows[this.cur.r]?.cells[this.cur.c];
       if (this.mode === 'monitor') { if (cell && cell.d) openCurChange(this, cell.d); return; }
-      this.openInput(cell && isOutputCell(cell) ? (cell.t === 'OUT' ? 'OUT' : 'SET') : 'LD', cell && cell.t !== 'H' ? cellText(cell) : '');
+      this.editCell();
       return;
     }
-    if (!ctrl && !e.altKey && k.length === 1 && /[a-zA-Z0-9=<>+\-]/.test(k) && this.mode === 'write') {
+    if (!ctrl && !e.altKey && k.length === 1 && /[a-zA-Z0-9=<>+\-*\/]/.test(k) && this.mode === 'write') {
       e.preventDefault();
       this.openInput(this.cur.c === OUTCOL ? 'OUT' : 'LD', k);
     }
@@ -526,7 +670,8 @@ export class LadderEditor {
     const plcSt = !o.plcProgram ? 'PLC: プログラムなし' : o.running() ? 'PLC: RUN' : 'PLC: STOP';
     const html = `<span class="st-mode m-${this.mode}">${modeName}</span><span>${conn}</span><span>${plcSt}</span>` +
       `<span>${this.hasDirty() ? '<b class="warn">未変換あり</b>' : '変換済'}</span><span>${countSteps(this.prog)} ステップ</span>` +
-      `<span>スキャンタイム ${o.running() ? (o.plc.scanTimeMs + 9.5).toFixed(1) + 'ms' : '-'}</span><span>カーソル ${this.cur.r + 1}行 ${this.cur.c + 1}列</span>`;
+      `<span>スキャンタイム ${o.running() ? (o.plc.scanTimeMs + 9.5).toFixed(1) + 'ms' : '-'}</span><span>カーソル ${this.cur.r + 1}行 ${this.cur.c + 1}列</span>` +
+      (this.lineMode ? `<span class="st-mode m-line">${this.lineMode === 'draw' ? '罫線入力中' : '罫線削除中'}（Escで終了）</span>` : '');
     if (html !== this._st) { this.status.innerHTML = html; this._st = html; }
     const t = `MAIN [PRG] ${modeName}${this.hasDirty() ? ' *' : ''}`;
     if (t !== this.tabTitle.textContent) this.tabTitle.textContent = t;
@@ -690,3 +835,79 @@ export class LadderEditor {
 }
 
 export { RH };
+
+// ---------- 命令一覧・入力補完用のデータ ----------
+const MN_ALL = (() => {
+  const out = [];
+  const seen = new Set();
+  const add = (mn, form, desc) => { if (!seen.has(mn)) { seen.add(mn); out.push({ mn, form, desc }); } };
+  for (const [mn, cat, form, desc] of INSTR_LIST) {
+    if (/\s/.test(mn)) continue;
+    add(mn, form, desc);
+    if (cat === '比較') {
+      const op = mn.slice(2);
+      add('AND' + op, form.replace(/^LD/, 'AND'), '直列の比較接点：' + desc);
+      add('OR' + op, form.replace(/^LD/, 'OR'), '並列の比較接点：' + desc);
+    }
+  }
+  const alias = { ADD: '+', SUB: '-', MUL: '*', DIV: '/' };
+  for (const [a, b] of Object.entries(alias)) { const m = out.find((x) => x.mn === b); add(a, m.form.replace(b, a), m.desc); }
+  for (const b of P_OK) {
+    const m = out.find((x) => x.mn === b);
+    if (m) add(b + 'P', m.form.replace(b, b + 'P'), 'P付き＝立上りの1スキャンだけ実行。' + m.desc);
+  }
+  return out;
+})();
+const MN_INDEX = new Set(MN_ALL.map((m) => m.mn));
+
+export function openInstrList(ed) {
+  const filter = h('input', { class: 'num-in', style: { width: '220px', textAlign: 'left' }, placeholder: '絞り込み（例: MOV, タイマ, 比較）' });
+  const tbl = h('table', { class: 'tbl instr-tbl' });
+  const render = () => {
+    const q = filter.value.trim().toUpperCase();
+    tbl.innerHTML = '';
+    tbl.appendChild(h('tr', {}, h('th', {}, '分類'), h('th', {}, '命令'), h('th', {}, '書き方（例）'), h('th', {}, '説明'), h('th', {}, 'キー')));
+    for (const [mn, cat, form, desc, key] of INSTR_LIST) {
+      if (q && !(mn + cat + form + desc).toUpperCase().includes(q)) continue;
+      const tr = h('tr', { class: 'instr-row', title: 'クリックで回路入力に入れる' }, h('td', {}, cat), h('td', {}, h('b', {}, mn)), h('td', {}, h('code', {}, form)), h('td', {}, desc), h('td', {}, key));
+      tr.onclick = () => {
+        const box = document.querySelector('.in-box .in-text');
+        if (box) { box.value = form; box.dispatchEvent(new Event('input')); box.focus(); return; }
+        if (!ed || ed.mode !== 'write') return;
+        ed.openInput(cat === '出力' && /^OUT/.test(form) ? 'OUT' : cat === '接点' || cat === '比較' ? 'LD' : 'SET', form);
+      };
+      tbl.appendChild(tr);
+    }
+  };
+  filter.oninput = render;
+  render();
+  const body = h('div', { class: 'instr-win' },
+    h('div', { class: 'btn-row left' }, filter, h('span', { class: 'note' }, '行をクリックすると回路入力に書き方が入ります')),
+    tbl,
+    h('h4', {}, '使えるデバイス'),
+    h('table', { class: 'tbl' },
+      ...[['X', '入力（センサ・スイッチ）', 'X0〜'], ['Y', '出力（電磁弁・ランプ）', 'Y20〜'], ['M / L / B', '内部リレー（Lは停電保持）', 'M0〜'], ['T', 'タイマ（100ms）', 'T0〜'], ['C', 'カウンタ', 'C0〜'], ['D', 'データレジスタ（16ビット）', 'D0〜'], ['SM / SD', '特殊リレー・特殊レジスタ（SM400 常時ON など）', ''], ['K', '10進定数', 'K10']]
+        .map(([a, b, c]) => h('tr', {}, h('td', {}, h('b', {}, a)), h('td', {}, b), h('td', {}, c)))),
+    h('p', { class: 'note' }, '命令の後ろの「P」（MOVP・INCP など）は、回路がONになった瞬間の1回だけ実行します。Pなしは ONの間 毎スキャン実行します（INC を Pなしで使うと一気に数が増えるので注意）。'),
+    h('p', { class: 'note' }, 'このシミュレーターで使えるのは上の命令です。実機（三菱 iQ-R/Q/FX）には他にも多くの応用命令があります（比較 CMP、シフト SFT、データ変換 BCD/BIN、浮動小数点 E+ など）。'));
+  win('命令一覧', body, { width: 820 });
+}
+
+export function openKeyHelp() {
+  const rows = [
+    ['F5 / Shift+F5', 'a接点 / 並列a接点'], ['F6 / Shift+F6', 'b接点 / 並列b接点'], ['Shift+F7 / Shift+F8', '立上り / 立下りパルス接点'],
+    ['F7', 'コイル（OUT）'], ['F8', '応用命令（SET, MOV など）'],
+    ['既存の接点の上で F5 / F6', 'デバイスはそのままで a接点 ⇔ b接点 に上書き'],
+    ['Enter / ダブルクリック', 'カーソル位置の命令を編集（記号の選択を変えると上書き）'],
+    ['英数字キー', 'そのまま回路入力を開く（例: X0 と打つ）'],
+    ['Ctrl + → ← ↑ ↓', '罫線を引く（カーソルが進みながら横線・縦線を書く）'],
+    ['Ctrl + Shift + → ← ↑ ↓', '罫線を消す'],
+    ['F10 / Alt+F9', '罫線入力モード / 罫線削除モード（マウスでなぞる。Escで終了）'],
+    ['F9 / Shift+F9', '横線 / 縦線 入力'], ['Ctrl+F9 / Ctrl+F10', '横線 / 縦線 削除'],
+    ['Shift+Insert / Shift+Delete', '行挿入 / 行削除'], ['Delete', 'カーソル位置の命令を削除'],
+    ['F4', '変換'], ['F3 / Ctrl+F3', 'モニタ開始 / 停止'], ['F2', '書込モード'], ['Ctrl+Z / Ctrl+Y', '元に戻す / やり直し'], ['Ctrl+F', 'デバイス検索'],
+    ['回路入力で ↑↓ / Tab', '候補（命令・デバイス）を選ぶ / 確定'],
+  ];
+  win('キー操作一覧', h('div', {}, h('table', { class: 'tbl' }, ...rows.map(([a, b]) => h('tr', {}, h('td', {}, h('b', {}, a)), h('td', {}, b)))),
+    h('p', { class: 'note' }, 'GX Works の操作に合わせていますが、一部の割り当て（罫線の削除キーなど）はバージョンや設定で異なる場合があります。')), { width: 560 });
+}

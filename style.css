@@ -377,3 +377,18 @@ details summary { cursor: pointer; color: var(--accent); }
 .q-mx{max-width:640px}
 .q-cond{font-size:13px;margin:4px 0 8px 18px}
 @media print{body.print-quote *{visibility:hidden}body.print-quote .quote,body.print-quote .quote *{visibility:visible}body.print-quote .quote{position:absolute;left:0;top:0;width:100%;border:none}body.print-quote .quote details{display:none}}
+.in-wrapinp{position:relative;flex:1;display:flex}
+.in-wrapinp .in-text{flex:1}
+.in-sug{position:absolute;left:0;top:100%;min-width:100%;max-width:440px;background:#fff;border:1px solid #9ab;box-shadow:0 4px 12px rgba(0,0,0,.18);z-index:1000;max-height:260px;overflow:auto}
+.in-sug .sug{display:flex;gap:10px;padding:3px 8px;cursor:pointer;font-size:12px;white-space:nowrap}
+.in-sug .sug b{font-family:monospace;min-width:56px;color:#1f3f8f}
+.in-sug .sug.mn b{color:#a04000}
+.in-sug .sug span{color:#555;overflow:hidden;text-overflow:ellipsis}
+.in-sug .sug.on,.in-sug .sug:hover{background:#dbe8ff}
+.in-hint{font-size:12px;color:#334;margin-top:4px;min-height:16px}
+.in-hint b{font-family:monospace;color:#a04000}
+.in-box{width:540px}
+.instr-tbl td,.instr-tbl th{font-size:12px}
+.instr-row{cursor:pointer}.instr-row:hover{background:#eef4ff}
+.instr-win{max-height:70vh;overflow:auto}
+.st-mode.m-line{background:#e8a000;color:#fff}
