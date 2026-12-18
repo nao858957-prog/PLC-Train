@@ -392,3 +392,36 @@ details summary { cursor: pointer; color: var(--accent); }
 .instr-row{cursor:pointer}.instr-row:hover{background:#eef4ff}
 .instr-win{max-height:70vh;overflow:auto}
 .st-mode.m-line{background:#e8a000;color:#fff}
+.quiz-gate{margin:6px 0;padding:8px;border:1px dashed #9ab;border-radius:6px;background:#f7f9fc}
+.quiz-memo{width:100%;box-sizing:border-box;margin:4px 0;font-size:13px}
+.dwg-win .win-body{padding:6px}
+.dwg-tabs{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
+.dwg-tab{border:1px solid #b8c3d1;background:#f3f6fa;border-radius:6px 6px 0 0;padding:4px 10px;font-size:13px;cursor:pointer}
+.dwg-tab.on{background:#1f5fbf;color:#fff;border-color:#1f5fbf}
+.dwg-body{display:flex;gap:10px;align-items:flex-start}
+.dwg-view{flex:1;max-height:72vh;overflow:auto;background:#fffef8;border:1px solid #d8d2b8;padding:4px}
+.dwg-side{width:220px;flex:none;font-size:13px;max-height:72vh;overflow:auto}
+.dwg-node{font-size:16px;margin-bottom:2px}.dwg-node b{color:#c00;font-family:monospace;font-size:20px}
+.dwg-sec{font-weight:700;margin:8px 0 4px}
+.dwg-tp{display:flex;justify-content:space-between;align-items:center;gap:4px;padding:3px 0;border-bottom:1px solid #eee}
+.dwg-tp.cur{background:#fff3c4}
+.dwg-tp .btn.tiny{padding:1px 6px;margin-left:2px}
+.dwg-tp .btn.red{background:#d33;color:#fff;border-color:#d33}
+.dwg-svg{display:block;font-family:sans-serif}
+.dwg-svg line,.dwg-svg circle,.dwg-svg rect,.dwg-svg path{stroke:#222;stroke-width:1.6}
+.dwg-svg .rail{stroke-width:3}
+.dwg-svg .rail-lbl{font-size:12px;font-weight:700;fill:#333}
+.dwg-svg .wire .hit{stroke:transparent;stroke-width:12;cursor:pointer}
+.dwg-svg .wire.hl line:not(.hit){stroke:#e00;stroke-width:3}
+.dwg-svg .wire .ph{stroke-width:1.4}
+.dwg-svg .wno{font-size:11px;fill:#1f5fbf;font-family:monospace;cursor:pointer}
+.dwg-svg .wire.hl .wno{fill:#e00;font-weight:700}
+.dwg-svg .term{fill:#fff}.dwg-svg .term.tp{fill:#f3c400;cursor:pointer}
+.dwg-svg .term.hl{fill:#e00;stroke:#e00}
+.dwg-svg .tlbl{font-size:10.5px;fill:#555}
+.dwg-svg .plbl{font-size:12px;font-weight:700;fill:#222}
+.dwg-svg .pin{font-size:11px;font-weight:700;fill:#222}
+.dwg-svg .psub{font-size:10.5px;fill:#555}
+.dwg-svg .endlbl{font-size:11.5px;fill:#555}.dwg-svg .endlbl.small{font-size:10px}
+.dwg-svg .sep{font-size:12px;fill:#666;font-weight:700}
+.dwg-list td{font-size:12px}.dwg-row{cursor:pointer}.dwg-row:hover{background:#eef4ff}

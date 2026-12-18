@@ -4,6 +4,7 @@ import { Hardware, SCENARIOS, TP } from './hw.js';
 import { Panel3D } from './panel3d.js';
 import { COMPONENTS, TOUR_ORDER, SHORT } from './components.js';
 import { mountLessonPanel } from '../lessons/lessonPanel.js';
+import { openDrawings } from './drawings.js';
 import { SensorBench } from './sensorBench.js';
 
 export const CH1_LESSONS = [
@@ -117,9 +118,9 @@ for (const s of SCENARIOS) {
   CH1_LESSONS.push({
     id: s.id, title: 'トラブル演習：' + s.title, scenario: s,
     intro: `<div class="report"><b>📞 現場からの連絡</b><br>${s.report}</div>
-<p>3D画面で機器の状態（LED・表示・レバー）を見て、テスターで測定し、原因を突き止めましょう。</p>
+<p>3D画面で機器の状態（LED・表示・レバー）を見て、テスターで測定し、原因を突き止めましょう。配線のつながりは「📐 図面・配線表」で確認できます。</p>
 <details><summary>ヒントを見る</summary><ol>${s.hints.map((x) => `<li>${x}</li>`).join('')}</ol></details>`,
-    quiz: [{ q: s.q, opts: s.opts, a: s.a, exp: s.exp }],
+    quiz: [{ q: s.q, opts: s.opts, a: s.a, exp: s.exp, reveal: true, shuffle: true }],
   });
 }
 
@@ -150,7 +151,7 @@ export function mountCh1(container, lessonId, nav) {
   const syncElb = () => { elbBtn.textContent = hw.elb ? '⚡ ELB：ON（電源投入中）' : '⛔ ELB：OFF（電源遮断）'; elbBtn.classList.toggle('danger', !hw.elb); };
   elbBtn.onclick = () => { hw.elb = !hw.elb; syncElb(); toast(hw.elb ? 'ELBを投入しました' : 'ELBを切りました。盤内の電源が遮断されます（一次側には電気が来ています！）', hw.elb ? 'info' : 'warn'); };
   syncElb();
-  tb.append(vbtn('全体', 'all'), vbtn('盤全体', 'panel'), vbtn('PLC', 'plc'), vbtn('盤下部', 'lower'), vbtn('装置', 'field'), h('span', { class: 'tb-sep' }), testerBtn, elbBtn, h('span', { class: 'tb-sep' }), h('button', { class: 'btn small', onclick: () => bench.show() }, '🧪 センサ実習台'));
+  tb.append(vbtn('全体', 'all'), vbtn('盤全体', 'panel'), vbtn('PLC', 'plc'), vbtn('盤下部', 'lower'), vbtn('装置', 'field'), h('span', { class: 'tb-sep' }), testerBtn, elbBtn, h('span', { class: 'tb-sep' }), h('button', { class: 'btn small', onclick: () => bench.show() }, '🧪 センサ実習台'), h('button', { class: 'btn small', onclick: () => openDrawings({ onProbe: (id, which) => { setTester(true); onTestPoint(id, which); } }) }, '📐 図面・配線表'));
   center.appendChild(tb);
 
   // 情報カード

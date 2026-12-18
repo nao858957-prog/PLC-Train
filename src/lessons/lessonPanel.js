@@ -4,9 +4,16 @@ import { h, progress, toast } from '../ui.js';
 export function buildQuiz(quiz, onAllCorrect) {
   const box = h('div', { class: 'quiz' });
   const state = quiz.map(() => false);
-  quiz.forEach((q, qi) => {
+  quiz.forEach((q0, qi) => {
+    // shuffle: 選択肢の順番を毎回入れ替える（正解の位置で答えが読めないように）
+    let q = q0;
+    if (q0.shuffle) {
+      const idx = q0.opts.map((_, i) => i);
+      for (let i = idx.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; }
+      q = { ...q0, opts: idx.map((i) => q0.opts[i]), a: idx.indexOf(q0.a) };
+    }
     const exp = h('div', { class: 'quiz-exp hidden' });
-    const opts = h('div', { class: 'quiz-opts' });
+    const opts = h('div', { class: 'quiz-opts' + (q.reveal ? ' hidden' : '') });
     q.opts.forEach((o, oi) => {
       const b = h('button', { class: 'quiz-opt' }, o);
       b.onclick = () => {
@@ -22,7 +29,16 @@ export function buildQuiz(quiz, onAllCorrect) {
       };
       opts.appendChild(b);
     });
-    box.appendChild(h('div', { class: 'quiz-q' }, h('div', { class: 'q' }, `Q${qi + 1}. ${q.q}`), opts, exp));
+    let gate = null;
+    if (q.reveal) {
+      // 調査が終わるまで選択肢を見せない。先に自分の考えを書いてから選ぶ
+      const memo = h('textarea', { class: 'quiz-memo', rows: 2, placeholder: '調べて分かったこと・原因の見立てをメモ（任意）' });
+      memo.addEventListener('keydown', (e) => e.stopPropagation());
+      const btn = h('button', { class: 'btn small primary' }, '🔍 調査が終わった → 選択肢を表示して回答する');
+      btn.onclick = () => { opts.classList.remove('hidden'); gate.classList.add('done'); btn.remove(); memo.readOnly = true; };
+      gate = h('div', { class: 'quiz-gate' }, h('div', { class: 'note' }, '選択肢は、測定して原因の見当がついてから表示しましょう。'), memo, btn);
+    }
+    box.appendChild(h('div', { class: 'quiz-q' }, h('div', { class: 'q' }, `Q${qi + 1}. ${q.q}`), gate, opts, exp));
   });
   box.isDone = () => state.every(Boolean);
   return box;
