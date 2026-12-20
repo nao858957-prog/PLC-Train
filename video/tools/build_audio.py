@@ -1,0 +1,96 @@
+"""ナレーション原稿(narration/chN.txt)から音声WAVとタイムライン(JSON)を生成する。
+使い方: python3 tools/build_audio.py 1   (章番号、省略時は全章)
+"""
+import sys, os, re, json
+import numpy as np, soundfile as sf, pyopenjtalk
+from pyopenjtalk.htsengine import HTSEngine
+sys.path.insert(0, os.path.dirname(__file__))
+from speech import to_speech
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SR = 48000
+VOICE = os.path.join(ROOT, "assets/voice/mei_normal.htsvoice")
+SPEED = 1.05          # 話速
+LEAD_IN = 1.2         # スライド切替後、話し始めるまで
+GAP = 0.38            # 文と文の間
+TAIL = 1.3            # スライド最後の余韻
+TITLE_DUR = 6.0       # 冒頭タイトルカード
+END_DUR = 7.0         # 最後のクレジットカード
+SUB_MAX = 46          # 字幕1画面の最大文字数(目安)
+
+def parse(path):
+    slides = []
+    for line in open(path, encoding="utf-8"):
+        line = line.strip()
+        if line.startswith("#"):
+            slides.append([])
+        elif line:
+            slides[-1].append(line)
+    return slides
+
+def split_sub(text):
+    """長い文を、読点などで字幕用に分割"""
+    if len(text) <= SUB_MAX:
+        return [text]
+    parts = re.findall(r"[^、，]*[、，]|[^、，]+$", text)
+    chunks, cur = [], ""
+    for p in parts:
+        if cur and len(cur) + len(p) > SUB_MAX:
+            chunks.append(cur); cur = p
+        else:
+            cur += p
+    if cur: chunks.append(cur)
+    # まだ長いものは強制分割
+    out = []
+    for c in chunks:
+        while len(c) > SUB_MAX + 12:
+            out.append(c[:SUB_MAX]); c = c[SUB_MAX:]
+        out.append(c)
+    return out
+
+def weight(t):
+    k = pyopenjtalk.g2p(to_speech(t), kana=True)
+    return max(1, len(re.sub(r"[、。！？\s]", "", k)))
+
+def main(chs):
+    eng = HTSEngine(VOICE.encode())
+    eng.set_speed(SPEED)
+    os.makedirs(os.path.join(ROOT, "build"), exist_ok=True)
+    for ch in chs:
+        slides = parse(os.path.join(ROOT, f"narration/ch{ch}.txt"))
+        audio = [np.zeros(int(TITLE_DUR * SR), np.float32)]
+        t = TITLE_DUR
+        tl = {"chapter": ch, "title": {"start": 0, "end": TITLE_DUR}, "slides": []}
+        for si, sents in enumerate(slides):
+            s0 = t
+            audio.append(np.zeros(int(LEAD_IN * SR), np.float32)); t += LEAD_IN
+            items = []
+            for k, text in enumerate(sents):
+                lab = pyopenjtalk.extract_fullcontext(to_speech(text))
+                w = eng.synthesize(lab).astype(np.float32) / 32768.0
+                eng.refresh()
+                d = len(w) / SR
+                chunks = split_sub(text)
+                ws = [weight(c) for c in chunks]; tot = sum(ws); acc = 0.0; subs = []
+                for c, wv in zip(chunks, ws):
+                    subs.append({"text": c, "start": round(t + d * acc / tot, 3), "end": round(t + d * (acc + wv) / tot, 3)})
+                    acc += wv
+                items.append({"text": text, "start": round(t, 3), "end": round(t + d, 3), "subs": subs})
+                audio.append(w); t += d
+                g = GAP if k < len(sents) - 1 else TAIL
+                audio.append(np.zeros(int(g * SR), np.float32)); t += g
+            tl["slides"].append({"index": si, "start": round(s0, 3), "end": round(t, 3), "sentences": items})
+            print(f"ch{ch} slide{si+1}: {t - s0:.1f}s", flush=True)
+        audio.append(np.zeros(int(END_DUR * SR), np.float32))
+        tl["end"] = {"start": round(t, 3), "end": round(t + END_DUR, 3)}
+        t += END_DUR
+        tl["duration"] = round(t, 3)
+        wav = np.concatenate(audio)
+        peak = np.abs(wav).max()
+        if peak > 0: wav = wav / peak * 0.89
+        sf.write(os.path.join(ROOT, f"build/ch{ch}.wav"), wav, SR, subtype="PCM_16")
+        json.dump(tl, open(os.path.join(ROOT, f"build/ch{ch}_timeline.json"), "w"), ensure_ascii=False, indent=1)
+        print(f"ch{ch} total {t/60:.1f} min")
+
+if __name__ == "__main__":
+    main([int(a) for a in sys.argv[1:]] or [1, 2, 3, 4, 5])

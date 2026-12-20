@@ -1,0 +1,2674 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>第1回 PLC勉強会【第2章：脳（PLC本体・各種ユニット）】</title>
+  <!-- Google Fonts: Noto Sans JP -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <!-- PDF直接生成用ライブラリ (html2canvas & jsPDF) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <!-- PowerPoint (.pptx) 直接生成用ライブラリ (PptxGenJS) -->
+  <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
+  <style>
+    :root {
+      --bg-stage: #F1F5F9;
+      --bg-slide: #FFFFFF;
+      --text-main: #1E293B;
+      --text-sub: #475569;
+      --text-muted: #64748B;
+      --accent: #009FA8;
+      --accent-dark: #007A82;
+      --accent-light: #E6F6F7;
+      --accent-tint: #F2FBFB;
+      --border-light: #CBD5E1;
+      --border-subtle: #E2E8F0;
+      --danger: #DC2626;
+      --danger-light: #FEF2F2;
+      --warn: #D97706;
+      --warn-light: #FFFBEB;
+      --success: #16A34A;
+      --success-light: #F0FDF4;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', 'Meiryo', sans-serif;
+      background-color: var(--bg-stage);
+      color: var(--text-main);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* 上部ナビゲーションバー */
+    .toolbar {
+      min-height: 56px;
+      background: #FFFFFF;
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 8px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      z-index: 100;
+      flex-shrink: 0;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+    }
+
+    .toolbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .toolbar-badge {
+      background: var(--accent);
+      color: #FFFFFF;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 6px;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+
+    .toolbar-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .toolbar-right {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .toc-select {
+      background: #FFFFFF;
+      border: 1.5px solid var(--border-light);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 6px;
+      max-width: 310px;
+      cursor: pointer;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .toc-select:hover,
+    .toc-select:focus {
+      border-color: var(--accent);
+    }
+
+    .btn {
+      background: #FFFFFF;
+      border: 1.5px solid var(--border-light);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 6px 11px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-tint);
+    }
+
+    .btn.active {
+      background: var(--accent-light);
+      border-color: var(--accent);
+      color: var(--accent-dark);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+      box-shadow: 0 2px 6px rgba(0, 159, 168, 0.25);
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-dark);
+      border-color: var(--accent-dark);
+      color: #FFFFFF;
+    }
+
+    .btn-pptx {
+      background: #D97706;
+      border-color: #D97706;
+      color: #FFFFFF;
+      box-shadow: 0 2px 6px rgba(217, 119, 6, 0.25);
+    }
+
+    .btn-pptx:hover {
+      background: #B45309;
+      border-color: #B45309;
+      color: #FFFFFF;
+    }
+
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .page-counter-pill {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent-dark);
+      background: var(--accent-light);
+      padding: 6px 10px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    /* メインステージ */
+    .stage-wrapper {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .slide-scaler {
+      width: 1280px;
+      height: 720px;
+      transform-origin: center center;
+      box-shadow: 0 14px 40px rgba(15, 23, 42, 0.12);
+      background: var(--bg-slide);
+      border-radius: 8px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    /* 個別スライド共通レイアウト (1280x720 = 16:9) */
+    .slide {
+      width: 1280px;
+      height: 720px;
+      background: #FFFFFF;
+      position: relative;
+      display: none;
+      flex-direction: column;
+      padding: 28px 42px 20px 42px;
+    }
+
+    .slide.active {
+      display: flex;
+    }
+
+    .slide::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 8px;
+      background: var(--accent);
+    }
+
+    /* スライドヘッダー */
+    .slide-header {
+      margin-bottom: 14px;
+      border-bottom: 2px solid var(--border-subtle);
+      padding-bottom: 8px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      flex-shrink: 0;
+    }
+
+    .slide-header-left {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .chapter-badge {
+      display: inline-block;
+      background: var(--accent-light);
+      color: var(--accent-dark);
+      border: 1px solid rgba(0, 159, 168, 0.3);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 2px 10px;
+      border-radius: 5px;
+      width: fit-content;
+      letter-spacing: 0.03em;
+    }
+
+    .slide-title {
+      font-size: 25.5px;
+      font-weight: 800;
+      color: var(--text-main);
+      line-height: 1.25;
+      letter-spacing: -0.01em;
+    }
+
+    .slide-num-badge {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-muted);
+      background: #F8FAFC;
+      border: 1px solid var(--border-subtle);
+      padding: 4px 12px;
+      border-radius: 20px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* メインコンテンツ2カラム */
+    .slide-body {
+      flex: 1;
+      display: flex;
+      align-items: stretch;
+      justify-content: space-between;
+      gap: 26px;
+      min-height: 0;
+    }
+
+    /* 左側：具体的解説テキストエリア */
+    .content-left {
+      width: 58%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      height: 100%;
+    }
+
+    /* 右側：図解（上段）＋ 実写画像差し込み枠（下段） */
+    .visual-right-col {
+      width: 40%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      height: 100%;
+      flex-shrink: 0;
+    }
+
+    .diagram-box {
+      width: 100%;
+      height: 368px;
+      background: #FFFFFF;
+      border: 1.5px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+      overflow: hidden;
+    }
+
+    /* 実写画像 差し込みスペース */
+    .photo-slot {
+      width: 100%;
+      height: 174px;
+      background: #F8FAFC;
+      border: 2px dashed #009FA8;
+      border-radius: 10px;
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 5px;
+      cursor: pointer;
+      position: relative;
+      transition: all 0.15s ease;
+      overflow: hidden;
+    }
+
+    .photo-slot:hover {
+      background: var(--accent-tint);
+      border-color: var(--accent-dark);
+    }
+
+    .photo-slot.has-image {
+      border-style: solid;
+      border-color: var(--border-subtle);
+      padding: 0;
+      background: #0F172A;
+    }
+
+    .photo-slot img.uploaded-photo {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .photo-slot-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--accent);
+      color: #FFFFFF;
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 4px;
+      letter-spacing: 0.03em;
+    }
+
+    .photo-slot-desc {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-main);
+      line-height: 1.35;
+    }
+
+    .photo-slot-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .photo-clear-btn {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      background: rgba(15, 23, 42, 0.78);
+      color: #FFFFFF;
+      border: none;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 4px;
+      cursor: pointer;
+      z-index: 10;
+    }
+
+    .photo-clear-btn:hover {
+      background: var(--danger);
+    }
+
+    /* テキスト強調・カードコンポーネント */
+    .accent {
+      color: var(--accent-dark);
+      font-weight: 800;
+    }
+
+    .danger {
+      color: var(--danger);
+      font-weight: 800;
+    }
+
+    .warn {
+      color: var(--warn);
+      font-weight: 800;
+    }
+
+    .key-box {
+      background: var(--accent-tint);
+      border-left: 5px solid var(--accent);
+      padding: 10px 15px;
+      border-radius: 0 8px 8px 0;
+    }
+
+    .key-box.danger-box {
+      background: var(--danger-light);
+      border-left-color: var(--danger);
+    }
+
+    .key-box.warn-box {
+      background: var(--warn-light);
+      border-left-color: var(--warn);
+    }
+
+    .key-box-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--accent-dark);
+      margin-bottom: 3px;
+    }
+
+    .key-box.danger-box .key-box-title {
+      color: var(--danger);
+    }
+
+    .key-box.warn-box .key-box-title {
+      color: var(--warn);
+    }
+
+    .key-box-text {
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--text-main);
+      line-height: 1.48;
+    }
+
+    .bullet-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .bullet-list li {
+      position: relative;
+      padding-left: 20px;
+      font-size: 16.5px;
+      line-height: 1.45;
+      color: var(--text-main);
+    }
+
+    .bullet-list li::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 8px;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    .bullet-list.danger-list li::before {
+      background: var(--danger);
+    }
+
+    .sub-note {
+      display: block;
+      font-size: 14.5px;
+      color: var(--text-sub);
+      margin-top: 2px;
+      line-height: 1.45;
+    }
+
+    .section-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .group-heading {
+      font-size: 17.5px;
+      font-weight: 800;
+      color: var(--accent-dark);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .group-heading::before {
+      content: "";
+      display: inline-block;
+      width: 4px;
+      height: 18px;
+      background: var(--accent);
+      border-radius: 2px;
+    }
+
+    .step-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .step-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      font-size: 15.5px;
+      line-height: 1.42;
+      padding: 8px 12px;
+      background: #F8FAFC;
+      border: 1.5px solid var(--border-subtle);
+      border-radius: 8px;
+    }
+
+    .step-list li.highlight-step {
+      background: var(--accent-tint);
+      border-color: var(--accent);
+    }
+
+    .step-num {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #FFFFFF;
+      font-size: 13px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .detail-card {
+      background: #F8FAFC;
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 9px 13px;
+      font-size: 14.5px;
+      line-height: 1.45;
+      color: var(--text-main);
+    }
+
+    .detail-card strong.card-label {
+      display: block;
+      font-size: 14.5px;
+      color: var(--accent-dark);
+      margin-bottom: 2px;
+    }
+
+    /* フッター */
+    .slide-footer {
+      height: 20px;
+      margin-top: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    /* 発表者ノート（講師トーク台本パネル） */
+    .notes-panel {
+      width: 100%;
+      max-width: 1280px;
+      background: #FFFFFF;
+      border-top: 3px solid var(--accent);
+      padding: 10px 24px;
+      box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.06);
+      flex-shrink: 0;
+      display: none;
+      max-height: 145px;
+      overflow-y: auto;
+    }
+
+    .notes-panel.visible {
+      display: block;
+    }
+
+    .notes-header {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--accent-dark);
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .notes-text {
+      font-size: 15px;
+      line-height: 1.58;
+      color: var(--text-main);
+      white-space: pre-line;
+    }
+
+    /* 下部ナビゲーション */
+    .bottom-nav {
+      height: 42px;
+      background: #FFFFFF;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      flex-shrink: 0;
+    }
+
+    .page-indicator {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-main);
+      min-width: 80px;
+      text-align: center;
+    }
+
+    /* 生成進捗モーダル */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.6);
+      backdrop-filter: blur(2px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+    }
+
+    .modal-backdrop.active {
+      display: flex;
+    }
+
+    .modal-card {
+      background: #FFFFFF;
+      border-radius: 12px;
+      padding: 28px 36px;
+      width: 430px;
+      max-width: 90vw;
+      box-shadow: 0 20px 45px rgba(15, 23, 42, 0.25);
+      text-align: center;
+      border-top: 6px solid var(--accent);
+    }
+
+    .modal-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--text-main);
+      margin-bottom: 10px;
+    }
+
+    .modal-desc {
+      font-size: 14.5px;
+      color: var(--text-sub);
+      margin-bottom: 18px;
+    }
+
+    .progress-bar-bg {
+      width: 100%;
+      height: 12px;
+      background: #E2E8F0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.15s ease;
+    }
+
+    /* トースト通知 */
+    .toast {
+      position: fixed;
+      bottom: 60px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #1E293B;
+      color: #FFFFFF;
+      padding: 12px 22px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.25);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 10000;
+      border-left: 4px solid var(--accent);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media print {
+      body {
+        background: #FFFFFF;
+        height: auto;
+        overflow: visible;
+        display: block;
+      }
+      .toolbar, .bottom-nav, .notes-panel, .modal-backdrop, .toast, .photo-clear-btn {
+        display: none !important;
+      }
+      .stage-wrapper {
+        padding: 0;
+        display: block;
+      }
+      .slide-scaler {
+        width: 1280px !important;
+        height: 720px !important;
+        transform: none !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        page-break-after: always;
+        break-after: page;
+        display: block !important;
+      }
+      .slide {
+        display: flex !important;
+      }
+      @page {
+        size: 1280px 720px;
+        margin: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 画像選択用インプット（非表示） -->
+  <input type="file" id="hiddenPhotoInput" accept="image/*" style="display: none;" />
+
+  <!-- 上部ツールバー -->
+  <header class="toolbar">
+    <div class="toolbar-left">
+      <span class="toolbar-badge">第1回勉強会・第2章</span>
+      <span class="toolbar-title">脳（PLC本体・各種ユニット）機器別・縦串構成版</span>
+    </div>
+    <div class="toolbar-right">
+      <span class="page-counter-pill" id="topPageBadge">1 / 14</span>
+      <select class="toc-select" id="tocSelect" aria-label="スライド目次" onchange="jumpToSlide(this.value)">
+        <option value="0">1. 【第2章】全体像：脳（PLC）の役割と信号の流れ</option>
+        <option value="1">2. 【機器①-1 基本】そもそも「PLC」とは何か？（PCとの違い）</option>
+        <option value="2">3. 【機器①-2 基本】CPUユニットの仕組み（スキャンと電池）</option>
+        <option value="3">4. 【機器①-3 詳細】スキャン特有の罠と定期バックアップ2点セット</option>
+        <option value="4">5. 【機器①-4 トラブル】チャートモニタと「設備のドラレコ機能」</option>
+        <option value="5">6. 【機器②-1 基本】入出力ユニット（リレー出力 vs トランジスタ出力）</option>
+        <option value="6">7. 【機器②-2 基本】「NPN と PNP」の特徴比較と実務の選定基準</option>
+        <option value="7">8. 【機器②-3 詳細】0V接地（PELV準拠）とI/O予備率20%の死守</option>
+        <option value="8">9. 【機器②-4 トラブル】I/O LEDランプによる現場一次切り分け術</option>
+        <option value="9">10. 【機器③-1 基本】特殊ユニットの全体マップ（5大ラインナップ）</option>
+        <option value="10">11. 【機器③-2 基本】シリアル通信と「RS-232C vs RS-485」の違い</option>
+        <option value="11">12. 【機器③-3 詳細】フィールドネットワークの使いどころと持続可能性</option>
+        <option value="12">13. 【機器③-4 詳細】ノイズ対策3種の神器と「シールド片端接地」</option>
+        <option value="13">14. 【第2章まとめ】外注レビュー＆現場保全チェックリスト</option>
+      </select>
+      <button class="btn active" id="btnNotes" onclick="toggleNotes()">発表者ノート: ON</button>
+      <button class="btn btn-pptx" id="btnPptx" onclick="exportToPPTX()">PPTX保存</button>
+      <button class="btn btn-primary" id="btnPdf" onclick="exportToPDF()">PDF保存</button>
+    </div>
+  </header>
+
+  <!-- メインステージ -->
+  <main class="stage-wrapper" id="stageWrapper">
+
+    <!-- =========================================================
+         スライド 1：【第2章】全体像「脳（PLC）の役割と信号の流れ」
+    ========================================================= -->
+    <div class="slide-scaler" data-index="0">
+      <section class="slide active">
+        <header class="slide-header">
+          <div class="slide-header-left">
+            <span class="chapter-badge">第2章 ｜ 脳（PLC本体・各種ユニット）全体像</span>
+            <h2 class="slide-title">【第2章】脳（PLC）の役割と信号の流れ</h2>
+          </div>
+          <span class="slide-num-badge">1 / 14</span>
+        </header>
+        <div class="slide-body">
+          <div class="content-left">
+            <div class="key-box">
+              <div class="key-box-title">第2章の進め方：3つのユニット群を「基本 ➔ 詳細・トラブル」まで一気に完結！</div>
+              <div class="key-box-text">現場の目（センサ）から信号を受け取り、プログラム通りに判断して手足（機械）へ指令を出す司令塔を、<strong>ユニットごとに「基本原理 ➔ 選定急所・故障対応」まで一気に</strong>解説します。</div>
+            </div>
+            <ul class="step-list">
+              <li class="highlight-step">
+                <span class="step-num">1</span>
+                <div>
+                  <strong>機器① CPUユニット（社長・頭脳）：</strong>（スライド 2〜5）
+                  <span class="sub-note">PCとの違い・形状 ➔ スキャン演算 ➔ 二重コイルの罠・バックアップ ➔ 波形・ドラレコ解析。</span>
+                </div>
+              </li>
+              <li class="highlight-step">
+                <span class="step-num">2</span>
+                <div>
+                  <strong>機器② 入出力ユニット（受付係 X・指示係 Y）：</strong>（スライド 6〜9）
+                  <span class="sub-note">リレーvsトランジスタ出力 ➔ NPN/PNPの特徴と選定基準 ➔ 0V接地(PELV)と予備率20% ➔ LED切り分け術。</span>
+                </div>
+              </li>
+              <li>
+                <span class="step-num">3</span>
+                <div>
+                  <strong>機器③ 特殊ユニット・通信ネットワーク：</strong>（スライド 10〜13）
+                  <span class="sub-note">5大ラインナップ ➔ RS-232C/485 ➔ 産業用Ethernet持続性 ➔ シールド片端接地ノイズ対策。</span>
+                </div>
+              </li>
+            </ul>
+          </div>
+          <div class="visual-right-col">
+            <div class="diagram-box">
+              <svg viewBox="0 0 420 330" width="100%" height="100%">
+                <text x="210" y="18" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">PLC内部の信号フロー（3ユニット群の解説順）</text>
+
+                <rect x="16" y="42" width="92" height="92" rx="8" fill="#F8FAFC" stroke="#64748B" stroke-width="2"/>
+                <text x="62" y="76" font-size="12.5" font-weight="bold" fill="#1E293B" text-anchor="middle">現場の目</text>
+                <text x="62" y="94" font-size="10.5" fill="#475569" text-anchor="middle">センサ・SW</text>
+                <text x="62" y="116" font-size="10.5" font-weight="bold" fill="#009FA8" text-anchor="middle">DC24V信号</text>
+
+                <path d="M 108 88 L 136 88" stroke="#009FA8" stroke-width="3.5"/>
+                <polygon points="142,88 132,82 132,94" fill="#009FA8"/>
+
+                <rect x="144" y="32" width="144" height="284" rx="10" fill="#E6F6F7" stroke="#009FA8" stroke-width="2.5"/>
+                <text x="216" y="52" font-size="12.5" font-weight="bold" fill="#007A82" text-anchor="middle">PLCユニット群</text>
+
+                <rect x="156" y="62" width="120" height="56" rx="6" fill="#009FA8"/>
+                <text x="216" y="85" font-size="12" font-weight="bold" fill="#FFFFFF" text-anchor="middle">機器① CPUユニット</text>
+                <text x="216" y="103" font-size="10.5" fill="#E6F6F7" text-anchor="middle">社長・頭脳［P.2〜5］</text>
+
+                <path d="M 216 118 L 216 132" stroke="#009FA8" stroke-width="2.8"/>
+                <polygon points="216,137 211,129 221,129" fill="#009FA8"/>
+
+                <rect x="156" y="138" width="120" height="54" rx="6" fill="#FFFFFF" stroke="#009FA8" stroke-width="2"/>
+                <text x="216" y="160" font-size="11.5" font-weight="bold" fill="#007A82" text-anchor="middle">機器② 入力ユニット</text>
+                <text x="216" y="177" font-size="10.5" fill="#475569" text-anchor="middle">受付係 (X)［P.6〜9］</text>
+
+                <path d="M 216 192 L 216 206" stroke="#009FA8" stroke-width="2.8"/>
+                <polygon points="216,211 211,203 221,203" fill="#009FA8"/>
+
+                <rect x="156" y="212" width="120" height="44" rx="6" fill="#FFFFFF" stroke="#009FA8" stroke-width="2"/>
+                <text x="216" y="231" font-size="11.5" font-weight="bold" fill="#007A82" text-anchor="middle">機器② 出力ユニット</text>
+                <text x="216" y="246" font-size="10.5" fill="#475569" text-anchor="middle">指示係 (Y)［P.6〜9］</text>
+
+                <rect x="156" y="264" width="120" height="44" rx="6" fill="#FFFBEB" stroke="#D97706" stroke-width="1.8"/>
+                <text x="216" y="283" font-size="11" font-weight="bold" fill="#D97706" text-anchor="middle">機器③ 特殊ユニット</text>
+                <text x="216" y="298" font-size="9.5" fill="#475569" text-anchor="middle">通信・計測［P.10〜13］</text>
+
+                <path d="M 276 234 L 304 234" stroke="#009FA8" stroke-width="3.5"/>
+                <polygon points="310,234 300,228 300,240" fill="#009FA8"/>
+
+                <rect x="312" y="188" width="92" height="92" rx="8" fill="#F8FAFC" stroke="#64748B" stroke-width="2"/>
+                <text x="358" y="222" font-size="12.5" font-weight="bold" fill="#1E293B" text-anchor="middle">現場の手足</text>
+                <text x="358" y="240" font-size="10.5" fill="#475569" text-anchor="middle">電磁弁・モータ</text>
+                <text x="358" y="262" font-size="10.5" font-weight="bold" fill="#009FA8" text-anchor="middle">動作指令</text>
+              </svg>
+            </div>
+            <div class="photo-slot" data-slide="0" data-filename="01_plc_units_overview.jpg" data-caption="制御盤中央部に連結されたPLCユニット群（電源・CPU・I/O・通信）の全景写真">
+              <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+              <div class="photo-slot-desc">制御盤中央部に連結されたPLCユニット群（電源・CPU・I/O・通信）の全景写真</div>
+              <div class="photo-slot-sub">推奨ファイル：01_plc_units_overview.jpg（クリックで画像挿入可）</div>
+            </div>
+          </div>
+        </div>
+        <footer class="slide-footer">
+          <span>第1回 PLC・制御盤入門セミナー（第2章：脳・PLCユニット）</span>
+          <span>1 / 14</span>
+        </footer>
+      </section>
+    </div>
+
+    <!-- =========================================================
+         スライド 2：【機器①-1 基本】そもそも「PLC」とは何か？（パソコンとの違い）
+    ========================================================= -->
+    <div class="slide-scaler" data-index="1">
+      <section class="slide">
+        <header class="slide-header">
+          <div class="slide-header-left">
+            <span class="chapter-badge">第2章 ｜ 機器① CPUユニット・PLC本体（1/4：PLCの本質と形状）</span>
+            <h2 class="slide-title">【機器①-1 基本】そもそも「PLC」とは何か？（PCとの違い）</h2>
+          </div>
+          <span class="slide-num-badge">2 / 14</span>
+        </header>
+        <div class="slide-body">
+          <div class="content-left">
+            <div class="key-box">
+              <div class="key-box-title">なぜ普通のパソコン（Windows等）で機械を動かさないのか？</div>
+              <div class="key-box-text">一般PCはフリーズやOS更新での勝手な再起動が起き、3〜5年で廃盤になります。PLCは<span class="accent">「24時間365日止まらないタフさ・数msの高速応答・10〜20年の長期保守供給」</span>に特化した産業専用コンピュータです。</div>
+            </div>
+            <div class="section-group">
+              <div class="group-heading">現場で見かける2つの形状と使い分け</div>
+              <ul class="bullet-list">
+                <li>
+                  <strong>① パッケージ型（一体型：小型・治具・PoC向け）：</strong>
+                  <span class="sub-note">電源・CPU・入力・出力が1つの箱に集約されたタイプ（例：KV-Nano、FX5U、CP2E）。数万円〜と安価で省スペースなため、<strong>社内の検証ベンチや単体治具</strong>に最適です。</span>
+                </li>
+                <li>
+                  <span class="accent">② ビルディングブロック型（連結型：量産設備の標準）：</span>
+                  <span class="sub-note">ベースユニットにCPU・入出力・通信ユニットを自由に連結・増設できるタイプ（例：iQ-R、KV-8000、NJ/NX）。点数が多い<strong>量産ラインの大型自動機</strong>の標準です。</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+          <div class="visual-right-col">
+            <div class="diagram-box">
+              <svg viewBox="0 0 420 330" width="100%" height="100%">
+                <text x="210" y="18" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">PCとの違い ＆ PLCの2つの形状</text>
+
+                <rect x="16" y="30" width="188" height="114" rx="8" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.5"/>
+                <text x="110" y="50" font-size="12" font-weight="bold" fill="#DC2626" text-anchor="middle">一般パソコン (PC)</text>
+                <text x="26" y="70" font-size="10.5" fill="#1E293B">・フリーズ／OS更新で再起動</text>
+                <text x="26" y="88" font-size="10.5" fill="#1E293B">・熱やホコリ・振動に弱い</text>
+                <text x="26" y="106" font-size="10.5" fill="#1E293B">・3〜5年でモデルチェンジ</text>
+                <text x="110" y="132" font-size="10.5" font-weight="bold" fill="#DC2626" text-anchor="middle">➔ 生産設備の制御には不向き</text>
+
+                <rect x="216" y="30" width="188" height="114" rx="8" fill="#F2FBFB" stroke="#009FA8" stroke-width="2"/>
+                <text x="310" y="50" font-size="12" font-weight="bold" fill="#007A82" text-anchor="middle">PLC (シーケンサ)</text>
+                <text x="226" y="70" font-size="10.5" fill="#1E293B">・OSなし、電源ONで即起動</text>
+                <text x="226" y="88" font-size="10.5" fill="#1E293B">・盤内55℃・ノイズ環境に耐える</text>
+                <text x="226" y="106" font-size="10.5" fill="#1E293B">・10〜20年の長期保守部品供給</text>
+                <text x="310" y="132" font-size="10.5" font-weight="bold" fill="#007A82" text-anchor="middle">➔ 工場の命運を預けられる信頼性</text>
+
+                <rect x="16" y="156" width="388" height="74" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+                <text x="30" y="176" font-size="12" font-weight="bold" fill="#1E293B">① パッケージ型（一体型：治具・実験機向け）</text>
+                <rect x="38" y="186" width="124" height="34" rx="5" fill="#1E293B"/>
+                <text x="100" y="207" font-size="10.5" font-weight="bold" fill="#5EEAD4" text-anchor="middle">電源+CPU+I/O一体</text>
+                <text x="182" y="200" font-size="10.5" fill="#1E293B">・数万円〜で安価・コンパクト</text>
+                <text x="182" y="217" font-size="10.5" fill="#475569">・例：KV-Nano、FX5U、CP2E</text>
+
+                <rect x="16" y="240" width="388" height="80" rx="8" fill="#F2FBFB" stroke="#009FA8" stroke-width="2"/>
+                <text x="30" y="260" font-size="12" font-weight="bold" fill="#007A82">② ビルディングブロック型（量産設備の標準）</text>
+                <rect x="32" y="270" width="36" height="40" rx="3" fill="#475569"/>
+                <text x="50" y="294" font-size="9.5" font-weight="bold" fill="#FFFFFF" text-anchor="middle">電源</text>
+                <rect x="72" y="270" width="40" height="40" rx="3" fill="#009FA8"/>
+                <text x="92" y="294" font-size="9.5" font-weight="bold" fill="#FFFFFF" text-anchor="middle">CPU</text>
+                <rect x="116" y="270" width="34" height="40" rx="3" fill="#FFFFFF" stroke="#009FA8" stroke-width="1.5"/>
+                <text x="133" y="294" font-size="9.5" font-weight="bold" fill="#1E293B" text-anchor="middle">入力</text>
+                <rect x="154" y="270" width="34" height="40" rx="3" fill="#FFFFFF" stroke="#009FA8" stroke-width="1.5"/>
+                <text x="171" y="294" font-size="9.5" font-weight="bold" fill="#1E293B" text-anchor="middle">出力</text>
+                <rect x="192" y="270" width="34" height="40" rx="3" fill="#FEF3C7" stroke="#D97706" stroke-width="1.5"/>
+                <text x="209" y="294" font-size="9.5" font-weight="bold" fill="#D97706" text-anchor="middle">通信</text>
+                <text x="240" y="287" font-size="11" font-weight="bold" fill="#1E293B">自由に連結・増設可能</text>
+                <text x="240" y="304" font-size="10.5" fill="#475569">例：iQ-R、KV-8000、NJ/NX</text>
+              </svg>
+            </div>
+            <div class="photo-slot" data-slide="1" data-filename="02_package_vs_modular_plc.jpg" data-caption="治具用の小型パッケージ型PLCと量産設備用のビルディングブロック型PLCの比較写真">
+              <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+              <div class="photo-slot-desc">治具用の小型パッケージ型PLCと量産設備用のビルディングブロック型PLCの比較写真</div>
+              <div class="photo-slot-sub">推奨ファイル：02_package_vs_modular_plc.jpg（クリックで画像挿入可）</div>
+            </div>
+          </div>
+        </div>
+        <footer class="slide-footer">
+          <span>第1回 PLC・制御盤入門セミナー（第2章：脳・PLCユニット）</span>
+          <span>2 / 14</span>
+        </footer>
+      </section>
+    </div>
+
+    <!-- =========================================================
+         スライド 3：【機器①-2 基本】CPUユニットの仕組み（スキャンタイムと電池）
+    ========================================================= -->
+    <div class="slide-scaler" data-index="2">
+      <section class="slide">
+        <header class="slide-header">
+          <div class="slide-header-left">
+            <span class="chapter-badge">第2章 ｜ 機器① CPUユニット・PLC本体（2/4：基本動作とメモリ）</span>
+            <h2 class="slide-title">【機器①-2 基本】CPUユニットの仕組み（スキャンと電池）</h2>
+          </div>
+          <span class="slide-num-badge">3 / 14</span>
+        </header>
+        <div class="slide-body">
+          <div class="content-left">
+            <ul class="bullet-list">
+              <li>
+                <strong>スキャンタイムの仕組み（超高速サイクリック演算）：</strong>
+                <span class="sub-note">「①全入力を一斉に読む ➔ ②プログラムを上から下まで一括計算 ➔ ③結果を一斉に出力」というサイクルを、<span class="accent">1秒間に数百回（1周数ミリ秒）</span>の猛スピードで永遠にループしています。</span>
+              </li>
+              <li>
+                <strong>メモリの仕組み（最新はバッテリレス、旧式は電池保持）：</strong>
+                <span class="sub-note">近年の最新CPU（iQ-R、KV-8000等）は不揮発性メモリ（フラッシュROM）内蔵で電池不要ですが、<span class="danger">工場内の旧式PLC（Qシリーズ・KV-5000以前等）は内蔵電池が切れるとプログラムが丸ごと消滅</span>します。</span>
+              </li>
+              <li>
+                <strong>CPU前面の物理スイッチ（RUN / STOP）：</strong>
+                <span class="sub-note">機械が動かない時、まずCPU前面の「RUNランプ（緑）」が点灯しているか確認します。誰かがスイッチをSTOPにしたままだと一切動きません。</span>
+              </li>
+            </ul>
+          </div>
+          <div class="visual-right-col">
+            <div class="diagram-box">
+              <svg viewBox="0 0 420 330" width="100%" height="100%">
+                <text x="210" y="18" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">CPUの高速スキャンサイクル（1周数ミリ秒）</text>
+
+                <rect x="18" y="32" width="384" height="162" rx="8" fill="#F2FBFB" stroke="#009FA8" stroke-width="2"/>
+                <text x="210" y="52" font-size="12" font-weight="bold" fill="#007A82" text-anchor="middle">1秒間に数百回回る高速ループ（スキャンタイム）</text>
+
+                <rect x="38" y="66" width="124" height="44" rx="6" fill="#FFFFFF" stroke="#009FA8" stroke-width="1.8"/>
+                <text x="100" y="85" font-size="11.5" font-weight="bold" fill="#1E293B" text-anchor="middle">① 入力一斉読込</text>
+                <text x="100" y="101" font-size="9.5" fill="#475569" text-anchor="middle">全センサ状態を確定</text>
+
+                <path d="M 162 88 L 248 88" stroke="#009FA8" stroke-width="3"/>
+                <polygon points="254,88 244,82 244,94" fill="#009FA8"/>
+
+                <rect x="256" y="66" width="126" height="44" rx="6" fill="#009FA8"/>
+                <text x="319" y="85" font-size="11.5" font-weight="bold" fill="#FFFFFF" text-anchor="middle">② プログラム演算</text>
+                <text x="319" y="101" font-size="9.5" fill="#E6F6F7" text-anchor="middle">上から下まで一括計算</text>
+
+                <path d="M 319 110 L 319 132" stroke="#009FA8" stroke-width="3"/>
+                <polygon points="319,137 313,128 325,128" fill="#009FA8"/>
+
+                <rect x="150" y="138" width="182" height="42" rx="6" fill="#FFFFFF" stroke="#009FA8" stroke-width="1.8"/>
+                <text x="241" y="156" font-size="11.5" font-weight="bold" fill="#1E293B" text-anchor="middle">③ 結果を一斉出力</text>
+                <text x="241" y="172" font-size="9.5" fill="#007A82" text-anchor="middle">計算後にまとめてON/OFF</text>
+
+                <path d="M 150 159 L 100 159 L 100 115" stroke="#009FA8" stroke-width="2.2" stroke-dasharray="4,3" fill="none"/>
+                <polygon points="100,111 95,119 105,119" fill="#009FA8"/>
+
+                <rect x="18" y="206" width="186" height="112" rx="8" fill="#F8FAFC" stroke="#009FA8" stroke-width="1.5"/>
+                <text x="111" y="227" font-size="11.5" font-weight="bold" fill="#007A82" text-anchor="middle">最新PLC（バッテリレス）</text>
+                <text x="111" y="248" font-size="10.5" fill="#1E293B" text-anchor="middle">フラッシュROM内蔵で</text>
+                <text x="111" y="266" font-size="10.5" font-weight="bold" fill="#007A82" text-anchor="middle">電池切れ消失ゼロ！</text>
+                <text x="111" y="286" font-size="9.5" fill="#475569" text-anchor="middle">仕様書レビューで標準指定</text>
+
+                <rect x="216" y="206" width="186" height="112" rx="8" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.8"/>
+                <text x="309" y="227" font-size="11.5" font-weight="bold" fill="#DC2626" text-anchor="middle">旧式PLC（電池保持式）</text>
+                <text x="309" y="248" font-size="10.5" fill="#1E293B" text-anchor="middle">BATランプ点滅で警告</text>
+                <text x="309" y="266" font-size="10.5" font-weight="bold" fill="#DC2626" text-anchor="middle">電池切れでプログラム消失</text>
+                <text x="309" y="286" font-size="9.5" fill="#475569" text-anchor="middle">交換は必ず電源ONで実施</text>
+              </svg>
+            </div>
+            <div class="photo-slot" data-slide="2" data-filename="03_cpu_battery_sd_slot.jpg" data-caption="PLC CPUユニットの正面カバー内部（電池コネクタ・SDカードスロット・RUN/STOPスイッチ）の写真">
+              <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+              <div class="photo-slot-desc">PLC CPUユニットの正面カバー内部（電池コネクタ・SDカードスロット・RUN/STOPスイッチ）の写真</div>
+              <div class="photo-slot-sub">推奨ファイル：03_cpu_battery_sd_slot.jpg（クリックで画像挿入可）</div>
+            </div>
+          </div>
+        </div>
+        <footer class="slide-footer">
+          <span>第1回 PLC・制御盤入門セミナー（第2章：脳・PLCユニット）</span>
+          <span>3 / 14</span>
+        </footer>
+      </section>
+    </div>
+
+    <!-- =========================================================
+         スライド 4：【機器①-3 詳細】スキャン特有の罠と定期バックアップ2点セット
+    ========================================================= -->
+    <div class="slide-scaler" data-index="3">
+      <section class="slide">
+        <header class="slide-header">
+          <div class="slide-header-left">
+            <span class="chapter-badge">第2章 ｜ 機器① CPUユニット・PLC本体（3/4：演算の罠とデータ保全）</span>
+            <h2 class="slide-title">【機器①-3 詳細】スキャン特有の罠と定期バックアップ2点セット</h2>
+          </div>
+          <span class="slide-num-badge">4 / 14</span>
+        </header>
+        <div class="slide-body">
+          <div class="content-left">
+            <ul class="bullet-list danger-list">
+              <li>
+                <span class="danger">スキャン演算の罠① 後出しジャンケン（二重コイル）：</span>
+                <span class="sub-note">上の行（10行目）で「ランプON」が成立していても、同じスキャン内の下の行（50行目）で「ランプOFF」が成立していると<strong>下の行で上書きされ無効化</strong>されます（検収時にツールで二重コイルゼロを確認）。</span>
+              </li>
+              <li>
+                <span class="danger">スキャン演算の罠② 1スキャン突き抜け（工程すっ飛ばし）：</span>
+                <span class="sub-note">「工程1➔2」「工程2➔3」を上から順に書くと、わずか数msで工程1→3まで一気に駆け抜けて誤動作します（プロは逆順に下から上へ書いて1スキャン1工程ずつ進めます）。</span>
+              </li>
+            </ul>
+            <div class="key-box warn-box">
+              <div class="key-box-title">【保全鉄則】バックアップは必ず「プログラム＋デバイス値」の2点セット！</div>
+              <div class="key-box-text">PCへ吸い上げる際は、<strong>①プログラム本体</strong>だけでなく<strong>②デバイス値メモリ（Dレジスタ内の品種データ・位置座標）</strong>も必ずセットで保存します（プログラムだけ戻しても座標がゼロだと設備は動きません）。</div>
+            </div>
+          </div>
+          <div class="visual-right-col">
+            <div class="diagram-box">
+              <svg viewBox="0 0 420 330" width="100%" height="100%">
+                <text x="210" y="18" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">二重コイル上書きの罠 ＆ バックアップ必須2点セット</text>
+
+                <rect x="16" y="28" width="388" height="136" rx="8" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.8"/>
+                <text x="28" y="48" font-size="12" font-weight="bold" fill="#DC2626">① 後出しジャンケンの罠（二重コイルの上書き）</text>
+
+                <rect x="30" y="58" width="234" height="32" rx="4" fill="#FFFFFF" stroke="#009FA8" stroke-width="1.5"/>
+                <text x="40" y="78" font-size="11" fill="#1E293B">10行目：[条件A成立] ➔ <tspan font-weight="bold" fill="#009FA8">Y0 ON</tspan></text>
+
+                <path d="M 147 90 L 147 104" stroke="#DC2626" stroke-width="2"/>
+                <polygon points="147,108 143,101 151,101" fill="#DC2626"/>
+
+                <rect x="30" y="110" width="234" height="32" rx="4" fill="#FFFFFF" stroke="#DC2626" stroke-width="2"/>
+                <text x="40" y="130" font-size="11" fill="#1E293B">50行目：[条件B不成立] ➔ <tspan font-weight="bold" fill="#DC2626">Y0 OFF</tspan></text>
+
+                <rect x="276" y="58" width="114" height="84" rx="6" fill="#DC2626"/>
+                <text x="333" y="86" font-size="11.5" font-weight="bold" fill="#FFFFFF" text-anchor="middle">最終出力</text>
+                <text x="333" y="106" font-size="13.5" font-weight="bold" fill="#FDE047" text-anchor="middle">Y0 = OFF</text>
+                <text x="333" y="126" font-size="9.5" fill="#FFFFFF" text-anchor="middle">10行目が無効化！</text>
+
+                <text x="210" y="156" font-size="10" font-weight="bold" fill="#475569" text-anchor="middle">※鉄則：同じ出力コイル(Y0)をプログラム内で2回以上書かない</text>
+
+                <rect x="16" y="176" width="388" height="142" rx="8" fill="#FFFBEB" stroke="#D97706" stroke-width="2"/>
+                <text x="210" y="196" font-size="12" font-weight="bold" fill="#D97706" text-anchor="middle">② PCバックアップ時に必ず保存すべき「2点セット」</text>
+
+                <rect x="34" y="208" width="166" height="64" rx="6" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.5"/>
+                <text x="117" y="229" font-size="12" font-weight="bold" fill="#1E293B" text-anchor="middle">① プログラム本体</text>
+                <text x="117" y="246" font-size="10.5" fill="#475569" text-anchor="middle">ラダー回路・コメント</text>
+                <text x="117" y="262" font-size="10" font-weight="bold" fill="#007A82" text-anchor="middle">（動きのルール）</text>
+
+                <rect x="220" y="208" width="166" height="64" rx="6" fill="#FFFFFF" stroke="#DC2626" stroke-width="2"/>
+                <text x="303" y="229" font-size="12" font-weight="bold" fill="#DC2626" text-anchor="middle">② デバイス値メモリ</text>
+                <text x="303" y="246" font-size="10.5" fill="#475569" text-anchor="middle">Dレジスタ・設定値</text>
+                <text x="303" y="262" font-size="10" font-weight="bold" fill="#DC2626" text-anchor="middle">（品種データ・位置座標）</text>
+
+                <text x="210" y="294" font-size="10.5" font-weight="bold" fill="#DC2626" text-anchor="middle">※プログラムだけ戻しても、品種・座標がゼロだと設備は動かない！</text>
+                <text x="210" y="310" font-size="10" fill="#475569" text-anchor="middle">年1回の定期点検時および業者改造後に必ず吸い上げ保管</text>
+              </svg>
+            </div>
+            <div class="photo-slot" data-slide="3" data-filename="04_plc_backup_dialog.jpg" data-caption="PCツールでのPLC読出し画面（「プログラム」と「デバイス値」両方にチェックを入れた状態）の写真">
+              <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+              <div class="photo-slot-desc">PCツールでのPLC読出し画面（「プログラム」と「デバイス値」両方にチェックを入れた状態）の写真</div>
+              <div class="photo-slot-sub">推奨ファイル：04_plc_backup_dialog.jpg（クリックで画像挿入可）</div>
+            </div>
+          </div>
+        </div>
+        <footer class="slide-footer">
+          <span>第1回 PLC・制御盤入門セミナー（第2章：脳・PLCユニット）</span>
+          <span>4 / 14</span>
+        </footer>
+      </section>
+    </div>
+
+    <!-- =========================================================
+         スライド 5：【機器①-4 トラブル】チャートモニタと「設備のドラレコ機能」
+    ========================================================= -->
+    <div class="slide-scaler" data-index="4">
+      <section class="slide">
+        <header class="slide-header">
+          <div class="slide-header-left">
+            <span class="chapter-badge">第2章 ｜ 機器① CPUユニット・PLC本体（4/4：最新波形・録画トラブル解析）</span>
+            <h2 class="slide-title">【機器①-4 トラブル】チャートモニタと「設備のドラレコ機能」</h2>
+          </div>
+          <span class="slide-num-badge">5 / 14</span>
+        </header>
+        <div class="slide-body">
+          <div class="content-left">
+            <p style="font-size: 15.5px; color: var(--text-main); font-weight: 700;">
+              人間の目では追えない<span class="accent">「数ミリ秒の瞬断」や「1日に1回だけ起きる再現性のないチョコ停」</span>は最新CPUの解析機能で一発特定します。
+            </p>
+            <ul class="bullet-list">
+              <li>
+                <span class="accent">① リアルタイムチャートモニタ（ミリ秒単位の波形解析）：</span>
+                <span class="sub-note">キーエンス（KV STUDIO）等でPLC内の信号変化をオシロスコープのような波形グラフでリアルタイム表示する機能。人の目には点灯しっぱなしに見えるセンサの<strong>「2ミリ秒の一瞬の信号途切れ（瞬断・チャタリング）」</strong>を一目で暴けます。</span>
+              </li>
+              <li>
+                <span class="accent">② 設備のドライブレコーダ機能（異常前後の自動録画・記録）：</span>
+                <span class="sub-note">近年の主流PLC（キーエンス「PLCレコーダ」、三菱電機「システムレコーダ」等）で普及が進む機能。エラー発生をトリガに<strong>「発生前10秒〜発生後5秒の全信号波形・ラダー動作・（連携時は）カメラ映像」をSDカードへ自動保存</strong>します。</span>
+              </li>
+            </ul>
+            <div class="detail-card">
+              <strong class="card-label">📋 新規設備の仕様書への活かし方</strong>
+              外注仕様書に<strong>「SDカード搭載および異常発生時の自動ロギング（レコーダ）機能の有効化」</strong>を標準要件として盛り込むことで、垂直立ち上げとチョコ停撲滅に絶大な効果を発揮します。
+            </div>
+          </div>
+          <div class="visual-right-col">
+            <div class="diagram-box">
+              <svg viewBox="0 0 420 330" width="100%" height="100%">
+                <text x="210" y="18" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">チャートモニタ波形 ＆ 設備ドラレコ機能</text>
+
+                <rect x="16" y="28" width="388" height="138" rx="8" fill="#F8FAFC" stroke="#009FA8" stroke-width="1.8"/>
+                <text x="28" y="48" font-size="11.5" font-weight="bold" fill="#007A82">① リアルタイムチャートモニタ（ms単位の波形）</text>
+
+                <text x="30" y="76" font-size="10.5" font-weight="bold" fill="#1E293B">出力Y0</text>
+                <path d="M 80 80 L 110 80 L 110 62 L 380 62" fill="none" stroke="#009FA8" stroke-width="2.5"/>
+
+                <text x="30" y="114" font-size="10.5" font-weight="bold" fill="#1E293B">センサX0</text>
+                <path d="M 80 118 L 146 118 L 146 100 L 244 100 L 244 118 L 252 118 L 252 100 L 380 100" fill="none" stroke="#DC2626" stroke-width="2.5"/>
+                <circle cx="248" cy="109" r="12" fill="none" stroke="#DC2626" stroke-width="2" stroke-dasharray="3,2"/>
+                <text x="248" y="136" font-size="10" font-weight="bold" fill="#DC2626" text-anchor="middle">▲ 2msの一瞬の途切れ(瞬断)を発見！</text>
+                <text x="210" y="156" font-size="9.5" fill="#475569" text-anchor="middle">人の目には点灯しっぱなしに見える異常も波形で暴ける</text>
+
+                <rect x="16" y="176" width="388" height="144" rx="8" fill="#F2FBFB" stroke="#009FA8" stroke-width="2"/>
+                <text x="28" y="196" font-size="11.5" font-weight="bold" fill="#007A82">② 設備のドライブレコーダ機能（自動記録）</text>
+
+                <rect x="34" y="212" width="224" height="28" rx="4" fill="#BAE6FD" stroke="#009FA8" stroke-width="1.5"/>
+                <text x="146" y="230" font-size="10.5" font-weight="bold" fill="#1E293B" text-anchor="middle">エラー発生前（例：10秒間）</text>
+
+                <rect x="258" y="212" width="124" height="28" rx="4" fill="#FECACA" stroke="#DC2626" stroke-width="1.5"/>
+                <text x="320" y="230" font-size="10.5" font-weight="bold" fill="#DC2626" text-anchor="middle">発生後（5秒）</text>
+
+                <line x1="258" y1="204" x2="258" y2="248" stroke="#DC2626" stroke-width="2.8"/>
+                <text x="258" y="264" font-size="10.5" font-weight="bold" fill="#DC2626" text-anchor="middle">⚡ エラー発生トリガで自動保存</text>
+
+                <text x="210" y="286" font-size="10.5" font-weight="bold" fill="#1E293B" text-anchor="middle">全ラダー動作 ＋ 信号波形 ＋ カメラ映像を巻き戻し再生</text>
+                <text x="210" y="305" font-size="10" font-weight="bold" fill="#007A82" text-anchor="middle">➔ 仕様書に「SDカード搭載・レコーダ有効化」を盛り込む！</text>
+              </svg>
+            </div>
+            <div class="photo-slot" data-slide="4" data-filename="05_chart_monitor_recorder.jpg" data-caption="PCツール上のリアルタイムチャートモニタ波形またはPLCレコーダ記録画面の写真">
+              <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+              <div class="photo-slot-desc">PCツール上のリアルタイムチャートモニタ波形またはPLCレコーダ記録画面の写真</div>
+              <div class="photo-slot-sub">推奨ファイル：05_chart_monitor_recorder.jpg（クリックで画像挿入可）</div>
+            </div>
+          </div>
+        </div>
+        <footer class="slide-footer">
+          <span>第1回 PLC・制御盤入門セミナー（第2章：脳・PLCユニット）</span>
+          <span>5 / 14</span>
+        </footer>
+      </section>
+    </div>
+
+    <!-- =========================================================
+         スライド 6：【機器②-1 基本】入出力ユニット（リレー出力 vs トランジスタ出力）
+    ========================================================= -->
+    <div class="slide-scaler" data-index="5">
+      <section class="slide">
+        <header class="slide-header">
+          <div class="slide-header-left">
+            <span class="chapter-badge">第2章 ｜ 機器② 入出力ユニット（1/4：入力・出力の基本）</span>
+            <h2 class="slide-title">【機器②-1 基本】入出力ユニット（リレー vs トランジスタ出力）</h2>
+          </div>
+          <span class="slide-num-badge">6 / 14</span>
+        </header>
+        <div class="slide-body">
+          <div class="content-left">
+            <ul class="bullet-list">
+              <li>
+                <strong>入力ユニット（X番地）：</strong>
+                <span class="sub-note">現場センサや押しボタンからのDC24V信号を受け取り、内部の光絶縁素子（フォトカプラ）を介してCPUが読める「1か0」に翻訳します。</span>
+              </li>
+              <li>
+                <strong>出力ユニット（Y番地）タイプ① リレー出力：</strong>
+                <span class="sub-note">内部に小さな物理金属スイッチを持つタイプ。AC100V/200V・DC24V両用で2A程度まで直接流せますが、<span class="danger">機械寿命（約10万〜50万回）があり高速ON/OFFは不可</span>です。</span>
+              </li>
+              <li>
+                <span class="accent">出力ユニット（Y番地）タイプ② トランジスタ出力（現在の主流）：</span>
+                <span class="sub-note">半導体（IC）で無音スイッチングするタイプ。<strong>寿命が半永久的で1ミリ秒以下の超高速応答</strong>が可能ですが、<strong>DC（直流）専用</strong>で流せる電流も小さい（0.1〜0.5A）ため、大電流は外付けリレー（第3章）と組み合わせて動かします。</span>
+              </li>
+            </ul>
+          </div>
+          <div class="visual-right-col">
+            <div class="diagram-box">
+              <svg viewBox="0 0 420 330" width="100%" height="100%">
+                <text x="210" y="18" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">出力ユニットの2タイプ比較</text>
+
+                <rect x="16" y="28" width="388" height="138" rx="8" fill="#FFFBEB" stroke="#D97706" stroke-width="1.8"/>
+                <text x="28" y="48" font-size="12.5" font-weight="bold" fill="#D97706">① リレー出力ユニット（物理的な接点スイッチ）</text>
+
+                <rect x="32" y="60" width="114" height="68" rx="6" fill="#FFFFFF" stroke="#D97706" stroke-width="1.5"/>
+                <line x1="48" y1="92" x2="74" y2="92" stroke="#1E293B" stroke-width="3"/>
+                <line x1="74" y1="92" x2="104" y2="75" stroke="#D97706" stroke-width="3"/>
+                <line x1="106" y1="92" x2="132" y2="92" stroke="#1E293B" stroke-width="3"/>
+                <text x="89" y="118" font-size="10" font-weight="bold" fill="#D97706" text-anchor="middle">カチッと物理開閉</text>
+
+                <text x="160" y="75" font-size="11.5" fill="#1E293B">・AC100/200V、DC24V <tspan font-weight="bold">両用OK</tspan></text>
+                <text x="160" y="95" font-size="11.5" fill="#1E293B">・2A程度まで直接流せる</text>
+                <text x="160" y="115" font-size="11.5" font-weight="bold" fill="#DC2626">・機械寿命あり（約10〜50万回）</text>
+                <text x="210" y="152" font-size="10.5" font-weight="bold" fill="#D97706" text-anchor="middle">※高頻度でON/OFFする箇所に使うと数ヶ月で故障する！</text>
+
+                <rect x="16" y="176" width="388" height="144" rx="8" fill="#F2FBFB" stroke="#009FA8" stroke-width="2"/>
+                <text x="28" y="196" font-size="12.5" font-weight="bold" fill="#007A82">② トランジスタ出力ユニット（半導体スイッチ・主流）</text>
+
+                <rect x="32" y="208" width="114" height="72" rx="6" fill="#FFFFFF" stroke="#009FA8" stroke-width="1.5"/>
+                <circle cx="89" cy="237" r="18" fill="#E6F6F7" stroke="#009FA8" stroke-width="2"/>
+                <text x="89" y="242" font-size="11.5" font-weight="bold" fill="#007A82" text-anchor="middle">IC</text>
+                <text x="89" y="270" font-size="10" font-weight="bold" fill="#007A82" text-anchor="middle">無音・高速スイッチ</text>
+
+                <text x="160" y="224" font-size="11.5" font-weight="bold" fill="#007A82">・寿命が半永久的（摩耗ゼロ）</text>
+                <text x="160" y="244" font-size="11.5" font-weight="bold" fill="#007A82">・1ミリ秒以下の超高速応答</text>
+                <text x="160" y="264" font-size="11.5" fill="#1E293B">・<tspan font-weight="bold">DC専用</tspan>（ACは不可）</text>
+                <text x="160" y="282" font-size="11.5" fill="#1E293B">・流せる電流小（0.1〜0.5A）</text>
+                <text x="210" y="308" font-size="10.5" font-weight="bold" fill="#007A82" text-anchor="middle">➔ 大電流を動かすときは外付けリレー（第3章）と組む</text>
+              </svg>
+            </div>
+            <div class="photo-slot" data-slide="5" data-filename="06_io_unit_terminal.jpg" data-caption="PLC入力ユニット・トランジスタ出力ユニットの端子台と配線クローズアップ写真">
+              <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+              <div class="photo-slot-desc">PLC入力ユニット・トランジスタ出力ユニットの端子台と配線クローズアップ写真</div>
+              <div class="photo-slot-sub">推奨ファイル：06_io_unit_terminal.jpg（クリックで画像挿入可）</div>
+            </div>
+          </div>
+        </div>
+        <footer class="slide-footer">
+          <span>第1回 PLC・制御盤入門セミナー（第2章：脳・PLCユニット）</span>
+          <span>6 / 14</span>
+        </footer>
+      </section>
+    </div>
+
+    <!-- =========================================================
+         スライド 7：【機器②-2 基本】「NPN と PNP」の特徴比較と実務の選定基準
+    ========================================================= -->
+    <div class="slide-scaler" data-index="6">
+      <section class="slide">
+        <header class="slide-header">
+          <div class="slide-header-left">
+            <span class="chapter-badge">第2章 ｜ 機器② 入出力ユニット（2/4：NPNとPNPの特徴・選定基準）</span>
+            <h2 class="slide-title">【機器②-2 基本】「NPN と PNP」の特徴比較と実務の選定基準</h2>
+          </div>
+          <span class="slide-num-badge">7 / 14</span>
+        </header>
+        <div class="slide-body">
+          <div class="content-left">
+            <div class="section-group">
+              <div class="group-heading">それぞれの仕組みと特徴（メリット・デメリット）</div>
+              <ul class="bullet-list" style="gap: 7px;">
+                <li>
+                  <span class="accent">PNP（上流+24Vから湧き出し / Source）：欧州・安全回路の標準</span>
+                  <span class="sub-note"><strong>【〇】</strong>スイッチOFF時は機器に電気が来ていないため、<strong>配線が鉄フレームに接触（地絡）しても勝手に暴走しない（フェイルセーフ）</strong>。海外FA機器と相性◎。<br><strong>【×】</strong>日本の古い既存設備の予備品と混在できない。</span>
+                </li>
+                <li>
+                  <strong>NPN（下流0Vへ吸い込み / Sink）：日本の従来標準</strong>
+                  <span class="sub-note"><strong>【〇】</strong>国内既存工場の予備部品・保守知見と合わせやすい。スイッチ素子が安価。<br><strong>【×】</strong>機器出口まで常に+24Vが来ており、0V接地時の地絡で勝手にONするリスクあり。</span>
+                </li>
+              </ul>
+            </div>
+            <div class="key-box">
+              <div class="key-box-title">実務での選定基準（迷ったらこの3ステップで決める！）</div>
+              <div class="key-box-text">
+                <strong>① 安全回路（非常停止・安全扉等） ➔ 「PNP一択」</strong>（国際安全規格の標準）<br>
+                <strong>② 海外製機器・ロボット主体ライン ➔ 「PNP」</strong>（新規ライン全体もPNP化が増加）<br>
+                <strong>③ 既存の日本工場ラインの改造・増設 ➔ 「既存に合わせる（多くはNPN）」</strong>（混在厳禁）
+              </div>
+            </div>
+          </div>
+          <div class="visual-right-col">
+            <div class="diagram-box">
+              <svg viewBox="0 0 420 330" width="100%" height="100%">
+                <text x="210" y="18" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">PNP vs NPN の構造比較 ＆ 選定フロー</text>
+
+                <rect x="16" y="28" width="188" height="148" rx="8" fill="#F2FBFB" stroke="#009FA8" stroke-width="2"/>
+                <text x="110" y="47" font-size="12" font-weight="bold" fill="#007A82" text-anchor="middle">PNP（上流・湧き出し）</text>
+                <text x="30" y="68" font-size="10.5" font-weight="bold" fill="#1E293B">+24V ➔ [SW] ➔ 負荷 ➔ 0V</text>
+                <text x="28" y="90" font-size="10" font-weight="bold" fill="#007A82">◎ 地絡しても暴走しない</text>
+                <text x="28" y="108" font-size="10" fill="#1E293B">◎ 安全回路はPNP必須</text>
+                <text x="28" y="126" font-size="10" fill="#1E293B">◎ 欧州・海外ロボット標準</text>
+                <text x="28" y="144" font-size="10" fill="#475569">△ 国内旧設備と混在不可</text>
+
+                <rect x="216" y="28" width="188" height="148" rx="8" fill="#F8FAFC" stroke="#475569" stroke-width="1.8"/>
+                <text x="310" y="47" font-size="12" font-weight="bold" fill="#1E293B" text-anchor="middle">NPN（下流・吸い込み）</text>
+                <text x="230" y="68" font-size="10.5" font-weight="bold" fill="#1E293B">+24V ➔ 負荷 ➔ [SW] ➔ 0V</text>
+                <text x="228" y="90" font-size="10" font-weight="bold" fill="#1E293B">◎ 国内既存設備・予備品と整合</text>
+                <text x="228" y="108" font-size="10" fill="#1E293B">◎ 日本の従来標準方式</text>
+                <text x="228" y="126" font-size="10" fill="#DC2626">△ 常に負荷側まで+24V待機</text>
+                <text x="228" y="144" font-size="10" fill="#475569">△ 海外機器接続に変換が必要</text>
+
+                <rect x="16" y="186" width="388" height="134" rx="8" fill="#FFFBEB" stroke="#D97706" stroke-width="1.8"/>
+                <text x="210" y="205" font-size="12" font-weight="bold" fill="#D97706" text-anchor="middle">迷ったときの選定基準 3ステップ</text>
+
+                <rect x="28" y="215" width="364" height="28" rx="4" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.2"/>
+                <text x="38" y="233" font-size="10.5" font-weight="bold" fill="#DC2626">STEP 1：安全回路（非常停止・ライトカーテン） ➔ 【PNP一択】</text>
+
+                <rect x="28" y="248" width="364" height="28" rx="4" fill="#F2FBFB" stroke="#009FA8" stroke-width="1.2"/>
+                <text x="38" y="266" font-size="10.5" font-weight="bold" fill="#007A82">STEP 2：海外機器主体・新規グローバルライン ➔ 【PNP推奨】</text>
+
+                <rect x="28" y="281" width="364" height="28" rx="4" fill="#FFFFFF" stroke="#64748B" stroke-width="1.2"/>
+                <text x="38" y="299" font-size="10.5" font-weight="bold" fill="#1E293B">STEP 3：既存日本ラインの改造・増設 ➔ 【既存に統一(多くはNPN)】</text>
+              </svg>
+            </div>
+            <div class="photo-slot" data-slide="6" data-filename="07_npn_pnp_unit_label.jpg" data-caption="PLC入出力ユニット側面の仕様銘板（シンク/ソース・NPN/PNP表記）の写真">
+              <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+              <div class="photo-slot-desc">PLC入出力ユニット側面の仕様銘板（シンク/ソース・NPN/PNP表記）の写真</div>
+              <div class="photo-slot-sub">推奨ファイル：07_npn_pnp_unit_label.jpg（クリックで画像挿入可）</div>
+            </div>
+          </div>
+        </div>
+        <footer class="slide-footer">
+          <span>第1回 PLC・制御盤入門セミナー（第2章：脳・PLCユニット）</span>
+          <span>7 / 14</span>
+        </footer>
+      </section>
+    </div>
+
+    <!-- =========================================================
+         スライド 8：【機器②-3 詳細】0V接地（PELV準拠）とI/O予備率20%の死守
+    ========================================================= -->
+    <div class="slide-scaler" data-index="7">
+      <section class="slide">
+        <header class="slide-header">
+          <div class="slide-header-left">
+            <span class="chapter-badge">第2章 ｜ 機器② 入出力ユニット（3/4：地絡安全性と選定急所）</span>
+            <h2 class="slide-title">【機器②-3 詳細】0V接地（PELV準拠）とI/O予備率20%の死守</h2>
+          </div>
+          <span class="slide-num-badge">8 / 14</span>
+        </header>
+        <div class="slide-body">
+          <div class="content-left">
+            <ul class="bullet-list">
+              <li>
+                <strong>NPN/PNPと0V接地の関係（国際規格PELVの補足）：</strong>
+                <span class="sub-note">NPN（下流スイッチ）では電磁弁出口まで+24Vが来ているため、配線がフレームに接触（地絡）した際の誤動作を防ぐため<strong>従来は0Vを浮かせる</strong>ことが多いです。ただし国際安全規格<strong>「PELV（保護特別低電圧）」</strong>準拠設備では、電位安定のためNPNでも0Vを接地する場合があります（安全回路側で保護）。</span>
+              </li>
+              <li>
+                <span class="accent">選定急所① I/O（入出力）点数の「予備率20%」の死守：</span>
+                <span class="sub-note">空き端子ゼロで設計されると、立ち上げ時に「センサ1個追加」するだけでユニット増設・盤改造となり<strong>追加費用30〜50万円＋工期遅延</strong>が発生します。必ず2割以上の空きを確保させます。</span>
+              </li>
+              <li>
+                <strong>選定急所② 高頻度ON/OFF箇所のトランジスタ出力指定：</strong>
+                <span class="sub-note">頻繁に開閉する箇所にリレー出力を使うと数ヶ月で接点寿命が尽きるため、必ずトランジスタ出力を指定します。</span>
+              </li>
+            </ul>
+          </div>
+          <div class="visual-right-col">
+            <div class="diagram-box">
+              <svg viewBox="0 0 420 330" width="100%" height="100%">
+                <text x="210" y="18" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">なぜ「I/O予備率20%」がコストを守るのか？</text>
+
+                <rect x="16" y="30" width="388" height="134" rx="8" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.8"/>
+                <text x="28" y="50" font-size="12" font-weight="bold" fill="#DC2626">❌ 予備ゼロ設計：立ち上げ時に「センサ1個追加」</text>
+
+                <rect x="30" y="62" width="144" height="38" rx="4" fill="#DC2626"/>
+                <text x="102" y="85" font-size="11.5" font-weight="bold" fill="#FFFFFF" text-anchor="middle">16点入力（満杯）</text>
+
+                <text x="194" y="85" font-size="15" font-weight="bold" fill="#DC2626" text-anchor="middle">➔</text>
+
+                <rect x="214" y="60" width="174" height="44" rx="6" fill="#FFFFFF" stroke="#DC2626" stroke-width="1.5"/>
+                <text x="301" y="79" font-size="10.5" font-weight="bold" fill="#DC2626" text-anchor="middle">ユニット増設・盤改造</text>
+                <text x="301" y="96" font-size="10.5" font-weight="bold" fill="#1E293B" text-anchor="middle">追加費用 +30〜50万円</text>
+
+                <text x="210" y="128" font-size="10.5" fill="#1E293B" text-anchor="middle">・盤内スペースがなくベースユニットごと交換</text>
+                <text x="210" y="146" font-size="10.5" font-weight="bold" fill="#DC2626" text-anchor="middle">・部品手配で納期が2〜4週間遅延！</text>
+
+                <rect x="16" y="176" width="388" height="142" rx="8" fill="#F2FBFB" stroke="#009FA8" stroke-width="2"/>
+                <text x="28" y="196" font-size="12" font-weight="bold" fill="#007A82">◎ 予備20%確保：空き端子に繋ぐだけで即対応</text>
+
+                <rect x="30" y="208" width="108" height="38" rx="4" fill="#009FA8"/>
+                <text x="84" y="231" font-size="11.5" font-weight="bold" fill="#FFFFFF" text-anchor="middle">使用 13点</text>
+                <rect x="138" y="208" width="46" height="38" rx="4" fill="#E6F6F7" stroke="#009FA8" stroke-width="2" stroke-dasharray="3,2"/>
+                <text x="161" y="231" font-size="10.5" font-weight="bold" fill="#007A82" text-anchor="middle">空き3</text>
+
+                <text x="204" y="231" font-size="15" font-weight="bold" fill="#009FA8" text-anchor="middle">➔</text>
+
+                <rect x="224" y="206" width="164" height="44" rx="6" fill="#FFFFFF" stroke="#009FA8" stroke-width="1.8"/>
+                <text x="306" y="225" font-size="10.5" font-weight="bold" fill="#007A82" text-anchor="middle">配線＋ラダー修正のみ</text>
+                <text x="306" y="242" font-size="10.5" font-weight="bold" fill="#1E293B" text-anchor="middle">半日で低コスト完了</text>
+
+                <text x="210" y="276" font-size="11" font-weight="bold" fill="#007A82" text-anchor="middle">仕様書レビュー時の必須チェック項目：</text>
+                <text x="210" y="295" font-size="10.5" fill="#1E293B" text-anchor="middle">「入力・出力ともに実装点数の20%以上の空き端子を確保すること」</text>
+              </svg>
+            </div>
+            <div class="photo-slot" data-slide="7" data-filename="08_io_spare_terminals.jpg" data-caption="将来の増設に備えて予備端子（空きスロット・空き端子台）が確保された盤内写真">
+              <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+              <div class="photo-slot-desc">将来の増設に備えて予備端子（空きスロット・空き端子台）が確保された盤内写真</div>
+              <div class="photo-slot-sub">推奨ファイル：08_io_spare_terminals.jpg（クリックで画像挿入可）</div>
+            </div>
+          </div>
+        </div>
+        <footer class="slide-footer">
+          <span>第1回 PLC・制御盤入門セミナー（第2章：脳・PLCユニット）</span>
+          <span>8 / 14</span>
+        </footer>
+      </section>
+    </div>
+
+    <!-- =========================================================
+         スライド 9：【機器②-4 トラブル】I/O LEDランプによる現場一次切り分け術
+    ========================================================= -->
+    <div class="slide-scaler" data-index="8">
+      <section class="slide">
+        <header class="slide-header">
+          <div class="slide-header-left">
+            <span class="chapter-badge">第2章 ｜ 機器② 入出力ユニット（4/4：LEDランプによる初動切り分け）</span>
+            <h2 class="slide-title">【機器②-4 トラブル】I/O LEDランプによる現場一次切り分け術</h2>
+          </div>
+          <span class="slide-num-badge">9 / 14</span>
+        </header>
+        <div class="slide-body">
+          <div class="content-left">
+            <div class="key-box">
+              <div class="key-box-title">【最強の初動術】PCを繋ぐ前にPLC本体のLEDランプを見る！</div>
+              <div class="key-box-text">例：シリンダが動かない時、前工程のセンサ入力（例：<span class="accent">X0</span>）のLEDランプを確認するだけで、ハード故障かソフト待ちかを10秒で切り分けられます。</div>
+            </div>
+            <ul class="bullet-list">
+              <li>
+                <span class="danger">入力LEDが消灯している ➔ 【現場ハード異常】：</span>
+                <span class="sub-note">センサ本体の故障・ケーブル断線・端子緩み・検出体の位置ズレなど、<strong>そもそもPLCに信号が届いていません</strong>。パソコンを繋いでプログラムを見ても意味がありません。</span>
+              </li>
+              <li>
+                <span class="accent">入力LEDが点灯している ➔ 【制御条件・ソフトの問題】：</span>
+                <span class="sub-note">センサ信号は正常にPLCの頭脳へ届いています。それでも動かないのは、<strong>別の安全条件（インターロック）やタイマ待ち</strong>をしているため、ここで初めてPCを繋いでラダーを追跡します。</span>
+              </li>
+              <li>
+                <strong>出力ユニット特有の故障：</strong>
+                <span class="sub-note">現場配線のショートによる内蔵ヒューズ溶断（16点丸ごと出力不能になりユニット交換が必要）。</span>
+              </li>
+            </ul>
+          </div>
+          <div class="visual-right-col">
+            <div class="diagram-box">
+              <svg viewBox="0 0 420 330" width="100%" height="100%">
+                <text x="210" y="18" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">PLC入力LEDランプによる一次切り分けフロー</text>
+
+                <rect x="65" y="28" width="290" height="36" rx="18" fill="#1E293B"/>
+                <text x="210" y="51" font-size="12" font-weight="bold" fill="#FFFFFF" text-anchor="middle">設備が止まった！入力ユニットのLEDを見る</text>
+
+                <path d="M 210 64 L 210 82 M 112 82 L 308 82 M 112 82 L 112 100 M 308 82 L 308 100" stroke="#475569" stroke-width="2.5" fill="none"/>
+
+                <rect x="18" y="102" width="184" height="216" rx="8" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.8"/>
+                <circle cx="110" cy="128" r="14" fill="#94A3B8" stroke="#475569" stroke-width="2"/>
+                <text x="110" y="158" font-size="12" font-weight="bold" fill="#DC2626" text-anchor="middle">LED 消灯 (OFF)</text>
+
+                <rect x="30" y="168" width="160" height="34" rx="5" fill="#DC2626"/>
+                <text x="110" y="189" font-size="11.5" font-weight="bold" fill="#FFFFFF" text-anchor="middle">現場ハードの異常</text>
+
+                <text x="32" y="224" font-size="10.5" fill="#1E293B">・センサ本体の故障</text>
+                <text x="32" y="244" font-size="10.5" fill="#1E293B">・ケーブル断線・緩み</text>
+                <text x="32" y="264" font-size="10.5" fill="#1E293B">・ドグ(検出体)の位置ズレ</text>
+                <text x="110" y="298" font-size="10.5" font-weight="bold" fill="#DC2626" text-anchor="middle">➔ PC接続より現場点検！</text>
+
+                <rect x="218" y="102" width="184" height="216" rx="8" fill="#F2FBFB" stroke="#009FA8" stroke-width="2"/>
+                <circle cx="310" cy="128" r="14" fill="#22C55E" stroke="#15803D" stroke-width="2"/>
+                <text x="310" y="158" font-size="12" font-weight="bold" fill="#007A82" text-anchor="middle">LED 点灯 (ON)</text>
+
+                <rect x="230" y="168" width="160" height="34" rx="5" fill="#009FA8"/>
+                <text x="310" y="189" font-size="11.5" font-weight="bold" fill="#FFFFFF" text-anchor="middle">ソフト・条件の異常</text>
+
+                <text x="232" y="224" font-size="10.5" fill="#1E293B">・センサ信号は正常到着</text>
+                <text x="232" y="244" font-size="10.5" fill="#1E293B">・別のインターロック待ち</text>
+                <text x="232" y="264" font-size="10.5" fill="#1E293B">・タイマ／カウンタ未完了</text>
+                <text x="310" y="298" font-size="10.5" font-weight="bold" fill="#007A82" text-anchor="middle">➔ PCを繋いでラダー追跡！</text>
+              </svg>
+            </div>
+            <div class="photo-slot" data-slide="8" data-filename="09_plc_io_led_panel.jpg" data-caption="PLC入力ユニット前面の緑色LEDランプ群（X0〜XF点灯状態）のクローズアップ写真">
+              <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+              <div class="photo-slot-desc">PLC入力ユニット前面の緑色LEDランプ群（X0〜XF点灯状態）のクローズアップ写真</div>
+              <div class="photo-slot-sub">推奨ファイル：09_plc_io_led_panel.jpg（クリックで画像挿入可）</div>
+            </div>
+          </div>
+        </div>
+        <footer class="slide-footer">
+          <span>第1回 PLC・制御盤入門セミナー（第2章：脳・PLCユニット）</span>
+          <span>9 / 14</span>
+        </footer>
+      </section>
+    </div>
+
+    <!-- =========================================================
+         スライド 10：【機器③-1 基本】特殊ユニットの全体マップ（5大ラインナップ）
+    ========================================================= -->
+    <div class="slide-scaler" data-index="9">
+      <section class="slide">
+        <header class="slide-header">
+          <div class="slide-header-left">
+            <span class="chapter-badge">第2章 ｜ 機器③ 特殊ユニット・通信（1/4：5大ラインナップ）</span>
+            <h2 class="slide-title">【機器③-1 基本】特殊ユニットの全体マップ（5大ラインナップ）</h2>
+          </div>
+          <span class="slide-num-badge">10 / 14</span>
+        </header>
+        <div class="slide-body">
+          <div class="content-left">
+            <p style="font-size: 15.5px; color: var(--text-main); font-weight: 700;">
+              基本のON/OFF（デジタルI/O）以外に、用途に応じてCPUの横に連結する<span class="accent">「5種類の外部の専門家たち」</span>です。
+            </p>
+            <ul class="step-list" style="gap: 6px;">
+              <li class="highlight-step" style="padding: 7px 11px;">
+                <span class="step-num" style="width: 23px; height: 23px; font-size: 12px;">1</span>
+                <div>
+                  <strong>アナログユニット（A/D・D/A変換）：</strong>
+                  <span class="sub-note">温度（12.5℃）や圧力（0.5MPa）等の連続数値をPLCへ取り込む（A/D）、またはインバータへ速度指令の電圧・電流を出す（D/A）。</span>
+                </div>
+              </li>
+              <li style="padding: 7px 11px;">
+                <span class="step-num" style="width: 23px; height: 23px; font-size: 12px;">2</span>
+                <div>
+                  <strong>位置決めユニット（モーション制御）：</strong>
+                  <span class="sub-note">サーボモータへ高速のパルス列や通信指令を送り、ミリ・ミクロン単位の精密な位置決め・補間動作を行います。</span>
+                </div>
+              </li>
+              <li style="padding: 7px 11px;">
+                <span class="step-num" style="width: 23px; height: 23px; font-size: 12px;">3</span>
+                <div>
+                  <strong>フィールドネットワークユニット（産業用LAN）：</strong>
+                  <span class="sub-note">CC-Link IEやEtherCAT等で、ロボット・リモートI/O・画像検査機と大量データを高速通信します。</span>
+                </div>
+              </li>
+              <li style="padding: 7px 11px;">
+                <span class="step-num" style="width: 23px; height: 23px; font-size: 12px;">4</span>
+                <div>
+                  <strong>シリアル通信（RS-232C/485） ＆ ⑤ データ活用ユニット：</strong>
+                  <span class="sub-note">バーコードリーダ・温調器との文字通信（④）、およびSDカード波形記録や上位サーバー連携（⑤）。</span>
+                </div>
+              </li>
+            </ul>
+          </div>
+          <div class="visual-right-col">
+            <div class="diagram-box">
+              <svg viewBox="0 0 420 330" width="100%" height="100%">
+                <text x="210" y="18" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">CPUに連結される5種類の特殊ユニット</text>
+
+                <rect x="16" y="112" width="84" height="114" rx="8" fill="#009FA8"/>
+                <text x="58" y="160" font-size="13" font-weight="bold" fill="#FFFFFF" text-anchor="middle">PLC</text>
+                <text x="58" y="178" font-size="12" font-weight="bold" fill="#FFFFFF" text-anchor="middle">CPU</text>
+                <text x="58" y="198" font-size="9.5" fill="#E6F6F7" text-anchor="middle">司令塔</text>
+
+                <path d="M 100 169 L 130 169 M 130 50 L 130 292" stroke="#009FA8" stroke-width="2.8" fill="none"/>
+
+                <line x1="130" y1="50" x2="148" y2="50" stroke="#009FA8" stroke-width="2.2"/>
+                <rect x="148" y="30" width="256" height="42" rx="6" fill="#F2FBFB" stroke="#009FA8" stroke-width="1.8"/>
+                <text x="160" y="48" font-size="11.5" font-weight="bold" fill="#007A82">① アナログ (A/D・D/A)</text>
+                <text x="160" y="64" font-size="10" fill="#475569">温度センサ・圧力計・インバータ速度指令</text>
+
+                <line x1="130" y1="110" x2="148" y2="110" stroke="#009FA8" stroke-width="2.2"/>
+                <rect x="148" y="90" width="256" height="42" rx="6" fill="#FFFFFF" stroke="#009FA8" stroke-width="1.5"/>
+                <text x="160" y="108" font-size="11.5" font-weight="bold" fill="#1E293B">② 位置決め (パルス/モーション)</text>
+                <text x="160" y="124" font-size="10" fill="#475569">サーボモータ・ステッピングの精密制御</text>
+
+                <line x1="130" y1="170" x2="148" y2="170" stroke="#009FA8" stroke-width="2.2"/>
+                <rect x="148" y="150" width="256" height="42" rx="6" fill="#FFFFFF" stroke="#009FA8" stroke-width="1.5"/>
+                <text x="160" y="168" font-size="11.5" font-weight="bold" fill="#1E293B">③ フィールドネットワーク</text>
+                <text x="160" y="184" font-size="10" fill="#475569">CC-Link IE・EtherCAT・ロボット連携</text>
+
+                <line x1="130" y1="230" x2="148" y2="230" stroke="#009FA8" stroke-width="2.2"/>
+                <rect x="148" y="210" width="256" height="42" rx="6" fill="#FFFFFF" stroke="#009FA8" stroke-width="1.5"/>
+                <text x="160" y="228" font-size="11.5" font-weight="bold" fill="#1E293B">④ シリアル通信 (232C/485)</text>
+                <text x="160" y="244" font-size="10" fill="#475569">バーコードリーダ・計測器・旧型温調器</text>
+
+                <line x1="130" y1="290" x2="148" y2="290" stroke="#009FA8" stroke-width="2.2"/>
+                <rect x="148" y="270" width="256" height="42" rx="6" fill="#FFFBEB" stroke="#D97706" stroke-width="1.8"/>
+                <text x="160" y="288" font-size="11.5" font-weight="bold" fill="#D97706">⑤ データ活用・ロギング</text>
+                <text x="160" y="304" font-size="10" fill="#475569">SDカード波形記録・上位DB直接送信</text>
+              </svg>
+            </div>
+            <div class="photo-slot" data-slide="9" data-filename="10_special_units_rack.jpg" data-caption="CPUの右側に連結されたアナログ・位置決め・ネットワーク特殊ユニットの写真">
+              <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+              <div class="photo-slot-desc">CPUの右側に連結されたアナログ・位置決め・ネットワーク特殊ユニットの写真</div>
+              <div class="photo-slot-sub">推奨ファイル：10_special_units_rack.jpg（クリックで画像挿入可）</div>
+            </div>
+          </div>
+        </div>
+        <footer class="slide-footer">
+          <span>第1回 PLC・制御盤入門セミナー（第2章：脳・PLCユニット）</span>
+          <span>10 / 14</span>
+        </footer>
+      </section>
+    </div>
+
+    <!-- =========================================================
+         スライド 11：【機器③-2 基本】シリアル通信と「RS-232C vs RS-485」の違い
+    ========================================================= -->
+    <div class="slide-scaler" data-index="10">
+      <section class="slide">
+        <header class="slide-header">
+          <div class="slide-header-left">
+            <span class="chapter-badge">第2章 ｜ 機器③ 特殊ユニット・通信（2/4：シリアル通信規格）</span>
+            <h2 class="slide-title">【機器③-2 基本】シリアル通信と「RS-232C vs RS-485」の違い</h2>
+          </div>
+          <span class="slide-num-badge">11 / 14</span>
+        </header>
+        <div class="slide-body">
+          <div class="content-left">
+            <ul class="bullet-list">
+              <li>
+                <strong>シリアル通信のメリット・デメリット：</strong>
+                <span class="sub-note"><span class="accent">【〇】</span>配線が2〜3本とシンプルで安価、小型計測器に標準搭載。<br><span class="danger">【×】</span>通信速度が遅く大容量データに不向き、ボーレート等の通信条件を機器ごとに手動設定する手間がある。</span>
+              </li>
+              <li>
+                <strong>RS-232C（1対1・短距離：最大15m）：</strong>
+                <span class="sub-note">1台同士の接続専用でノイズに弱く、制御盤内のすぐ近くにあるバーコードリーダ等を繋ぐ用途に限られます。</span>
+              </li>
+              <li>
+                <span class="accent">RS-485（1対多・長距離：最大1,200m・高耐ノイズ）：</span>
+                <span class="sub-note">1本のバス線に<strong>最大32台（機種により256台）の数珠つなぎ</strong>が可能。2本の電線の「電圧の差」でデータを送る差動伝送のため工場ノイズに極めて強く、離れた場所の温調器やインバータに最適。</span>
+              </li>
+            </ul>
+            <div class="detail-card">
+              <strong class="card-label">🔧 RS-485配線トラブルの定番「終端抵抗（ターミネータ）」</strong>
+              バス配線の両端（PLC側と一番最後の機器）に110〜120Ωの終端抵抗を入れ忘れると、信号が反射して通信エラーが多発します。
+            </div>
+          </div>
+          <div class="visual-right-col">
+            <div class="diagram-box">
+              <svg viewBox="0 0 420 330" width="100%" height="100%">
+                <text x="210" y="18" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">RS-232C と RS-485 の接続・性能比較</text>
+
+                <rect x="16" y="30" width="388" height="122" rx="8" fill="#F8FAFC" stroke="#64748B" stroke-width="1.8"/>
+                <text x="28" y="50" font-size="12" font-weight="bold" fill="#1E293B">RS-232C：1対1専用・最大15m（短距離）</text>
+
+                <rect x="44" y="64" width="76" height="44" rx="6" fill="#1E293B"/>
+                <text x="82" y="90" font-size="11.5" font-weight="bold" fill="#FFFFFF" text-anchor="middle">PLC</text>
+
+                <line x1="120" y1="86" x2="276" y2="86" stroke="#64748B" stroke-width="3.5"/>
+                <text x="198" y="76" font-size="10.5" font-weight="bold" fill="#475569" text-anchor="middle">1対1のみ（最大15m）</text>
+
+                <rect x="276" y="64" width="98" height="44" rx="6" fill="#FFFFFF" stroke="#64748B" stroke-width="1.8"/>
+                <text x="325" y="84" font-size="11" font-weight="bold" fill="#1E293B" text-anchor="middle">バーコード</text>
+                <text x="325" y="99" font-size="10" fill="#475569" text-anchor="middle">リーダ等</text>
+
+                <text x="210" y="136" font-size="10.5" fill="#DC2626" font-weight="bold" text-anchor="middle">ノイズに弱く、複数台の連結はできない</text>
+
+                <rect x="16" y="164" width="388" height="156" rx="8" fill="#F2FBFB" stroke="#009FA8" stroke-width="2"/>
+                <text x="28" y="184" font-size="12" font-weight="bold" fill="#007A82">RS-485：1対N数珠つなぎ・最大1,200m</text>
+
+                <rect x="30" y="200" width="66" height="46" rx="6" fill="#009FA8"/>
+                <text x="63" y="227" font-size="11.5" font-weight="bold" fill="#FFFFFF" text-anchor="middle">PLC</text>
+
+                <line x1="96" y1="218" x2="382" y2="218" stroke="#009FA8" stroke-width="2.8"/>
+                <line x1="96" y1="228" x2="382" y2="228" stroke="#007A82" stroke-width="2.8"/>
+
+                <line x1="156" y1="228" x2="156" y2="246" stroke="#009FA8" stroke-width="2.2"/>
+                <rect x="122" y="246" width="68" height="34" rx="5" fill="#FFFFFF" stroke="#009FA8" stroke-width="1.5"/>
+                <text x="156" y="267" font-size="10" font-weight="bold" fill="#1E293B" text-anchor="middle">温調器#1</text>
+
+                <line x1="244" y1="228" x2="244" y2="246" stroke="#009FA8" stroke-width="2.2"/>
+                <rect x="210" y="246" width="68" height="34" rx="5" fill="#FFFFFF" stroke="#009FA8" stroke-width="1.5"/>
+                <text x="244" y="267" font-size="10" font-weight="bold" fill="#1E293B" text-anchor="middle">温調器#2</text>
+
+                <line x1="332" y1="228" x2="332" y2="246" stroke="#009FA8" stroke-width="2.2"/>
+                <rect x="298" y="246" width="68" height="34" rx="5" fill="#FFFFFF" stroke="#009FA8" stroke-width="1.5"/>
+                <text x="332" y="267" font-size="10" font-weight="bold" fill="#1E293B" text-anchor="middle">最大32台</text>
+
+                <text x="210" y="304" font-size="10.5" font-weight="bold" fill="#007A82" text-anchor="middle">2本の電線の「電圧差」で送るため工場ノイズに極めて強い！</text>
+              </svg>
+            </div>
+            <div class="photo-slot" data-slide="10" data-filename="11_rs485_serial_wiring.jpg" data-caption="温調器やバーコードリーダと接続されたRS-485通信端子台の写真">
+              <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+              <div class="photo-slot-desc">温調器やバーコードリーダと接続されたRS-485通信端子台の写真</div>
+              <div class="photo-slot-sub">推奨ファイル：11_rs485_serial_wiring.jpg（クリックで画像挿入可）</div>
+            </div>
+          </div>
+        </div>
+        <footer class="slide-footer">
+          <span>第1回 PLC・制御盤入門セミナー（第2章：脳・PLCユニット）</span>
+          <span>11 / 14</span>
+        </footer>
+      </section>
+    </div>
+
+    <!-- =========================================================
+         スライド 12：【機器③-3 詳細】フィールドネットワークの使いどころと持続可能性
+    ========================================================= -->
+    <div class="slide-scaler" data-index="11">
+      <section class="slide">
+        <header class="slide-header">
+          <div class="slide-header-left">
+            <span class="chapter-badge">第2章 ｜ 機器③ 特殊ユニット・通信（3/4：産業用Ethernet選定）</span>
+            <h2 class="slide-title">【機器③-3 詳細】フィールドネットワークの使いどころと持続可能性</h2>
+          </div>
+          <span class="slide-num-badge">12 / 14</span>
+        </header>
+        <div class="slide-body">
+          <div class="content-left">
+            <div class="key-box">
+              <div class="key-box-title">持続可能性の鉄則（10年後も保守部品が手に入る選定）</div>
+              <div class="key-box-text">旧来のシリアルバス（DeviceNet:1994年誕生、CC-Link Ver.1:1996年誕生）は縮小・終息トレンド。新規設備ではLANケーブルベースの<span class="accent">産業用Ethernet</span>を採用するのが長期保守の鉄則です。</div>
+            </div>
+            <ul class="bullet-list" style="gap: 7px;">
+              <li>
+                <strong>PROFINET</strong>（2003年 / 世界シェア約30%首位）：
+                <span class="sub-note">欧州製設備の標準。ITシステムとの統合や診断機能に強い。</span>
+              </li>
+              <li>
+                <strong>EtherNet/IP</strong>（2001年 / 世界約25%・2位）：
+                <span class="sub-note">北米・自動車業界標準。標準Ethernet技術との親和性が高く汎用性◎。</span>
+              </li>
+              <li>
+                <span class="accent">EtherCAT</span>（2003年 / 世界約20%・3位・急成長）：
+                <span class="sub-note">マイクロ秒単位の<strong>超高速・高精度同期</strong>が得意。多軸サーボ・半導体・高速ロボット制御の主役。</span>
+              </li>
+              <li>
+                <span class="accent">CC-Link IE / TSN</span>（2007年〜 / <strong>国内シェア圧倒的トップ</strong>）：
+                <span class="sub-note">三菱・キーエンス主体の日系工場では部品入手性と保全性が抜群。</span>
+              </li>
+            </ul>
+          </div>
+          <div class="visual-right-col">
+            <div class="diagram-box">
+              <svg viewBox="0 0 420 330" width="100%" height="100%">
+                <text x="210" y="18" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">産業用Ethernet 4大規格の世界シェア ＆ 用途</text>
+
+                <rect x="16" y="28" width="388" height="148" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+
+                <text x="28" y="52" font-size="11" font-weight="bold" fill="#1E293B">PROFINET (2003~)</text>
+                <rect x="164" y="39" width="146" height="18" rx="4" fill="#475569"/>
+                <text x="316" y="52" font-size="11" font-weight="bold" fill="#1E293B">約30% (世界1位)</text>
+
+                <text x="28" y="86" font-size="11" font-weight="bold" fill="#1E293B">EtherNet/IP (2001~)</text>
+                <rect x="164" y="73" width="122" height="18" rx="4" fill="#64748B"/>
+                <text x="292" y="86" font-size="11" font-weight="bold" fill="#1E293B">約25% (世界2位)</text>
+
+                <text x="28" y="120" font-size="11" font-weight="bold" fill="#007A82">EtherCAT (2003~)</text>
+                <rect x="164" y="107" width="98" height="18" rx="4" fill="#009FA8"/>
+                <text x="268" y="120" font-size="11" font-weight="bold" fill="#007A82">約20% (高速急成長)</text>
+
+                <text x="28" y="154" font-size="11" font-weight="bold" fill="#007A82">CC-Link IE (2007~)</text>
+                <rect x="164" y="141" width="36" height="18" rx="4" fill="#009FA8"/>
+                <text x="206" y="154" font-size="11" font-weight="bold" fill="#007A82">世界4% / 国内トップ</text>
+
+                <rect x="16" y="186" width="388" height="134" rx="8" fill="#F2FBFB" stroke="#009FA8" stroke-width="1.8"/>
+                <text x="210" y="206" font-size="12" font-weight="bold" fill="#007A82" text-anchor="middle">生技の選定基準（使いどころの判断軸）</text>
+
+                <text x="28" y="228" font-size="11" font-weight="bold" fill="#1E293B">・国内工場の汎用自動機・三菱/キーエンス主体</text>
+                <text x="42" y="244" font-size="10.5" font-weight="bold" fill="#007A82">➔ CC-Link IE Field / TSN（保守部品がすぐ手に入る）</text>
+
+                <text x="28" y="268" font-size="11" font-weight="bold" fill="#1E293B">・多軸サーボの超高速同期・半導体・高速ロボット</text>
+                <text x="42" y="284" font-size="10.5" font-weight="bold" fill="#007A82">➔ EtherCAT（通信サイクルが圧倒的に速い）</text>
+
+                <text x="28" y="308" font-size="10" fill="#475569">※旧式のDeviceNetやRS-485新規採用は将来廃盤リスクに注意</text>
+              </svg>
+            </div>
+            <div class="photo-slot" data-slide="11" data-filename="12_field_network_ports.jpg" data-caption="CC-Link IEやEtherCATユニットの産業用Ethernetポート・LANケーブル接続写真">
+              <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+              <div class="photo-slot-desc">CC-Link IEやEtherCATユニットの産業用Ethernetポート・LANケーブル接続写真</div>
+              <div class="photo-slot-sub">推奨ファイル：12_field_network_ports.jpg（クリックで画像挿入可）</div>
+            </div>
+          </div>
+        </div>
+        <footer class="slide-footer">
+          <span>第1回 PLC・制御盤入門セミナー（第2章：脳・PLCユニット）</span>
+          <span>12 / 14</span>
+        </footer>
+      </section>
+    </div>
+
+    <!-- =========================================================
+         スライド 13：【機器③-4 詳細】ノイズ対策3種の神器と「シールド片端接地」
+    ========================================================= -->
+    <div class="slide-scaler" data-index="12">
+      <section class="slide">
+        <header class="slide-header">
+          <div class="slide-header-left">
+            <span class="chapter-badge">第2章 ｜ 機器③ 特殊ユニット・通信（4/4：ノイズ抑制と図面表記）</span>
+            <h2 class="slide-title">【機器③-4 詳細】ノイズ対策3種の神器と「シールド片端接地」</h2>
+          </div>
+          <span class="slide-num-badge">13 / 14</span>
+        </header>
+        <div class="slide-body">
+          <div class="content-left">
+            <div class="key-box">
+              <div class="key-box-title">重要ルール：「シールド線は片端接地（盤側のみアース）」が正解！</div>
+              <div class="key-box-text">両端をアースに繋ぐと、盤と現場の地面のわずかな電位差でシールド線自体に電流（グラウンドループ）が流れ、<span class="danger">かえってノイズ発生源になる</span>ため現場側は絶縁するのが鉄則です。</div>
+            </div>
+            <ul class="bullet-list">
+              <li>
+                <strong>① シールド線（片端接地）：</strong>
+                <span class="sub-note">金属の網目カバーで外部からの静電ノイズを遮断し、制御盤側のアースへ逃がします（アナログ線・通信線に必須）。</span>
+              </li>
+              <li>
+                <strong>② ツイストペア（より対線）：</strong>
+                <span class="sub-note">2本の電線をねじり合わせることで、外部から飛び込む磁界ノイズを互いに打ち消します（RS-485やLANの基本構造）。</span>
+              </li>
+              <li>
+                <strong>③ フェライトコア：</strong>
+                <span class="sub-note">ケーブルにパチンと挟む磁石の筒。ケーブル表面を伝わる高周波ノイズを熱エネルギーに変えて吸収する後付け対策品です。</span>
+              </li>
+            </ul>
+          </div>
+          <div class="visual-right-col">
+            <div class="diagram-box">
+              <svg viewBox="0 0 420 330" width="100%" height="100%">
+                <text x="210" y="18" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">シールド「片端接地」と電気図面の表記記号</text>
+
+                <rect x="16" y="28" width="388" height="96" rx="8" fill="#F2FBFB" stroke="#009FA8" stroke-width="1.8"/>
+                <text x="28" y="47" font-size="11.5" font-weight="bold" fill="#007A82">◎【正解】片端接地（制御盤側のみアース接続）</text>
+
+                <rect x="30" y="60" width="68" height="38" rx="5" fill="#009FA8"/>
+                <text x="64" y="83" font-size="10.5" font-weight="bold" fill="#FFFFFF" text-anchor="middle">制御盤</text>
+
+                <line x1="98" y1="79" x2="306" y2="79" stroke="#1E293B" stroke-width="3"/>
+                <ellipse cx="202" cy="79" rx="80" ry="10" fill="none" stroke="#009FA8" stroke-width="2" stroke-dasharray="4,2"/>
+
+                <path d="M 136 89 L 136 108" stroke="#16A34A" stroke-width="2.2"/>
+                <line x1="126" y1="108" x2="146" y2="108" stroke="#16A34A" stroke-width="2.2"/>
+                <line x1="130" y1="113" x2="142" y2="113" stroke="#16A34A" stroke-width="2.2"/>
+                <text x="166" y="114" font-size="10" font-weight="bold" fill="#15803D">盤側アースへ逃がす</text>
+
+                <rect x="306" y="60" width="80" height="38" rx="5" fill="#FFFFFF" stroke="#475569" stroke-width="1.5"/>
+                <text x="346" y="77" font-size="10.5" font-weight="bold" fill="#1E293B" text-anchor="middle">現場機器</text>
+                <text x="346" y="91" font-size="9.5" font-weight="bold" fill="#DC2626" text-anchor="middle">絶縁(非接地)</text>
+
+                <rect x="16" y="132" width="388" height="78" rx="8" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.5"/>
+                <text x="28" y="151" font-size="11.5" font-weight="bold" fill="#DC2626">❌【NG】両端接地（グラウンドループ発生）</text>
+                <text x="210" y="173" font-size="10.5" fill="#1E293B" text-anchor="middle">盤と現場の地面のわずかな電位差により</text>
+                <text x="210" y="191" font-size="10.5" font-weight="bold" fill="#DC2626" text-anchor="middle">シールド網線自体にノイズ電流が流れて逆効果になる！</text>
+
+                <rect x="16" y="218" width="388" height="102" rx="8" fill="#F8FAFC" stroke="#475569" stroke-width="1.5"/>
+                <text x="210" y="237" font-size="11.5" font-weight="bold" fill="#1E293B" text-anchor="middle">電気図面（回路図）でのチェック記号</text>
+
+                <path d="M 42 268 Q 56 252 70 268 T 98 268 T 126 268" fill="none" stroke="#009FA8" stroke-width="2.5"/>
+                <path d="M 42 268 Q 56 284 70 268 T 98 268 T 126 268" fill="none" stroke="#1E293B" stroke-width="2.5"/>
+                <text x="84" y="302" font-size="10.5" font-weight="bold" fill="#1E293B" text-anchor="middle">ツイストペア表記</text>
+
+                <line x1="184" y1="262" x2="366" y2="262" stroke="#1E293B" stroke-width="2"/>
+                <line x1="184" y1="274" x2="366" y2="274" stroke="#1E293B" stroke-width="2"/>
+                <ellipse cx="275" cy="268" rx="68" ry="11" fill="none" stroke="#009FA8" stroke-width="2" stroke-dasharray="4,2"/>
+                <line x1="226" y1="279" x2="226" y2="294" stroke="#16A34A" stroke-width="2"/>
+                <line x1="218" y1="294" x2="234" y2="294" stroke="#16A34A" stroke-width="2"/>
+                <text x="288" y="302" font-size="10.5" font-weight="bold" fill="#007A82" text-anchor="middle">シールド片端接地表記</text>
+              </svg>
+            </div>
+            <div class="photo-slot" data-slide="12" data-filename="13_shield_ferrite_twist.jpg" data-caption="シールド線の片端接地処理およびフェライトコア装着ケーブルの実写写真">
+              <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+              <div class="photo-slot-desc">シールド線の片端接地処理およびフェライトコア装着ケーブルの実写写真</div>
+              <div class="photo-slot-sub">推奨ファイル：13_shield_ferrite_twist.jpg（クリックで画像挿入可）</div>
+            </div>
+          </div>
+        </div>
+        <footer class="slide-footer">
+          <span>第1回 PLC・制御盤入門セミナー（第2章：脳・PLCユニット）</span>
+          <span>13 / 14</span>
+        </footer>
+      </section>
+    </div>
+
+    <!-- =========================================================
+         スライド 14：【第2章まとめ】外注レビュー＆現場保全チェックリスト
+    ========================================================= -->
+    <div class="slide-scaler" data-index="13">
+      <section class="slide">
+        <header class="slide-header">
+          <div class="slide-header-left">
+            <span class="chapter-badge">第2章 ｜ まとめ：外注仕様レビューと現場保全の鉄則</span>
+            <h2 class="slide-title">【第2章まとめ】外注レビュー＆現場保全チェックリスト</h2>
+          </div>
+          <span class="slide-num-badge">14 / 14</span>
+        </header>
+        <div class="slide-body">
+          <div class="content-left">
+            <div class="section-group">
+              <div class="group-heading">外注仕様書・図面レビュー（5つの確認視点）</div>
+              <ul class="bullet-list" style="gap: 7px;">
+                <li><strong>① I/O予備率20%：</strong>将来のセンサ追加に備え空き端子を2割以上確保させたか？</li>
+                <li><strong>② 出力形式：</strong>高頻度ON/OFF箇所は「トランジスタ出力」になっているか？</li>
+                <li><strong>③ 極性・0V接地：</strong>NPN/PNPの選定基準と0V接地仕様（PELV等）が統一されているか？</li>
+                <li><strong>④ ノイズ・ネットワーク：</strong>シールド線は「片端接地」か？10年後も使える産業用Ethernetか？</li>
+                <li><strong>⑤ 保全・解析機能：</strong>バッテリレスCPU＋SDカード搭載（ドラレコ機能有効化）になっているか？</li>
+              </ul>
+            </div>
+            <div class="key-box">
+              <div class="key-box-title">現場保全の2大鉄則（これだけは絶対実践！）</div>
+              <div class="key-box-text">1. 停止時はまず<strong>「入力LEDランプの点灯／消灯」</strong>を見てハードとソフトを切り分ける！<br>2. 旧式PLCのバックアップは<strong>「プログラム＋デバイス値メモリ」</strong>を必ず2点セットで保存する！</div>
+            </div>
+          </div>
+          <div class="visual-right-col">
+            <div class="diagram-box">
+              <svg viewBox="0 0 420 330" width="100%" height="100%">
+                <text x="210" y="18" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">第2章「脳（PLCユニット群）」総整理マップ</text>
+
+                <rect x="16" y="30" width="388" height="86" rx="8" fill="#F2FBFB" stroke="#009FA8" stroke-width="1.8"/>
+                <text x="28" y="50" font-size="12" font-weight="bold" fill="#007A82">機器① CPUユニット（社長・頭脳）</text>
+                <text x="30" y="70" font-size="10.5" fill="#1E293B">・1周数msで一括スキャン演算（二重コイル・逆順記述に注意）</text>
+                <text x="30" y="88" font-size="10.5" fill="#1E293B">・バックアップは「プログラム＋デバイス値」の2点セット必須</text>
+                <text x="30" y="106" font-size="10.5" font-weight="bold" fill="#007A82">・チャートモニタ（瞬断解析）とドラレコ機能を仕様書へ反映</text>
+
+                <rect x="16" y="126" width="388" height="86" rx="8" fill="#F8FAFC" stroke="#475569" stroke-width="1.8"/>
+                <text x="28" y="146" font-size="12" font-weight="bold" fill="#1E293B">機器② 入出力ユニット（受付係X・指示係Y）</text>
+                <text x="30" y="166" font-size="10.5" fill="#1E293B">・高頻度動作は半永久寿命の「トランジスタ出力」を選定</text>
+                <text x="30" y="184" font-size="10.5" fill="#1E293B">・PNP(安全・海外標準) vs NPN(国内既存)の選定統一と予備20%</text>
+                <text x="30" y="202" font-size="10.5" font-weight="bold" fill="#DC2626">・トラブル時はまず「入力LED点灯/消灯」で10秒一次切り分け</text>
+
+                <rect x="16" y="222" width="388" height="98" rx="8" fill="#FFFBEB" stroke="#D97706" stroke-width="1.8"/>
+                <text x="28" y="242" font-size="12" font-weight="bold" fill="#D97706">機器③ 特殊ユニット・通信（外部の専門家）</text>
+                <text x="30" y="262" font-size="10.5" fill="#1E293B">・アナログ・位置決め・シリアル(232C/485)・産業用Ethernet</text>
+                <text x="30" y="280" font-size="10.5" fill="#1E293B">・長期保守のため産業用Ethernet（CC-Link IE / EtherCAT等）採用</text>
+                <text x="30" y="298" font-size="10.5" font-weight="bold" fill="#007A82">・シールド線は「制御盤側のみ片端接地」でノイズループ防止</text>
+              </svg>
+            </div>
+            <div class="photo-slot" data-slide="13" data-filename="14_plc_system_checklist.jpg" data-caption="制御盤内のPLCラック全体（電源・CPU・I/O・通信ユニット・ラベル表示）の完成写真">
+              <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+              <div class="photo-slot-desc">制御盤内のPLCラック全体（電源・CPU・I/O・通信ユニット・ラベル表示）の完成写真</div>
+              <div class="photo-slot-sub">推奨ファイル：14_plc_system_checklist.jpg（クリックで画像挿入可）</div>
+            </div>
+          </div>
+        </div>
+        <footer class="slide-footer">
+          <span>第1回 PLC・制御盤入門セミナー（第2章：脳・PLCユニット）</span>
+          <span>14 / 14</span>
+        </footer>
+      </section>
+    </div>
+
+  </main>
+
+  <!-- 発表者ノート（講師トーク台本パネル） -->
+  <aside class="notes-panel visible" id="notesPanel">
+    <div class="notes-header">🎙 発表者ノート（詳細解説・講師トーク台本）</div>
+    <div class="notes-text" id="notesText"></div>
+  </aside>
+
+  <!-- 下部ナビゲーション -->
+  <nav class="bottom-nav">
+    <button class="btn" onclick="prevSlide()">← 前へ</button>
+    <span class="page-indicator" id="pageIndicator">1 / 14</span>
+    <button class="btn" onclick="nextSlide()">次へ →</button>
+  </nav>
+
+  <!-- 生成進捗モーダル -->
+  <div class="modal-backdrop" id="exportModal" role="dialog" aria-modal="true" aria-labelledby="exportModalTitle">
+    <div class="modal-card">
+      <div class="modal-title" id="exportModalTitle">ファイルを生成しています... (1 / 14)</div>
+      <div class="modal-desc" id="exportModalDesc">全14ページを書き出しています。そのままお待ちください。</div>
+      <div class="progress-bar-bg">
+        <div class="progress-bar-fill" id="exportProgressFill"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- トースト通知 -->
+  <div class="toast" id="toastMsg"></div>
+
+  <script>
+    const speakerNotes = [
+      "【スライド1：【第2章】全体像：脳（PLC）の役割と信号の流れ】\nここからは設備の司令塔である『脳（PLC本体と各種ユニット）』に入ります。制御盤の中央から上部に横一列に並んでいる箱の集まりがPLCです。\n現場の目や触覚にあたるセンサ・スイッチ類から『ワークが来た』『ボタンが押された』という電気信号を受け取り、あらかじめ書き込まれたプログラム通りに状況を判断して、手足である電磁弁やモータへ動作指令を出す役割を担っています。\n第1章と同じく、この第2章でもPLCを構成する3つのユニット群を1つずつ『基本原理 ➔ 詳細・選定急所・トラブル対応』まで一気に完結させながら進んでいきます。具体的には、①頭脳である『CPUユニット』、②現場との窓口である『入出力ユニット（X・Y）』、③高度な計測や通信を担う『特殊ユニット』の順番で見ていきましょう。",
+      "【スライド2：【機器①-1 基本】そもそも「PLC」とは何か？（PCとの違い）】\n1番目の機器は、PLCの頭脳そのものである『CPUユニット（PLC本体）』です。\nよく『なぜ私たちが普段使っているWindowsパソコンで機械を動かさないのですか？』という質問を受けます。パソコンは性能は高いですが、ソフトの不具合で突然フリーズしたり、Windows Updateで作業中に勝手に再起動したり、熱やホコリ・振動に弱く、さらに3〜5年ですぐにモデルチェンジして廃盤になってしまいます。\nそれに対してPLCは、①OSを持たず電源を入れたら0.1秒で即座に立ち上がり、24時間365日絶対に止まらない圧倒的なタフさ、②数ミリ秒単位で機械を正確に制御する超高速応答、③10年〜20年経っても同じ保守部品が手に入る長期供給体制、という3点に特化した産業専用コンピュータです。\n現場で見かける形状は2種類あります。1つ目は、電源・CPU・入力・出力が1つの箱にまとまった『パッケージ型（一体型）』です。数万円から購入でき省スペースなため、生産技術課で新工法を検証するテストベンチ（PoC）や単体治具の自作に最適です。2つ目は、ベースユニットの上に電源・CPU・入出力・通信ユニットを自由に連結・増設できる『ビルディングブロック型』で、I/O点数が多い量産ラインの大型自動機の標準スタイルになります。",
+      "【スライド3：【機器①-2 基本】CPUユニットの仕組み（スキャンと電池）】\nCPUユニットの頭の中では、私たちが想像する以上の猛スピードで計算が繰り返されています。具体的には、『①すべての入力（センサ状態）を一斉に読み込む ➔ ②プログラムを上から下まで一括計算する ➔ ③計算結果をまとめて一斉に出力する』という3段階のサイクルが、1秒間に数百回（1周わずか数ミリ秒）永遠にループしています。この1周にかかる時間のことを『スキャンタイム』と呼びます。\nまた、記憶装置（メモリ）の仕組みについても重要なポイントがあります。近年の最新CPU（三菱iQ-R、キーエンスKV-8000等）は不揮発性メモリ（フラッシュROM）を内蔵しているため電池が不要（バッテリレス）ですが、工場内で稼働している旧式PLC（三菱QシリーズやキーエンスKV-5000以前等）は、今でも内蔵のボタン電池・リチウム電池でプログラムを保持しています。この電池が切れるとプログラムが丸ごと消滅して設備が動かなくなりますので、CPU前面の『BAT（バッテリ）ランプ』が点滅していたら、必ず電源を入れたままの状態で電池交換を行ってください。\nなお、現場で機械がピクリとも動かない時は、まずCPU前面にある物理スイッチが『RUN』になっており、緑色の『RUNランプ』が点灯しているか真っ先に確認する癖をつけましょう。",
+      "【スライド4：【機器①-3 詳細】スキャン特有の罠と定期バックアップ2点セット】\n続けてCPUユニットの詳細と、スキャン演算ならではの落とし穴・データ保全の急所です。PLCは全行を一括計算してから最後の結果だけを出力する仕組みのため、プログラムの作り方によっては2つの典型的な罠が起きます。\n1つ目は『後出しジャンケンの罠（二重コイル）』です。上の行（10行目）で条件が成立してランプY0をONにする命令を出していても、同じスキャン内の下の行（50行目）で別のOFF条件が成立していると、下の行の結果で上書きされて10行目の命令が無効化されてしまいます。外注プログラムの検収時には、開発ツールのチェック機能で二重コイルがゼロであることを必ず確認させます。\n2つ目は『1スキャン突き抜けの罠（工程すっ飛ばし）』です。工程1→工程2→工程3と上から順番にラダーを書くと、1回のスキャン（わずか数ミリ秒）の間に工程1から工程3まで一気に条件が成立して駆け抜けてしまうため、プロはわざと逆順に下から上へ書いて1スキャンに1工程ずつ確実に進むように作ります。\nそして、保全業務で絶対に守っていただきたいのがバックアップの取り方です。旧式PLCの電池切れや故障に備えてPCへデータを吸い上げる際は、①『プログラム本体（ラダー回路）』だけでなく、②『デバイス値メモリ（Dレジスタ等に入っている品種データやサーボの位置座標）』を必ず2点セットで保存してください。プログラムだけ戻しても、位置座標のデータがすべてゼロのままでは設備は一切動きません。",
+      "【スライド5：【機器①-4 トラブル】チャートモニタと「設備のドラレコ機能」】\nCPUとPCエンジニアリングツールを組み合わせた最新のトラブル解析術をご紹介します。\n現場で一番厄介なのが、『人間の目では追えない2ミリ秒の一瞬の信号途切れ（瞬断）』や、『1日に1回だけ発生する再現性のないチョコ停』です。これに対しては、近年のPLCに搭載されている2つの強力な機能で原因を一発特定できます。\n1つ目は『リアルタイムチャートモニタ（波形の見える化）』です。PLC内部のセンサ信号や出力信号のON/OFF変化を、オシロスコープのような波形グラフでリアルタイムに記録・表示する機能です。人間の目にはLEDがずっと点灯しっぱなしに見えていても、波形で見ると『2ミリ秒だけ一瞬信号が途切れている（チャタリング・瞬断）』といった異常を一目で暴くことができます。\n2つ目は近年の主流PLC（キーエンスの『PLCレコーダ』や三菱電機の『システムレコーダ』等）で普及が進んでいる『設備のドライブレコーダ機能』です。エラー発生をトリガにして、エラーが起きる前10秒間〜起きた後5秒間のすべての信号波形・ラダーの動作履歴・さらにネットワークカメラを繋いでいれば現場の映像まで、SDカードへ自動保存してくれます。新規設備を導入する際は、仕様書に『SDカード搭載および異常発生時の自動レコーダ機能の有効化』を標準要件として盛り込んでおくと、垂直立ち上げとチョコ停撲滅に絶大な効果を発揮します。",
+      "【スライド6：【機器②-1 基本】入出力ユニット（リレー vs トランジスタ出力）】\n続いて2番目の機器群である『入出力ユニット』です。現場のセンサやスイッチからのDC24V信号を受け取り、内部の光絶縁素子（フォトカプラ）を介してCPUへ伝えるのが『入力ユニット（X番地）』、CPUの計算結果を受けて現場へ動作指令を出すのが『出力ユニット（Y番地）』です。\n特に設計レビューで必ず確認すべきなのが、出力ユニットの2つのタイプです。\n1つ目の『リレー出力ユニット』は、内部に小さな物理金属スイッチが入っており、AC100V・200VでもDC24Vでも使え、2A程度まで直接流せる万能タイプです。ただし物理的な金属接点であるため『機械寿命（約10万〜50万回）』があり、頻繁にON/OFFする箇所に使うとわずか数ヶ月で接点が焼き付いて壊れてしまいます。\n2つ目の『トランジスタ出力ユニット』は、現在の量産設備の主流です。半導体（IC）で無音スイッチングを行うため寿命が半永久的であり、1ミリ秒以下の超高速応答が可能です。ただし『DC（直流）専用』であり、流せる電流も0.1〜0.5Aと小さいため、大きな電流を流したいときは外付けリレー（第3章で解説）と組み合わせて動かします。",
+      "【スライド7：【機器②-2 基本】「NPN と PNP」の特徴比較と実務の選定基準】\nPLCの入出力ユニットやセンサを選ぶ際に必ず出てくる『NPN と PNP』について、仕組みだけでなく『それぞれの特徴』と『実務でどう選定すべきかの基準』までしっかり押さえましょう。\nまず仕組みですが、難しい半導体の理屈は不要で、ランプを光らせる際に『スイッチ（水門）を回路の上流に置くか、下流に置くか』の流儀の違いです。\n『PNP』は上流（+24V側）にスイッチを置き、PLCから電気を『湧き出す（Source）』方式です。頭文字のPはPlus（プラス）から湧き出すと覚えてください。一方『NPN』は下流（0V側）にスイッチを置き、ランプの出口まで常に+24Vが待機していて、PLCが電気を0Vへ『吸い込む（Sink）』方式です。NはNegative（マイナス）へ吸い込むと覚えます。\n\nそれぞれの特徴とメリット・デメリットは次の通りです。\nPNPの最大のメリットは『安全性』です。スイッチがOFFならランプや電磁弁に電気が来ていないため、万が一電線が機械の鉄フレームに擦れて接触（地絡）しても機器が勝手に暴走せず安全側へ止まります。欧州標準であり、世界中の安全回路で採用されています。デメリットは日本の古い既存設備の予備品と混在できない点です。\nNPNのメリットは、日本で古くから標準採用されてきたため、既存の日本工場の設備・予備部品・保全担当者の知見と合わせやすい点です。デメリットは、機器側まで常に+24Vが待機しているため、配線が地絡した際（0V接地時）に機器が勝手にONするリスクがある点です。\n\nでは、実務ではどう選定すればよいのでしょうか？迷ったら次の『3つの選定基準』で決めてください。\n・基準① 安全回路（非常停止・ライトカーテン・安全ドア等） ➔ 『PNP一択』です。国際安全規格および安全機器の標準仕様に合わせ、安全系は迷わずPNPを選定します。\n・基準② 海外製機器・ロボット・外資系装置が多いライン ➔ 『PNP』を選びます。グローバル標準のロボットやFA機器はPNPが基本のため、変換の手間をなくすためPNPで統一します。\n・基準③ 既存の日本工場ラインの改造・増設 ➔ 『既存設備の極性に合わせる（多くはNPN）』のが鉄則です。同じ設備内でNPNとPNPが混在すると一切動かなくなるため既存に合わせます（※なお、新規ラインをゼロから立ち上げる場合は、安全・グローバル対応を見据えてPNPに統一する企業が増えています）。",
+      "【スライド8：【機器②-3 詳細】0V接地（PELV準拠）とI/O予備率20%の死守】\n入出力ユニットの設計レビューにおける2つの重要なチェックポイントです。\n1つ目は、先ほどのNPN/PNPと『0V接地』の関係です。NPN（下流スイッチ）では電磁弁の出口まで常に+24Vが来ているため、配線がフレームに接触（地絡）した際にPLCを通らず地面へ電流が抜けて機器が暴走するのを防ぐため、日本の従来設備では0Vをアースから浮かせる（非接地にする）ことが多いです。ただし、機械安全の国際規格である『PELV（保護特別低電圧）』に準拠した設備では、電位の安定や感電保護のためにNPN制御であっても0Vをアースへ接続する場合があります。その場合は安全リレー等の二重化安全回路側で確実にリスクを抑える設計になっていますので、図面レビューでは『設備全体で接地方針が統一されているか』を確認しましょう。\n2つ目は、コスト管理上もっとも重要な『I/O（入出力）点数の予備率20%の死守』です。外注業者がコストを削るために空き端子ゼロ（16点ユニットに16点満杯）で設計してしまうと、現地立ち上げ時に『ワーク確認のセンサを1個だけ追加したい』となった瞬間、ユニット増設・ベース交換・制御盤の板金改造となり、30〜50万円の追加費用と2〜4週間の納期遅延が発生します。仕様書には必ず『入力・出力ともに実装点数の20%以上の空き端子を確保すること』と明記して死守させてください。",
+      "【スライド9：【機器②-4 トラブル】I/O LEDランプによる現場一次切り分け術】\n入出力ユニットを使った、現場トラブル切り分けの最強テクニックです。設備が突然止まったとき、慌ててパソコンを繋ぐ前に、まず制御盤を開けてPLCの入力ユニットの緑色LEDランプを見てください。\n例えば『シリンダが前進しない』というトラブルが起きたとします。図面やラベルを見て、前工程のワーク確認センサが『X0』だと分かったら、入力ユニットの『0番』のLEDランプを見ます。\nもし0番のLEDが『消灯』していれば、そもそもPLCの頭脳にセンサ信号が届いていません。原因はセンサ本体の故障、ケーブル断線、コネクタ緩み、あるいは検出体の位置ズレといった『現場ハードの異常』です。この状態でパソコンを繋いでプログラムの中を見ても絶対に直りません。\n逆に0番のLEDが『点灯』しているなら、センサ信号は正常にPLCの頭脳へ届いています。それでもシリンダが動かないのは、プログラムの中で『別の安全条件（インターロック）やタイマ待ち』をしているためです。この場合に初めてパソコンを繋いでラダー画面を追跡します。この切り分けだけで初動スピードが劇的に上がります。",
+      "【スライド10：【機器③-1 基本】特殊ユニットの全体マップ（5大ラインナップ）】\n最後となる3番目の機器群は、基本的なON/OFF（デジタルI/O）以外の高度な仕事を担当する『特殊ユニット（5大ラインナップ）』です。必要に応じてCPUの右側に連結して使います。\n①『アナログユニット（A/D変換・D/A変換）』は、温度（12.5℃）や圧力（0.5MPa）などの連続した数値をPLCへ取り込んだり、インバータへ速度指令の電圧・電流を出力したりします。\n②『位置決めユニット（モーション制御）』は、サーボモータやステッピングモータへ高速のパルス列や通信指令を送り、ミリ・ミクロン単位の精密な位置決め制御を行います。\n③『フィールドネットワークユニット』は、産業用LANを使ってロボット・リモートI/O・画像検査機と大量データを高速通信する窓口です。\n④『シリアル通信ユニット』は、RS-232CやRS-485を使ってバーコードリーダや温調器と文字データをやり取りします。\n⑤『データ活用・ロギングユニット』は、先ほど紹介したSDカードへの波形記録や上位サーバー・データベースとの直接連携を担います。",
+      "【スライド11：【機器③-2 基本】シリアル通信と「RS-232C vs RS-485」の違い】\n現場の計測器や温調器、バーコードリーダを繋ぐ際によく使われる『シリアル通信』のメリット・デメリットと、代表的な2つの規格の違いを整理します。\nシリアル通信は、配線が2〜3本とシンプルで安価なため小型機器に広く搭載されているメリットがある反面、通信速度が遅く大容量データには不向きで、ボーレートやパリティといった通信条件を機器ごとに手動で合わせる手間がかかります。\n代表的な2規格の使い分けは明確です。\n『RS-232C』は1対1の接続専用で最大距離も15mと短く、電気ノイズに弱いため、制御盤内のすぐ近くにあるバーコードリーダ等を繋ぐ用途に限られます。\n一方『RS-485』は、1本の幹線（バス線）に最大32台（機種により256台）の機器を数珠つなぎ（マルチドロップ接続）でき、最大1,200mまで通信できます。2本の電線の『電圧の差』でデータを送る差動伝送方式のため工場の激しい電磁ノイズに極めて強く、離れた場所にある複数の温調器やインバータを一括制御するのに最適です。\nなお、RS-485の配線トラブルの定番として『終端抵抗（ターミネータ）』の入れ忘れがあります。バスの両端（PLC側と一番最後の機器）に110〜120Ωの抵抗を入れないと信号が反射して通信エラーが多発しますので注意してください。",
+      "【スライド12：【機器③-3 詳細】フィールドネットワークの使いどころと持続可能性】\n外注仕様書や図面レビューで必ず見ていただきたいのが、『10年後も保守部品が手に入るか（持続可能性）』という視点でのネットワーク選定です。\n1990年代に生まれた古いシリアルバス規格（DeviceNetや従来のCC-Link Ver.1など）は、現在メーカー各社で縮小・終息トレンドに入っています。新規設備では、LANケーブルベースの『産業用Ethernet』を採用するのが長期保守の鉄則です。\n世界シェアと用途に応じた使い分けを押さえましょう。世界シェア1位の『PROFINET（約30%）』は欧州製設備の標準、2位の『EtherNet/IP（約25%）』は北米・自動車業界標準です。\n私たちが日本の工場で設備を導入する際の選定基準はシンプルです。三菱電機やキーエンスが主体の汎用自動機であれば、国内シェア圧倒的トップで部品入手性と保全性が抜群な『CC-Link IE Field / TSN』を選定します。一方、多軸サーボの超高速同期や半導体製造装置・高速ロボット制御など、マイクロ秒単位の圧倒的な通信スピードが求められる設備では『EtherCAT』を選定します。",
+      "【スライド13：【機器③-4 詳細】ノイズ対策3種の神器と「シールド片端接地」】\nアナログ計測の数値がふらついたり、通信エラーが突然起きたりする最大の原因が『電磁ノイズ』です。現場のノイズ対策3種の神器と図面チェックポイントを覚えましょう。\nもっとも重要なルールが、①『シールド線の片端接地（制御盤側だけアースに繋ぎ、現場側は絶縁する）』です。良かれと思って両端をアースに繋いでしまうと、制御盤と現場機械の地面のわずかな電位差によって、シールドの網線自体に電流（グラウンドループ）が流れ、かえってノイズの発生源になってしまいます。電気図面でシールド線の片側だけがアース記号に繋がっているか必ずチェックしてください。\nこれに加えて、2本の線をねじり合わせて外部からの磁界ノイズを互いに打ち消す②『ツイストペア（より対線）』、そしてケーブルにパチンと挟むだけで高周波ノイズを熱に変えて吸収する後付け対策品の③『フェライトコア』の3つを押さえておけば、ノイズトラブルに強くなります。",
+      "【スライド14：【第2章まとめ】外注レビュー＆現場保全チェックリスト】\n第2章の総まとめです。外注仕様書・図面レビューの5大チェック（①I/O予備率20%の確保、②高頻度出力のトランジスタ化、③NPN/PNPの選定基準と0V接地(PELV)の統一、④シールド片端接地と産業用Ethernetの採用、⑤バッテリレスCPU＋SDカードドラレコ機能の有効化）をぜひ明日のレビューから活用してください。\nそして現場保全では、『停止時はパソコンを繋ぐ前にまず入力LEDランプを見る』『旧式PLCのバックアップはプログラム＋デバイス値メモリの2点セットで保存する』の2つを徹底すれば、PLC周りのトラブルは決して怖くありません。以上で第2章を終了します！"
+    ];
+
+    // ユーザーがブラウザ上で差し込んだ実写画像（DataURL）を保持する配列
+    const uploadedPhotos = new Array(14).fill(null);
+    let targetPhotoSlideIdx = -1;
+
+    let currentSlide = 0;
+    let showNotes = true;
+
+    const scalers = document.querySelectorAll('.slide-scaler');
+    const slides = document.querySelectorAll('.slide');
+    const totalSlides = slides.length;
+    const stageWrapper = document.getElementById('stageWrapper');
+    const notesPanel = document.getElementById('notesPanel');
+    const notesText = document.getElementById('notesText');
+    const pageIndicator = document.getElementById('pageIndicator');
+    const topPageBadge = document.getElementById('topPageBadge');
+    const tocSelect = document.getElementById('tocSelect');
+    const hiddenPhotoInput = document.getElementById('hiddenPhotoInput');
+
+    function showToast(message) {
+      const toast = document.getElementById('toastMsg');
+      toast.textContent = message;
+      toast.classList.add('show');
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => {
+        toast.classList.remove('show');
+      }, 4500);
+    }
+
+    // 実写画像差し込み枠のクリック＆ドラッグ＆ドロップ初期化
+    document.querySelectorAll('.photo-slot').forEach(slot => {
+      const idx = parseInt(slot.dataset.slide, 10);
+
+      slot.addEventListener('click', (e) => {
+        if (e.target.classList.contains('photo-clear-btn')) return;
+        targetPhotoSlideIdx = idx;
+        hiddenPhotoInput.value = '';
+        hiddenPhotoInput.click();
+      });
+
+      slot.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        slot.style.background = '#E6F6F7';
+      });
+
+      slot.addEventListener('dragleave', () => {
+        slot.style.background = '';
+      });
+
+      slot.addEventListener('drop', (e) => {
+        e.preventDefault();
+        slot.style.background = '';
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+          loadPhotoIntoSlot(idx, e.dataTransfer.files[0]);
+        }
+      });
+    });
+
+    hiddenPhotoInput.addEventListener('change', (e) => {
+      if (e.target.files && e.target.files[0] && targetPhotoSlideIdx >= 0) {
+        loadPhotoIntoSlot(targetPhotoSlideIdx, e.target.files[0]);
+      }
+    });
+
+    function loadPhotoIntoSlot(slideIdx, file) {
+      if (!file.type.startsWith('image/')) {
+        showToast('画像ファイル（JPG / PNG等）を選択してください');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        uploadedPhotos[slideIdx] = ev.target.result;
+        renderPhotoSlot(slideIdx);
+        showToast(`スライド ${slideIdx + 1} に画像を差し込みました（PPTX・PDF出力にも反映されます）`);
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearPhotoSlot(slideIdx) {
+      uploadedPhotos[slideIdx] = null;
+      renderPhotoSlot(slideIdx);
+      showToast(`スライド ${slideIdx + 1} の画像をクリアしました`);
+    }
+
+    function renderPhotoSlot(slideIdx) {
+      const slot = document.querySelector(`.photo-slot[data-slide="${slideIdx}"]`);
+      if (!slot) return;
+      const dataUrl = uploadedPhotos[slideIdx];
+      const filename = slot.dataset.filename || '';
+      const caption = slot.dataset.caption || '';
+
+      if (dataUrl) {
+        slot.classList.add('has-image');
+        slot.innerHTML = `
+          <img src="${dataUrl}" class="uploaded-photo" alt="${caption}" />
+          <button type="button" class="photo-clear-btn" onclick="clearPhotoSlot(${slideIdx})">✕ 削除</button>
+        `;
+      } else {
+        slot.classList.remove('has-image');
+        slot.innerHTML = `
+          <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+          <div class="photo-slot-desc">${caption}</div>
+          <div class="photo-slot-sub">推奨ファイル：${filename}（クリックまたはドロップで画像挿入）</div>
+        `;
+      }
+    }
+
+    function updateSlide() {
+      scalers.forEach((sc, idx) => {
+        sc.style.display = idx === currentSlide ? 'block' : 'none';
+        slides[idx].classList.toggle('active', idx === currentSlide);
+      });
+
+      const pageText = `${currentSlide + 1} / ${totalSlides}`;
+      pageIndicator.textContent = pageText;
+      topPageBadge.textContent = pageText;
+      tocSelect.value = String(currentSlide);
+      notesText.textContent = speakerNotes[currentSlide] || '';
+      notesPanel.scrollTop = 0;
+      scaleCurrentSlide();
+    }
+
+    function scaleCurrentSlide() {
+      const activeScaler = scalers[currentSlide];
+      if (!activeScaler) return;
+      const availW = stageWrapper.clientWidth - 24;
+      const availH = stageWrapper.clientHeight - 20;
+      const scale = Math.min(availW / 1280, availH / 720, 1);
+      activeScaler.style.transform = `scale(${scale})`;
+    }
+
+    function jumpToSlide(val) {
+      const idx = parseInt(val, 10);
+      if (!isNaN(idx) && idx >= 0 && idx < totalSlides) {
+        currentSlide = idx;
+        updateSlide();
+      }
+    }
+
+    function nextSlide() {
+      if (currentSlide < totalSlides - 1) {
+        currentSlide++;
+        updateSlide();
+      }
+    }
+
+    function prevSlide() {
+      if (currentSlide > 0) {
+        currentSlide--;
+        updateSlide();
+      }
+    }
+
+    function toggleNotes() {
+      showNotes = !showNotes;
+      notesPanel.classList.toggle('visible', showNotes);
+      const btn = document.getElementById('btnNotes');
+      btn.classList.toggle('active', showNotes);
+      btn.textContent = `発表者ノート: ${showNotes ? 'ON' : 'OFF'}`;
+      setTimeout(scaleCurrentSlide, 10);
+    }
+
+    // SVG要素を高解像度PNG DataURLに変換（PPTX埋め込み用）
+    function svgToPngDataUrl(svgElement, outWidth, outHeight) {
+      return new Promise((resolve, reject) => {
+        try {
+          const cloneSvg = svgElement.cloneNode(true);
+          cloneSvg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+          cloneSvg.setAttribute('width', outWidth);
+          cloneSvg.setAttribute('height', outHeight);
+
+          const svgString = new XMLSerializer().serializeToString(cloneSvg);
+          const svgBlob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
+          const url = URL.createObjectURL(svgBlob);
+
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            canvas.width = outWidth * 2;
+            canvas.height = outHeight * 2;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            URL.revokeObjectURL(url);
+            resolve(canvas.toDataURL('image/png'));
+          };
+          img.onerror = (err) => {
+            URL.revokeObjectURL(url);
+            reject(err);
+          };
+          img.src = url;
+        } catch (err) {
+          reject(err);
+        }
+      });
+    }
+
+    // PowerPoint (.pptx) ファイル生成・ダウンロード
+    async function exportToPPTX() {
+      const btnPptx = document.getElementById('btnPptx');
+      const btnPdf = document.getElementById('btnPdf');
+      const modal = document.getElementById('exportModal');
+      const modalTitle = document.getElementById('exportModalTitle');
+      const modalDesc = document.getElementById('exportModalDesc');
+      const progressFill = document.getElementById('exportProgressFill');
+
+      if (typeof window.PptxGenJS !== 'function') {
+        showToast('PowerPoint生成ライブラリの読み込みに失敗しました。通信環境をご確認ください');
+        return;
+      }
+
+      btnPptx.disabled = true;
+      btnPdf.disabled = true;
+      modal.classList.add('active');
+      progressFill.style.width = '0%';
+      modalTitle.textContent = `PowerPoint (.pptx) を生成中... (1 / ${totalSlides})`;
+      modalDesc.textContent = '編集可能なテキスト・図解・画像差し込み枠・発表者ノートを書き出しています。';
+
+      try {
+        const pptx = new window.PptxGenJS();
+        pptx.layout = 'LAYOUT_WIDE'; // 13.333 x 7.5 inches (16:9)
+        pptx.title = '第1回 PLC勉強会【第2章：脳（PLC本体・各種ユニット）】';
+        pptx.subject = '生産技術・設備保全向け PLC・制御盤入門セミナー';
+
+        for (let i = 0; i < totalSlides; i++) {
+          modalTitle.textContent = `PowerPoint (.pptx) を生成中... (${i + 1} / ${totalSlides})`;
+          progressFill.style.width = `${Math.round(((i + 1) / totalSlides) * 100)}%`;
+          await new Promise(resolve => setTimeout(resolve, 20));
+
+          const domSlide = slides[i];
+          const slide = pptx.addSlide();
+          slide.background = { color: 'FFFFFF' };
+
+          // 1. 最上部アクセントバー
+          slide.addShape(pptx.ShapeType.rect, {
+            x: 0, y: 0, w: 13.333, h: 0.08,
+            fill: { color: '009FA8' },
+            line: { color: '009FA8', width: 0 }
+          });
+
+          // 2. ヘッダー（章バッジ・タイトル・ページ番号）
+          const badgeText = domSlide.querySelector('.chapter-badge')?.textContent.trim() || '';
+          const titleText = domSlide.querySelector('.slide-title')?.textContent.trim() || '';
+
+          slide.addShape(pptx.ShapeType.roundRect, {
+            x: 0.45, y: 0.22, w: 5.8, h: 0.28,
+            rectRadius: 0.05,
+            fill: { color: 'E6F6F7' },
+            line: { color: '009FA8', width: 0.75 }
+          });
+          slide.addText(badgeText, {
+            x: 0.52, y: 0.22, w: 5.66, h: 0.28,
+            fontSize: 10.5, bold: true, color: '007A82',
+            fontFace: 'Meiryo', valign: 'middle'
+          });
+
+          slide.addText(titleText, {
+            x: 0.45, y: 0.54, w: 11.4, h: 0.48,
+            fontSize: 19.5, bold: true, color: '1E293B',
+            fontFace: 'Meiryo', valign: 'middle'
+          });
+
+          slide.addText(`${i + 1} / ${totalSlides}`, {
+            x: 11.95, y: 0.58, w: 0.95, h: 0.36,
+            fontSize: 11, bold: true, color: '64748B',
+            fontFace: 'Meiryo', align: 'right', valign: 'middle'
+          });
+
+          // ヘッダー下線
+          slide.addShape(pptx.ShapeType.line, {
+            x: 0.45, y: 1.08, w: 12.43, h: 0,
+            line: { color: 'E2E8F0', width: 1.5 }
+          });
+
+          // 3. 左側テキストコンテンツの構造化抽出・配置
+          const contentLeft = domSlide.querySelector('.content-left');
+          let curY = 1.22;
+          const leftX = 0.45;
+          const leftW = 7.45;
+
+          if (contentLeft) {
+            Array.from(contentLeft.children).forEach(child => {
+              if (child.classList.contains('key-box')) {
+                const isDanger = child.classList.contains('danger-box');
+                const isWarn = child.classList.contains('warn-box');
+                const bgCol = isDanger ? 'FEF2F2' : (isWarn ? 'FFFBEB' : 'F2FBFB');
+                const barCol = isDanger ? 'DC2626' : (isWarn ? 'D97706' : '009FA8');
+
+                const kbTitle = child.querySelector('.key-box-title')?.textContent.trim() || '';
+                const kbText = child.querySelector('.key-box-text')?.textContent.trim() || '';
+                const linesEst = Math.max(2, Math.ceil(kbText.length / 36));
+                const boxH = 0.34 + linesEst * 0.25;
+
+                slide.addShape(pptx.ShapeType.rect, {
+                  x: leftX, y: curY, w: leftW, h: boxH,
+                  fill: { color: bgCol },
+                  line: { color: bgCol, width: 0 }
+                });
+                slide.addShape(pptx.ShapeType.rect, {
+                  x: leftX, y: curY, w: 0.07, h: boxH,
+                  fill: { color: barCol },
+                  line: { color: barCol, width: 0 }
+                });
+                slide.addText([
+                  { text: kbTitle + '\n', options: { fontSize: 11, bold: true, color: barCol } },
+                  { text: kbText, options: { fontSize: 12, bold: true, color: '1E293B' } }
+                ], {
+                  x: leftX + 0.14, y: curY + 0.04, w: leftW - 0.22, h: boxH - 0.08,
+                  fontFace: 'Meiryo', valign: 'middle', lineSpacingMultiple: 1.2
+                });
+                curY += boxH + 0.12;
+
+              } else if (child.tagName === 'P') {
+                const pText = child.textContent.trim();
+                const linesEst = Math.max(1, Math.ceil(pText.length / 40));
+                const pH = linesEst * 0.26 + 0.08;
+                slide.addText(pText, {
+                  x: leftX, y: curY, w: leftW, h: pH,
+                  fontSize: 12.5, bold: true, color: '1E293B',
+                  fontFace: 'Meiryo', valign: 'top', lineSpacingMultiple: 1.2
+                });
+                curY += pH + 0.08;
+
+              } else if (child.classList.contains('section-group')) {
+                const heading = child.querySelector('.group-heading')?.textContent.trim() || '';
+                slide.addText('▌ ' + heading, {
+                  x: leftX, y: curY, w: leftW, h: 0.30,
+                  fontSize: 13.5, bold: true, color: '007A82',
+                  fontFace: 'Meiryo', valign: 'middle'
+                });
+                curY += 0.32;
+
+                const listEl = child.querySelector('ul');
+                if (listEl) {
+                  curY = renderListToPptx(pptx, slide, listEl, leftX, curY, leftW);
+                }
+
+              } else if (child.tagName === 'UL') {
+                curY = renderListToPptx(pptx, slide, child, leftX, curY, leftW);
+
+              } else if (child.classList.contains('detail-card')) {
+                const cLabel = child.querySelector('.card-label')?.textContent.trim() || '';
+                const fullTxt = child.textContent.trim();
+                const bodyTxt = fullTxt.replace(cLabel, '').trim();
+                const linesEst = Math.max(2, Math.ceil(bodyTxt.length / 42));
+                const cardH = 0.28 + linesEst * 0.22;
+
+                slide.addShape(pptx.ShapeType.roundRect, {
+                  x: leftX, y: curY, w: leftW, h: cardH,
+                  rectRadius: 0.06,
+                  fill: { color: 'F8FAFC' },
+                  line: { color: 'CBD5E1', width: 1 }
+                });
+                slide.addText([
+                  { text: cLabel + '\n', options: { fontSize: 11, bold: true, color: '007A82' } },
+                  { text: bodyTxt, options: { fontSize: 11, color: '1E293B' } }
+                ], {
+                  x: leftX + 0.12, y: curY + 0.04, w: leftW - 0.24, h: cardH - 0.08,
+                  fontFace: 'Meiryo', valign: 'middle', lineSpacingMultiple: 1.18
+                });
+                curY += cardH + 0.10;
+              }
+            });
+          }
+
+          // 4. 右上：SVG図解を高解像度PNG化して配置
+          const svgEl = domSlide.querySelector('.diagram-box svg');
+          if (svgEl) {
+            const svgPng = await svgToPngDataUrl(svgEl, 840, 660);
+            slide.addShape(pptx.ShapeType.roundRect, {
+              x: 8.10, y: 1.22, w: 4.78, h: 3.75,
+              rectRadius: 0.08,
+              fill: { color: 'FFFFFF' },
+              line: { color: 'E2E8F0', width: 1 }
+            });
+            slide.addImage({
+              data: svgPng,
+              x: 8.15, y: 1.26, w: 4.68, h: 3.67
+            });
+          }
+
+          // 5. 右下：実写画像差し込みスペース
+          const photoSlot = domSlide.querySelector('.photo-slot');
+          const userPhotoData = uploadedPhotos[i];
+          const pFilename = photoSlot?.dataset.filename || '';
+          const pCaption = photoSlot?.dataset.caption || '実写写真差し込みスペース';
+
+          if (userPhotoData) {
+            slide.addImage({
+              data: userPhotoData,
+              x: 8.10, y: 5.08, w: 4.78, h: 1.88,
+              sizing: { type: 'contain', w: 4.78, h: 1.88 }
+            });
+          } else {
+            slide.addShape(pptx.ShapeType.roundRect, {
+              x: 8.10, y: 5.08, w: 4.78, h: 1.88,
+              rectRadius: 0.08,
+              fill: { color: 'F8FAFC' },
+              line: { color: '009FA8', width: 1.75, dashType: 'dash' }
+            });
+            slide.addText([
+              { text: '📷 【実写写真 差し込みスペース】\n', options: { fontSize: 11, bold: true, color: '007A82' } },
+              { text: pCaption + '\n', options: { fontSize: 10.5, bold: true, color: '1E293B' } },
+              { text: `推奨画像：${pFilename}（この枠を削除して写真を挿入）`, options: { fontSize: 9, color: '64748B' } }
+            ], {
+              x: 8.20, y: 5.14, w: 4.58, h: 1.76,
+              fontFace: 'Meiryo', align: 'center', valign: 'middle', lineSpacingMultiple: 1.25
+            });
+          }
+
+          // 6. フッター
+          slide.addText('第1回 PLC・制御盤入門セミナー（第2章：脳・PLCユニット）', {
+            x: 0.45, y: 7.12, w: 8.0, h: 0.25,
+            fontSize: 9.5, color: '64748B', fontFace: 'Meiryo'
+          });
+          slide.addText(`${i + 1} / ${totalSlides}`, {
+            x: 11.5, y: 7.12, w: 1.38, h: 0.25,
+            fontSize: 9.5, color: '64748B', fontFace: 'Meiryo', align: 'right'
+          });
+
+          // 7. 発表者ノート（Speaker Notes）
+          if (speakerNotes[i]) {
+            slide.addNotes(speakerNotes[i]);
+          }
+        }
+
+        await pptx.writeFile({ fileName: 'PLC_Seminar_Vol1_Ch2_PLC_Units.pptx' });
+        showToast('PowerPoint (.pptx) のダウンロードを開始しました！');
+      } catch (err) {
+        console.error('PPTX generation failed:', err);
+        showToast('PowerPoint生成中にエラーが発生しました');
+      } finally {
+        modal.classList.remove('active');
+        btnPptx.disabled = false;
+        btnPdf.disabled = false;
+      }
+    }
+
+    function renderListToPptx(pptx, slide, ulEl, leftX, startY, leftW) {
+      let curY = startY;
+      const isStepList = ulEl.classList.contains('step-list');
+      const items = Array.from(ulEl.children);
+
+      items.forEach((li, idx) => {
+        const subNote = li.querySelector('.sub-note');
+        const subText = subNote ? subNote.textContent.trim() : '';
+        let mainText = li.textContent.trim();
+        if (subText) {
+          mainText = mainText.replace(subText, '').trim();
+        }
+        if (isStepList) {
+          const numSpan = li.querySelector('.step-num');
+          if (numSpan) {
+            const nTxt = numSpan.textContent.trim();
+            if (mainText.startsWith(nTxt)) {
+              mainText = mainText.slice(nTxt.length).trim();
+            }
+          }
+        }
+
+        const totalChars = mainText.length + subText.length;
+        const linesEst = Math.max(2, Math.ceil(totalChars / 40));
+        const itemH = Math.min(1.25, linesEst * 0.22 + 0.12);
+
+        if (isStepList) {
+          const isHighlight = li.classList.contains('highlight-step');
+          slide.addShape(pptx.ShapeType.roundRect, {
+            x: leftX, y: curY, w: leftW, h: itemH,
+            rectRadius: 0.06,
+            fill: { color: isHighlight ? 'F2FBFB' : 'F8FAFC' },
+            line: { color: isHighlight ? '009FA8' : 'E2E8F0', width: 1 }
+          });
+
+          const runs = [
+            { text: `${idx + 1}. ${mainText}`, options: { fontSize: 11.5, bold: true, color: '1E293B' } }
+          ];
+          if (subText) {
+            runs.push({ text: '\n' + subText, options: { fontSize: 10.5, bold: false, color: '475569' } });
+          }
+
+          slide.addText(runs, {
+            x: leftX + 0.12, y: curY + 0.03, w: leftW - 0.24, h: itemH - 0.06,
+            fontFace: 'Meiryo', valign: 'middle', lineSpacingMultiple: 1.15
+          });
+          curY += itemH + 0.07;
+        } else {
+          const runs = [
+            { text: '● ' + mainText, options: { fontSize: 12, bold: true, color: '1E293B' } }
+          ];
+          if (subText) {
+            runs.push({ text: '\n   ' + subText, options: { fontSize: 10.8, bold: false, color: '475569' } });
+          }
+          slide.addText(runs, {
+            x: leftX, y: curY, w: leftW, h: itemH,
+            fontFace: 'Meiryo', valign: 'top', lineSpacingMultiple: 1.18
+          });
+          curY += itemH + 0.06;
+        }
+      });
+
+      return curY;
+    }
+
+    // PDF直接生成・ダウンロード
+    async function exportToPDF() {
+      const btnPdf = document.getElementById('btnPdf');
+      const btnPptx = document.getElementById('btnPptx');
+      const modal = document.getElementById('exportModal');
+      const modalTitle = document.getElementById('exportModalTitle');
+      const modalDesc = document.getElementById('exportModalDesc');
+      const progressFill = document.getElementById('exportProgressFill');
+
+      if (typeof window.html2canvas !== 'function' || !window.jspdf || !window.jspdf.jsPDF) {
+        showToast('PDFライブラリの読み込みに失敗しました。印刷画面を起動します（Ctrl+P / Cmd+P でPDF保存も可能です）');
+        setTimeout(() => {
+          try { window.print(); } catch (e) {}
+        }, 400);
+        return;
+      }
+
+      btnPdf.disabled = true;
+      btnPptx.disabled = true;
+      modal.classList.add('active');
+      progressFill.style.width = '0%';
+      modalTitle.textContent = `PDFを生成しています... (1 / ${totalSlides})`;
+      modalDesc.textContent = '全14ページを高画質レイアウトで書き出しています。そのままお待ちください。';
+
+      const sandbox = document.createElement('div');
+      sandbox.style.position = 'fixed';
+      sandbox.style.left = '-9999px';
+      sandbox.style.top = '0';
+      sandbox.style.width = '1280px';
+      sandbox.style.height = '720px';
+      sandbox.style.overflow = 'hidden';
+      sandbox.style.background = '#FFFFFF';
+      sandbox.style.zIndex = '-1';
+      document.body.appendChild(sandbox);
+
+      try {
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF({
+          orientation: 'landscape',
+          unit: 'px',
+          format: [1280, 720],
+          compress: true
+        });
+
+        for (let i = 0; i < totalSlides; i++) {
+          modalTitle.textContent = `PDFを生成しています... (${i + 1} / ${totalSlides})`;
+          progressFill.style.width = `${Math.round(((i + 1) / totalSlides) * 100)}%`;
+
+          await new Promise(resolve => setTimeout(resolve, 25));
+
+          sandbox.innerHTML = '';
+          const clone = slides[i].cloneNode(true);
+          clone.style.display = 'flex';
+          clone.style.transform = 'none';
+          clone.style.width = '1280px';
+          clone.style.height = '720px';
+          clone.querySelectorAll('.photo-clear-btn').forEach(el => {
+            el.style.display = 'none';
+          });
+          sandbox.appendChild(clone);
+
+          const canvas = await window.html2canvas(clone, {
+            scale: 2,
+            useCORS: true,
+            backgroundColor: '#FFFFFF',
+            width: 1280,
+            height: 720,
+            windowWidth: 1280,
+            windowHeight: 720,
+            logging: false
+          });
+
+          const imgData = canvas.toDataURL('image/jpeg', 0.94);
+          if (i > 0) {
+            pdf.addPage([1280, 720], 'landscape');
+          }
+          pdf.addImage(imgData, 'JPEG', 0, 0, 1280, 720);
+        }
+
+        pdf.save('PLC_Seminar_Vol1_Ch2_PLC_Units.pdf');
+        showToast('PDFのダウンロードを開始しました（PLC_Seminar_Vol1_Ch2_PLC_Units.pdf）');
+      } catch (err) {
+        console.error('PDF generation failed:', err);
+        showToast('PDF生成中にエラーが発生しました。Ctrl+P / Cmd+P でPDF保存も可能です');
+        try { window.print(); } catch (e) {}
+      } finally {
+        if (sandbox.parentNode) {
+          sandbox.parentNode.removeChild(sandbox);
+        }
+        modal.classList.remove('active');
+        btnPdf.disabled = false;
+        btnPptx.disabled = false;
+      }
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (document.activeElement === tocSelect) return;
+      if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+        e.preventDefault();
+        nextSlide();
+      } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+        e.preventDefault();
+        prevSlide();
+      }
+    });
+
+    window.addEventListener('resize', scaleCurrentSlide);
+
+    // 初期化
+    updateSlide();
+  </script>
+</body>
+</html>

@@ -1,0 +1,3093 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>第1回 PLC・制御盤入門セミナー（導入〜第1章）</title>
+  <!-- Google Fonts: Noto Sans JP -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <!-- PDF直接生成用ライブラリ (html2canvas & jsPDF) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <!-- PowerPoint (.pptx) 直接生成用ライブラリ (PptxGenJS) -->
+  <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
+  <style>
+    :root {
+      --bg-stage: #F1F5F9;
+      --bg-slide: #FFFFFF;
+      --text-main: #1E293B;
+      --text-sub: #475569;
+      --text-muted: #64748B;
+      --accent: #009FA8;
+      --accent-dark: #007A82;
+      --accent-light: #E6F6F7;
+      --accent-tint: #F2FBFB;
+      --border-light: #CBD5E1;
+      --border-subtle: #E2E8F0;
+      --danger: #DC2626;
+      --danger-light: #FEF2F2;
+      --warn: #D97706;
+      --warn-light: #FFFBEB;
+      --success: #16A34A;
+      --success-light: #F0FDF4;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', 'Meiryo', sans-serif;
+      background-color: var(--bg-stage);
+      color: var(--text-main);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* 上部ナビゲーションバー */
+    .toolbar {
+      min-height: 56px;
+      background: #FFFFFF;
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 8px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      z-index: 100;
+      flex-shrink: 0;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+    }
+
+    .toolbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .toolbar-badge {
+      background: var(--accent);
+      color: #FFFFFF;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 6px;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+
+    .toolbar-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .toolbar-right {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .toc-select {
+      background: #FFFFFF;
+      border: 1.5px solid var(--border-light);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 6px;
+      max-width: 310px;
+      cursor: pointer;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .toc-select:hover,
+    .toc-select:focus {
+      border-color: var(--accent);
+    }
+
+    .btn {
+      background: #FFFFFF;
+      border: 1.5px solid var(--border-light);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 6px 11px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-tint);
+    }
+
+    .btn.active {
+      background: var(--accent-light);
+      border-color: var(--accent);
+      color: var(--accent-dark);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+      box-shadow: 0 2px 6px rgba(0, 159, 168, 0.25);
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-dark);
+      border-color: var(--accent-dark);
+      color: #FFFFFF;
+    }
+
+    .btn-pptx {
+      background: #D97706;
+      border-color: #D97706;
+      color: #FFFFFF;
+      box-shadow: 0 2px 6px rgba(217, 119, 6, 0.25);
+    }
+
+    .btn-pptx:hover {
+      background: #B45309;
+      border-color: #B45309;
+      color: #FFFFFF;
+    }
+
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .page-counter-pill {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent-dark);
+      background: var(--accent-light);
+      padding: 6px 10px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    /* メインステージ */
+    .stage-wrapper {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .slide-scaler {
+      width: 1280px;
+      height: 720px;
+      transform-origin: center center;
+      box-shadow: 0 14px 40px rgba(15, 23, 42, 0.12);
+      background: var(--bg-slide);
+      border-radius: 8px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    /* 個別スライド共通レイアウト (1280x720 = 16:9) */
+    .slide {
+      width: 1280px;
+      height: 720px;
+      background: #FFFFFF;
+      position: relative;
+      display: none;
+      flex-direction: column;
+      padding: 28px 42px 20px 42px;
+    }
+
+    .slide.active {
+      display: flex;
+    }
+
+    .slide::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 8px;
+      background: var(--accent);
+    }
+
+    /* スライドヘッダー */
+    .slide-header {
+      margin-bottom: 14px;
+      border-bottom: 2px solid var(--border-subtle);
+      padding-bottom: 8px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      flex-shrink: 0;
+    }
+
+    .slide-header-left {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .chapter-badge {
+      display: inline-block;
+      background: var(--accent-light);
+      color: var(--accent-dark);
+      border: 1px solid rgba(0, 159, 168, 0.3);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 2px 10px;
+      border-radius: 5px;
+      width: fit-content;
+      letter-spacing: 0.03em;
+    }
+
+    .slide-title {
+      font-size: 25.5px;
+      font-weight: 800;
+      color: var(--text-main);
+      line-height: 1.25;
+      letter-spacing: -0.01em;
+    }
+
+    .slide-num-badge {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-muted);
+      background: #F8FAFC;
+      border: 1px solid var(--border-subtle);
+      padding: 4px 12px;
+      border-radius: 20px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* メインコンテンツ2カラム */
+    .slide-body {
+      flex: 1;
+      display: flex;
+      align-items: stretch;
+      justify-content: space-between;
+      gap: 26px;
+      min-height: 0;
+    }
+
+    /* 左側：具体的解説テキストエリア */
+    .content-left {
+      width: 58%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      height: 100%;
+    }
+
+    /* 右側：図解（上段）＋ 実写画像差し込み枠（下段） */
+    .visual-right-col {
+      width: 40%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      height: 100%;
+      flex-shrink: 0;
+    }
+
+    .diagram-box {
+      width: 100%;
+      height: 368px;
+      background: #FFFFFF;
+      border: 1.5px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* スライド6用：漏電メカニズムアニメーション */
+    @keyframes flowDashForward {
+      from { stroke-dashoffset: 24; }
+      to { stroke-dashoffset: 0; }
+    }
+
+    @keyframes flowDashReverse {
+      from { stroke-dashoffset: 0; }
+      to { stroke-dashoffset: 24; }
+    }
+
+    @keyframes motorSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes leakSparkPulse {
+      0%, 100% { transform: scale(0.92); opacity: 0.85; }
+      50% { transform: scale(1.22); opacity: 1; }
+    }
+
+    @keyframes frameChargePulse {
+      0%, 100% { fill: #E2E8F0; stroke: #DC2626; }
+      50% { fill: #FEE2E2; stroke: #EF4444; }
+    }
+
+    @keyframes workerShockShake {
+      0%, 100% { transform: translate(0, 0); }
+      20% { transform: translate(-1.8px, 0.8px); }
+      40% { transform: translate(1.8px, -0.8px); }
+      60% { transform: translate(-1.5px, -0.6px); }
+      80% { transform: translate(1.5px, 0.6px); }
+    }
+
+    @keyframes zapBlink {
+      0%, 40%, 100% { opacity: 0.25; transform: scale(0.9); }
+      20%, 65% { opacity: 1; transform: scale(1.12); }
+    }
+
+    .anim-flow-fwd {
+      stroke-dasharray: 8 16;
+      animation: flowDashForward 0.9s linear infinite;
+    }
+
+    .anim-flow-rev {
+      stroke-dasharray: 8 16;
+      animation: flowDashReverse 0.9s linear infinite;
+    }
+
+    .anim-leak-flow {
+      stroke-dasharray: 7 11;
+      animation: flowDashForward 0.75s linear infinite;
+    }
+
+    .anim-motor-rotor {
+      transform-origin: 294px 97px;
+      animation: motorSpin 2.6s linear infinite;
+    }
+
+    .anim-spark {
+      transform-origin: 176px 216px;
+      animation: leakSparkPulse 0.7s ease-in-out infinite;
+    }
+
+    .anim-frame-charge {
+      animation: frameChargePulse 1.4s ease-in-out infinite;
+    }
+
+    .anim-worker-shock {
+      animation: workerShockShake 0.35s linear infinite;
+    }
+
+    .anim-zap {
+      transform-origin: 352px 212px;
+      animation: zapBlink 0.8s ease-in-out infinite;
+    }
+
+    .replay-pill-btn {
+      position: absolute;
+      bottom: 6px;
+      right: 8px;
+      background: #009FA8;
+      color: #FFFFFF;
+      border: none;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 5px;
+      cursor: pointer;
+      box-shadow: 0 2px 5px rgba(0, 159, 168, 0.3);
+      z-index: 6;
+    }
+
+    .replay-pill-btn:hover {
+      background: #007A82;
+    }
+
+    /* 実写画像 差し込みスペース */
+    .photo-slot {
+      width: 100%;
+      height: 174px;
+      background: #F8FAFC;
+      border: 2px dashed #009FA8;
+      border-radius: 10px;
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 5px;
+      cursor: pointer;
+      position: relative;
+      transition: all 0.15s ease;
+      overflow: hidden;
+    }
+
+    .photo-slot:hover {
+      background: var(--accent-tint);
+      border-color: var(--accent-dark);
+    }
+
+    .photo-slot.has-image {
+      border-style: solid;
+      border-color: var(--border-subtle);
+      padding: 0;
+      background: #0F172A;
+    }
+
+    .photo-slot img.uploaded-photo {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .photo-slot-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--accent);
+      color: #FFFFFF;
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 4px;
+      letter-spacing: 0.03em;
+    }
+
+    .photo-slot-desc {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-main);
+      line-height: 1.35;
+    }
+
+    .photo-slot-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .photo-clear-btn {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      background: rgba(15, 23, 42, 0.78);
+      color: #FFFFFF;
+      border: none;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 4px;
+      cursor: pointer;
+      z-index: 10;
+    }
+
+    .photo-clear-btn:hover {
+      background: var(--danger);
+    }
+
+    /* テキスト強調・カードコンポーネント */
+    .accent {
+      color: var(--accent-dark);
+      font-weight: 800;
+    }
+
+    .danger {
+      color: var(--danger);
+      font-weight: 800;
+    }
+
+    .warn {
+      color: var(--warn);
+      font-weight: 800;
+    }
+
+    .key-box {
+      background: var(--accent-tint);
+      border-left: 5px solid var(--accent);
+      padding: 10px 15px;
+      border-radius: 0 8px 8px 0;
+    }
+
+    .key-box.danger-box {
+      background: var(--danger-light);
+      border-left-color: var(--danger);
+    }
+
+    .key-box.warn-box {
+      background: var(--warn-light);
+      border-left-color: var(--warn);
+    }
+
+    .key-box-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--accent-dark);
+      margin-bottom: 3px;
+    }
+
+    .key-box.danger-box .key-box-title {
+      color: var(--danger);
+    }
+
+    .key-box.warn-box .key-box-title {
+      color: var(--warn);
+    }
+
+    .key-box-text {
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--text-main);
+      line-height: 1.48;
+    }
+
+    .bullet-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .bullet-list li {
+      position: relative;
+      padding-left: 20px;
+      font-size: 16.5px;
+      line-height: 1.45;
+      color: var(--text-main);
+    }
+
+    .bullet-list li::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 8px;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    .bullet-list.danger-list li::before {
+      background: var(--danger);
+    }
+
+    .sub-note {
+      display: block;
+      font-size: 14.5px;
+      color: var(--text-sub);
+      margin-top: 2px;
+      line-height: 1.45;
+    }
+
+    .section-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .group-heading {
+      font-size: 17.5px;
+      font-weight: 800;
+      color: var(--accent-dark);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .group-heading::before {
+      content: "";
+      display: inline-block;
+      width: 4px;
+      height: 18px;
+      background: var(--accent);
+      border-radius: 2px;
+    }
+
+    .step-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .step-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      font-size: 15.5px;
+      line-height: 1.42;
+      padding: 8px 12px;
+      background: #F8FAFC;
+      border: 1.5px solid var(--border-subtle);
+      border-radius: 8px;
+    }
+
+    .step-list li.highlight-step {
+      background: var(--accent-tint);
+      border-color: var(--accent);
+    }
+
+    .step-num {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #FFFFFF;
+      font-size: 13px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .detail-card {
+      background: #F8FAFC;
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 9px 13px;
+      font-size: 14.5px;
+      line-height: 1.45;
+      color: var(--text-main);
+    }
+
+    .detail-card strong.card-label {
+      display: block;
+      font-size: 14.5px;
+      color: var(--accent-dark);
+      margin-bottom: 2px;
+    }
+
+    /* 表紙専用スタイル */
+    .cover-pill {
+      display: inline-block;
+      background: var(--accent);
+      color: #FFFFFF;
+      font-size: 14.5px;
+      font-weight: 700;
+      padding: 6px 14px;
+      border-radius: 6px;
+      width: fit-content;
+      letter-spacing: 0.04em;
+    }
+
+    .cover-main-title {
+      font-size: 31px;
+      font-weight: 900;
+      color: var(--text-main);
+      line-height: 1.32;
+    }
+
+    .cover-sub-title {
+      font-size: 17.5px;
+      font-weight: 700;
+      color: var(--accent-dark);
+      line-height: 1.48;
+      background: var(--accent-tint);
+      border-left: 5px solid var(--accent);
+      padding: 10px 14px;
+      border-radius: 0 8px 8px 0;
+    }
+
+    .cover-meta {
+      padding-top: 10px;
+      border-top: 2px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 15.5px;
+      color: var(--text-sub);
+    }
+
+    /* フッター */
+    .slide-footer {
+      height: 20px;
+      margin-top: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    /* 発表者ノート（講師トーク台本パネル） */
+    .notes-panel {
+      width: 100%;
+      max-width: 1280px;
+      background: #FFFFFF;
+      border-top: 3px solid var(--accent);
+      padding: 10px 24px;
+      box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.06);
+      flex-shrink: 0;
+      display: none;
+      max-height: 145px;
+      overflow-y: auto;
+    }
+
+    .notes-panel.visible {
+      display: block;
+    }
+
+    .notes-header {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--accent-dark);
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .notes-text {
+      font-size: 15px;
+      line-height: 1.58;
+      color: var(--text-main);
+      white-space: pre-line;
+    }
+
+    /* 下部ナビゲーション */
+    .bottom-nav {
+      height: 42px;
+      background: #FFFFFF;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      flex-shrink: 0;
+    }
+
+    .page-indicator {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-main);
+      min-width: 80px;
+      text-align: center;
+    }
+
+    /* 生成進捗モーダル */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.6);
+      backdrop-filter: blur(2px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+    }
+
+    .modal-backdrop.active {
+      display: flex;
+    }
+
+    .modal-card {
+      background: #FFFFFF;
+      border-radius: 12px;
+      padding: 28px 36px;
+      width: 430px;
+      max-width: 90vw;
+      box-shadow: 0 20px 45px rgba(15, 23, 42, 0.25);
+      text-align: center;
+      border-top: 6px solid var(--accent);
+    }
+
+    .modal-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--text-main);
+      margin-bottom: 10px;
+    }
+
+    .modal-desc {
+      font-size: 14.5px;
+      color: var(--text-sub);
+      margin-bottom: 18px;
+    }
+
+    .progress-bar-bg {
+      width: 100%;
+      height: 12px;
+      background: #E2E8F0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.15s ease;
+    }
+
+    /* トースト通知 */
+    .toast {
+      position: fixed;
+      bottom: 60px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #1E293B;
+      color: #FFFFFF;
+      padding: 12px 22px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.25);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 10000;
+      border-left: 4px solid var(--accent);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media print {
+      body {
+        background: #FFFFFF;
+        height: auto;
+        overflow: visible;
+        display: block;
+      }
+      .toolbar, .bottom-nav, .notes-panel, .modal-backdrop, .toast, .photo-clear-btn, .replay-pill-btn {
+        display: none !important;
+      }
+      .stage-wrapper {
+        padding: 0;
+        display: block;
+      }
+      .slide-scaler {
+        width: 1280px !important;
+        height: 720px !important;
+        transform: none !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        page-break-after: always;
+        break-after: page;
+        display: block !important;
+      }
+      .slide {
+        display: flex !important;
+      }
+      @page {
+        size: 1280px 720px;
+        margin: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 画像選択用インプット（非表示） -->
+  <input type="file" id="hiddenPhotoInput" accept="image/*" style="display: none;" />
+
+  <!-- 上部ツールバー -->
+  <header class="toolbar">
+    <div class="toolbar-left">
+      <span class="toolbar-badge">第1回勉強会・導入〜第1章</span>
+      <span class="toolbar-title">心臓・血管（電源・電線カテゴリ）機器別・縦串構成版</span>
+    </div>
+    <div class="toolbar-right">
+      <span class="page-counter-pill" id="topPageBadge">1 / 16</span>
+      <select class="toc-select" id="tocSelect" aria-label="スライド目次" onchange="jumpToSlide(this.value)">
+        <option value="0">1. 表紙：PLC・制御盤入門セミナー</option>
+        <option value="1">2. 導入①：本セミナー（全4回）の最終ゴール</option>
+        <option value="2">3. 導入②：制御盤の全体解剖マップ（盤＝人体）</option>
+        <option value="3">4. 導入③：ハードとプログラムの関係「水路と水」</option>
+        <option value="4">5. 【第1章】心臓・血管（電源・電線）全体像</option>
+        <option value="5">6. 【機器①-1 基本】そもそも「漏電」とは何か？</option>
+        <option value="6">7. 【機器①-2 基本】漏電ブレーカー（ELB）とは何か？</option>
+        <option value="7">8. 【機器①-3 詳細】ELBの選定基準（人は何mAで死ぬか？）</option>
+        <option value="8">9. 【機器②-1 基本】スイッチング電源とは何か？（AC/DC）</option>
+        <option value="9">10. 【機器②-2 基本】なぜ制御回路は「DC24V」が世界標準か？</option>
+        <option value="10">11. 【機器②-3 基本】「0V」と「アース」の違い</option>
+        <option value="11">12. 【機器②-4 詳細】スイッチング電源の選定基準とトラブル</option>
+        <option value="12">13. 【機器③-1 基本】サーキットプロテクタ（CP）とMCCBの違い</option>
+        <option value="13">14. 【機器③-2 詳細】CPの選定基準とトラブル（取付向き・寿命）</option>
+        <option value="14">15. 【機器④-1 基本】電線（配線）とは何か？（種類とsq基準）</option>
+        <option value="15">16. 【機器④-2 詳細】電線の選定基準とトラブル（電圧降下・ノイズ）</option>
+      </select>
+      <button class="btn active" id="btnNotes" onclick="toggleNotes()">発表者ノート: ON</button>
+      <button class="btn btn-pptx" id="btnPptx" onclick="exportToPPTX()">PPTX保存</button>
+      <button class="btn btn-primary" id="btnPdf" onclick="exportToPDF()">PDF保存</button>
+    </div>
+  </header>
+
+  <!-- メインステージ -->
+  <main class="stage-wrapper" id="stageWrapper">
+
+    <!-- =========================================================
+         スライド 1：表紙
+    ========================================================= -->
+    <div class="slide-scaler" data-index="0">
+      <section class="slide active">
+        <div class="slide-body">
+          <div class="content-left" style="justify-content: center; gap: 16px;">
+            <span class="cover-pill">生産技術・設備保全向け 技術勉強会シリーズ（第1回）</span>
+            <h1 class="cover-main-title">第1回 PLC・制御盤入門セミナー<br>制御盤の構造と「現場の壊れ方」を知る</h1>
+            <p class="cover-sub-title">
+              プログラムは1行も書きません！ブラックボックス化した制御盤を「電気の上流から下流へ」機器ごとに【基本➔詳細】まで一気通貫で解剖し、トラブル切り分けと外注図面レビューができる技術者を目指します。
+            </p>
+            <div class="cover-meta">
+              <span><strong>対象者：</strong>生産技術課・設備保全担当者 各位（電気初心者大歓迎）</span>
+              <span><strong>本日の講義範囲：</strong>全体導入 ＆ 第1章「心臓・血管（電源・電線カテゴリ）」</span>
+              <span><strong>到達目標：</strong>ELB・スイッチング電源・CP/MCCB・電線の役割と選定急所・故障症状を説明できる</span>
+            </div>
+          </div>
+          <div class="visual-right-col">
+            <div class="diagram-box">
+              <svg viewBox="0 0 420 330" width="100%" height="100%">
+                <text x="210" y="20" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">制御盤の「ブラックボックス」を5つのブロックに透明化</text>
+
+                <rect x="22" y="54" width="114" height="214" rx="8" fill="#1E293B" stroke="#0F172A" stroke-width="2"/>
+                <rect x="34" y="68" width="90" height="24" rx="4" fill="#334155"/>
+                <text x="79" y="84" font-size="11.5" font-weight="bold" fill="#F8FAFC" text-anchor="middle">制御盤</text>
+                <text x="79" y="160" font-size="40" font-weight="bold" fill="#009FA8" text-anchor="middle">？</text>
+                <text x="79" y="196" font-size="11.5" font-weight="bold" fill="#CBD5E1" text-anchor="middle">中身が不明</text>
+                <text x="79" y="214" font-size="10.5" fill="#94A3B8" text-anchor="middle">外注任せ状態</text>
+
+                <path d="M 146 161 L 190 161" stroke="#009FA8" stroke-width="4" stroke-linecap="round"/>
+                <polygon points="198,161 184,153 184,169" fill="#009FA8"/>
+                <text x="171" y="148" font-size="11.5" font-weight="bold" fill="#007A82" text-anchor="middle">解剖</text>
+
+                <rect x="206" y="34" width="194" height="44" rx="6" fill="#009FA8"/>
+                <text x="303" y="53" font-size="12" font-weight="bold" fill="#FFFFFF" text-anchor="middle">① 心臓・血管（電源・電線）</text>
+                <text x="303" y="69" font-size="10.5" fill="#E6F6F7" text-anchor="middle">★ 第1章（今回）で完全理解</text>
+
+                <rect x="206" y="84" width="194" height="40" rx="6" fill="#FFFFFF" stroke="#009FA8" stroke-width="1.8"/>
+                <text x="303" y="109" font-size="12" font-weight="bold" fill="#1E293B" text-anchor="middle">② 脳（PLC・各種ユニット）</text>
+
+                <rect x="206" y="130" width="194" height="40" rx="6" fill="#FFFFFF" stroke="#009FA8" stroke-width="1.8"/>
+                <text x="303" y="155" font-size="12" font-weight="bold" fill="#1E293B" text-anchor="middle">③ 神経（リレー・コンタクタ）</text>
+
+                <rect x="206" y="176" width="194" height="40" rx="6" fill="#FFFFFF" stroke="#009FA8" stroke-width="1.8"/>
+                <text x="303" y="201" font-size="12" font-weight="bold" fill="#1E293B" text-anchor="middle">④ 目・触覚（スイッチ・センサ）</text>
+
+                <rect x="206" y="222" width="194" height="40" rx="6" fill="#FFFFFF" stroke="#009FA8" stroke-width="1.8"/>
+                <text x="303" y="247" font-size="12" font-weight="bold" fill="#1E293B" text-anchor="middle">⑤ 手足（シリンダ・モータ）</text>
+
+                <rect x="22" y="280" width="378" height="36" rx="6" fill="#E6F6F7" stroke="#009FA8" stroke-width="1.5"/>
+                <text x="211" y="303" font-size="12" font-weight="bold" fill="#007A82" text-anchor="middle">機器ごとに「基本 ➔ 詳細・選定・故障」まで一気に完結！</text>
+              </svg>
+            </div>
+            <div class="photo-slot" data-slide="0" data-filename="01_panel_outside.jpg" data-caption="工場現場に設置された制御盤の外観・操作スイッチ盤の全景写真">
+              <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+              <div class="photo-slot-desc">工場現場に設置された制御盤の外観・操作スイッチ盤の全景写真</div>
+              <div class="photo-slot-sub">推奨ファイル：01_panel_outside.jpg（クリックで画像挿入可）</div>
+            </div>
+          </div>
+        </div>
+        <footer class="slide-footer">
+          <span>生産技術・設備担当者向け PLC・制御盤入門セミナー（第1回：導入〜第1章）</span>
+          <span>1 / 16</span>
+        </footer>
+      </section>
+    </div>
+
+    <!-- =========================================================
+         スライド 2：導入① 本セミナー（全4回）の最終ゴール
+    ========================================================= -->
+    <div class="slide-scaler" data-index="1">
+      <section class="slide">
+        <header class="slide-header">
+          <div class="slide-header-left">
+            <span class="chapter-badge">導入 ① ｜ セミナーの目的とゴール</span>
+            <h2 class="slide-title">本セミナー（全4回）の最終ゴール</h2>
+          </div>
+          <span class="slide-num-badge">2 / 16</span>
+        </header>
+        <div class="slide-body">
+          <div class="content-left">
+            <div class="key-box danger-box">
+              <div class="key-box-title">現状の課題（ブラックボックス化による3つの損失）</div>
+              <div class="key-box-text">制御盤やプログラムの中身が分からないため、①設備停止時に業者待ちで終日ラインが止まる、②外注見積の妥当性が判断できず足元を見られる、③立ち上げ後に「思っていた動きと違う」と手戻り追加費用が発生する</div>
+            </div>
+            <ul class="bullet-list">
+              <li>
+                <span class="accent">ゴール① 現場トラブルの初動切り分け（10分で原因に当たりをつける）：</span>
+                <span class="sub-note">設備停止時、メーカーを呼ぶ前に<strong>「ハード故障（電源・断線・センサ不具合）」か「ソフト条件待ち」か</strong>を自力で判断し、ダウンタイムを最小化できます。</span>
+              </li>
+              <li>
+                <span class="accent">ゴール② 外注メーカーとの対等な技術議論・図面レビュー：</span>
+                <span class="sub-note">電気図面・部品表・仕様書の弱点や選定ミスを設計段階で指摘し、<strong>量産後のチョコ停や高額な改造手戻り</strong>を未然に防げるようになります。</span>
+              </li>
+            </ul>
+          </div>
+          <div class="visual-right-col">
+            <div class="diagram-box">
+              <svg viewBox="0 0 420 330" width="100%" height="100%">
+                <text x="210" y="20" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">Before ➔ After 変革ステップ（全4回カリキュラム）</text>
+
+                <rect x="18" y="34" width="384" height="96" rx="8" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.8"/>
+                <rect x="30" y="44" width="76" height="22" rx="4" fill="#DC2626"/>
+                <text x="68" y="59" font-size="11" font-weight="bold" fill="#FFFFFF" text-anchor="middle">Before</text>
+                <text x="118" y="59" font-size="13" font-weight="bold" fill="#DC2626">外注丸投げ・ブラックボックス状態</text>
+                <text x="34" y="84" font-size="11.5" fill="#1E293B">・盤の中身が分からず図面・見積の妥当性が判断できない</text>
+                <text x="34" y="103" font-size="11.5" fill="#1E293B">・停止のたびに業者待ちで長時間ダウン＆追加改造費発生</text>
+
+                <path d="M 210 134 L 210 158" stroke="#009FA8" stroke-width="3.5" stroke-linecap="round"/>
+                <polygon points="210,164 202,152 218,152" fill="#009FA8"/>
+                <rect x="116" y="137" width="188" height="20" rx="10" fill="#009FA8"/>
+                <text x="210" y="151" font-size="10.5" font-weight="bold" fill="#FFFFFF" text-anchor="middle">第1〜4回で構造と急所を習得</text>
+
+                <rect x="18" y="170" width="384" height="148" rx="8" fill="#F2FBFB" stroke="#009FA8" stroke-width="2"/>
+                <rect x="30" y="180" width="76" height="22" rx="4" fill="#009FA8"/>
+                <text x="68" y="195" font-size="11" font-weight="bold" fill="#FFFFFF" text-anchor="middle">After</text>
+                <text x="118" y="195" font-size="13" font-weight="bold" fill="#007A82">初動切り分け ＆ 設計レビューができる生技</text>
+
+                <rect x="30" y="212" width="174" height="94" rx="6" fill="#FFFFFF" stroke="#009FA8" stroke-width="1.5"/>
+                <text x="117" y="232" font-size="12" font-weight="bold" fill="#007A82" text-anchor="middle">① 現場初動の切り分け</text>
+                <text x="117" y="252" font-size="11" fill="#1E293B" text-anchor="middle">電源・センサ・PLCの</text>
+                <text x="117" y="269" font-size="11" fill="#1E293B" text-anchor="middle">どこが悪いか自力で</text>
+                <text x="117" y="288" font-size="11" font-weight="bold" fill="#009FA8" text-anchor="middle">一次特定し最短復旧</text>
+
+                <rect x="216" y="212" width="174" height="94" rx="6" fill="#FFFFFF" stroke="#009FA8" stroke-width="1.5"/>
+                <text x="303" y="232" font-size="12" font-weight="bold" fill="#007A82" text-anchor="middle">② 外注仕様・図面審査</text>
+                <text x="303" y="252" font-size="11" fill="#1E293B" text-anchor="middle">選定基準や安全の抜けを</text>
+                <text x="303" y="269" font-size="11" fill="#1E293B" text-anchor="middle">図面段階で指摘し</text>
+                <text x="303" y="288" font-size="11" font-weight="bold" fill="#009FA8" text-anchor="middle">手戻り・追加費を防止</text>
+              </svg>
+            </div>
+            <div class="photo-slot" data-slide="1" data-filename="02_engineer_panel_check.jpg" data-caption="制御盤の扉を開けて電気図面と実機を照合・点検している現場写真">
+              <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+              <div class="photo-slot-desc">制御盤の扉を開けて電気図面と実機を照合・点検している現場写真</div>
+              <div class="photo-slot-sub">推奨ファイル：02_engineer_panel_check.jpg（クリックで画像挿入可）</div>
+            </div>
+          </div>
+        </div>
+        <footer class="slide-footer">
+          <span>生産技術・設備担当者向け PLC・制御盤入門セミナー（第1回：導入〜第1章）</span>
+          <span>2 / 16</span>
+        </footer>
+      </section>
+    </div>
+
+    <!-- =========================================================
+         スライド 3：導入② 制御盤の全体解剖マップ
+    ========================================================= -->
+    <div class="slide-scaler" data-index="2">
+      <section class="slide">
+        <header class="slide-header">
+          <div class="slide-header-left">
+            <span class="chapter-badge">導入 ② ｜ 制御盤の全体構造</span>
+            <h2 class="slide-title">制御盤の全体解剖マップ（人間の体でイメージする）</h2>
+          </div>
+          <span class="slide-num-badge">3 / 16</span>
+        </header>
+        <div class="slide-body">
+          <div class="content-left">
+            <p style="font-size: 15.5px; line-height: 1.45; color: var(--text-main); font-weight: 700;">
+              制御盤の中は一見すると電線だらけですが、電気の上流（左上）から下流（右下）へ向かって<span class="accent">「人間の体と同じ5つのエリア」</span>に整然と分かれています。
+            </p>
+            <ul class="step-list">
+              <li class="highlight-step">
+                <span class="step-num">1</span>
+                <div>
+                  <strong>心臓・血管（電源・電線）：</strong><span class="accent">★今回の主役（第1章）</span>
+                  <span class="sub-note">工場電源AC200VをDC24Vへ変換し、各機器へ安全に届けるエネルギー供給ライン。</span>
+                </div>
+              </li>
+              <li>
+                <span class="step-num">2</span>
+                <div>
+                  <strong>脳（PLC本体・各種ユニット）：</strong>（第2章）
+                  <span class="sub-note">現場センサの信号を読み込み、プログラム通りに判断して動作指令を出す司令塔。</span>
+                </div>
+              </li>
+              <li>
+                <span class="step-num">3</span>
+                <div>
+                  <strong>神経・動力スイッチ（リレー・コンタクタ・サーマル）：</strong>（第3章）
+                  <span class="sub-note">PLCの弱い指令を受け取り、大きなモータや電磁弁の電源を入り切りする中継役。</span>
+                </div>
+              </li>
+              <li>
+                <span class="step-num">4</span>
+                <div>
+                  <strong>触覚・目（スイッチ・センサ） ＆ ⑤ 手足（シリンダ・モータ）：</strong>（第4〜5章）
+                  <span class="sub-note">現場のワーク検知（入力）と、実際の機械駆動（出力）。</span>
+                </div>
+              </li>
+            </ul>
+          </div>
+          <div class="visual-right-col">
+            <div class="diagram-box">
+              <svg viewBox="0 0 420 330" width="100%" height="100%">
+                <text x="115" y="20" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">制御盤内の配置（左上➔右下）</text>
+                <text x="325" y="20" font-size="13" font-weight="bold" fill="#007A82" text-anchor="middle">人間の体</text>
+
+                <rect x="22" y="32" width="186" height="286" rx="8" fill="#F8FAFC" stroke="#475569" stroke-width="2"/>
+
+                <rect x="32" y="42" width="166" height="46" rx="6" fill="#009FA8"/>
+                <text x="115" y="62" font-size="12" font-weight="bold" fill="#FFFFFF" text-anchor="middle">① 電源・電線エリア</text>
+                <text x="115" y="79" font-size="10" fill="#E6F6F7" text-anchor="middle">ELB / 24V電源 / CP</text>
+
+                <rect x="32" y="96" width="166" height="46" rx="6" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.8"/>
+                <text x="115" y="116" font-size="12" font-weight="bold" fill="#1E293B" text-anchor="middle">② PLC本体エリア</text>
+                <text x="115" y="133" font-size="10" fill="#475569" text-anchor="middle">CPU / 入力・出力ユニット</text>
+
+                <rect x="32" y="150" width="166" height="46" rx="6" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.8"/>
+                <text x="115" y="170" font-size="12" font-weight="bold" fill="#1E293B" text-anchor="middle">③ リレー・開閉器</text>
+                <text x="115" y="187" font-size="10" fill="#475569" text-anchor="middle">中継リレー・コンタクタ</text>
+
+                <rect x="32" y="204" width="166" height="46" rx="6" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.8"/>
+                <text x="115" y="224" font-size="12" font-weight="bold" fill="#1E293B" text-anchor="middle">④ スイッチ・センサ</text>
+                <text x="115" y="241" font-size="10" fill="#475569" text-anchor="middle">現場からの入力信号</text>
+
+                <rect x="32" y="258" width="166" height="46" rx="6" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.8"/>
+                <text x="115" y="278" font-size="12" font-weight="bold" fill="#1E293B" text-anchor="middle">⑤ シリンダ・モータ</text>
+                <text x="115" y="295" font-size="10" fill="#475569" text-anchor="middle">現場機器への動力出力</text>
+
+                <line x1="198" y1="65" x2="254" y2="65" stroke="#009FA8" stroke-width="3"/>
+                <line x1="198" y1="119" x2="254" y2="119" stroke="#94A3B8" stroke-width="2" stroke-dasharray="4,3"/>
+                <line x1="198" y1="173" x2="254" y2="173" stroke="#94A3B8" stroke-width="2" stroke-dasharray="4,3"/>
+                <line x1="198" y1="227" x2="254" y2="227" stroke="#94A3B8" stroke-width="2" stroke-dasharray="4,3"/>
+                <line x1="198" y1="281" x2="254" y2="281" stroke="#94A3B8" stroke-width="2" stroke-dasharray="4,3"/>
+
+                <rect x="254" y="42" width="144" height="46" rx="8" fill="#E6F6F7" stroke="#009FA8" stroke-width="2.2"/>
+                <text x="326" y="70" font-size="13" font-weight="bold" fill="#007A82" text-anchor="middle">♥ 心臓・血管</text>
+
+                <rect x="254" y="96" width="144" height="46" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.8"/>
+                <text x="326" y="124" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">🧠 脳（司令塔）</text>
+
+                <rect x="254" y="150" width="144" height="46" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.8"/>
+                <text x="326" y="178" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">⚡ 神経・筋肉スイッチ</text>
+
+                <rect x="254" y="204" width="144" height="46" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.8"/>
+                <text x="326" y="232" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">👁 触覚・目</text>
+
+                <rect x="254" y="258" width="144" height="46" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.8"/>
+                <text x="326" y="286" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">💪 手足（駆動）</text>
+              </svg>
+            </div>
+            <div class="photo-slot" data-slide="2" data-filename="03_panel_inside_map.jpg" data-caption="制御盤内部の全体写真（左上電源・中央PLC・リレー・下部端子台の配置）">
+              <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+              <div class="photo-slot-desc">制御盤内部の全体写真（左上電源・中央PLC・リレー・下部端子台の配置）</div>
+              <div class="photo-slot-sub">推奨ファイル：03_panel_inside_map.jpg（クリックで画像挿入可）</div>
+            </div>
+          </div>
+        </div>
+        <footer class="slide-footer">
+          <span>生産技術・設備担当者向け PLC・制御盤入門セミナー（第1回：導入〜第1章）</span>
+          <span>3 / 16</span>
+        </footer>
+      </section>
+    </div>
+
+    <!-- =========================================================
+         スライド 4：導入③ ハードウェアとプログラムの関係
+    ========================================================= -->
+    <div class="slide-scaler" data-index="3">
+      <section class="slide">
+        <header class="slide-header">
+          <div class="slide-header-left">
+            <span class="chapter-badge">導入 ③ ｜ ハードとソフトの役割分担</span>
+            <h2 class="slide-title">ハードウェアとプログラムの関係「水路と水の流れ」</h2>
+          </div>
+          <span class="slide-num-badge">4 / 16</span>
+        </header>
+        <div class="slide-body">
+          <div class="content-left">
+            <div class="section-group">
+              <div class="group-heading">① ハードウェア ＝ 物理的な「水路と水門」</div>
+              <ul class="bullet-list">
+                <li>
+                  <strong>電気の通り道とスイッチそのもの：</strong>
+                  <span class="sub-note">電源・電線（水路）と、リレー・電磁弁・センサ（水門）。断線や部品寿命で水が止まると<strong>「ハード故障」</strong>になります。</span>
+                </li>
+              </ul>
+            </div>
+            <div class="section-group">
+              <div class="group-heading">② プログラム（ラダー図）＝ 「水門を開くルール」</div>
+              <ul class="bullet-list">
+                <li>
+                  <strong>条件が揃ったときだけ水門を開く設計図：</strong>
+                  <span class="sub-note">「起動SWが押され、かつワークセンサがONしたらシリンダを出す」という条件式。条件が1つでも欠けると<strong>「条件待ち停止」</strong>になります。</span>
+                </li>
+              </ul>
+            </div>
+            <div class="key-box">
+              <div class="key-box-title">トラブル切り分けの鉄則：まず「水路（ハード）」を疑う！</div>
+              <div class="key-box-text">昨日まで正常に動いていた設備のプログラムが勝手に書き換わることはありません。停止時はまず<span class="accent">「電源電圧・断線・センサ反応（ハード）」</span>から確認するのが鉄則です。</div>
+            </div>
+          </div>
+          <div class="visual-right-col">
+            <div class="diagram-box">
+              <svg viewBox="0 0 420 330" width="100%" height="100%">
+                <text x="210" y="20" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">「水路（ハード）」と「ルール（ソフト）」の対比</text>
+
+                <rect x="18" y="34" width="384" height="128" rx="8" fill="#F2FBFB" stroke="#009FA8" stroke-width="2"/>
+                <text x="32" y="56" font-size="13" font-weight="bold" fill="#007A82">① ハードウェア ＝ 物理的な水路・水門</text>
+
+                <rect x="38" y="76" width="96" height="32" rx="4" fill="#BAE6FD" stroke="#009FA8" stroke-width="1.8"/>
+                <text x="86" y="96" font-size="11.5" font-weight="bold" fill="#1E293B" text-anchor="middle">電源（水源）</text>
+
+                <rect x="156" y="66" width="54" height="52" rx="4" fill="#FFFFFF" stroke="#009FA8" stroke-width="2"/>
+                <text x="183" y="90" font-size="11.5" font-weight="bold" fill="#007A82" text-anchor="middle">水門</text>
+                <text x="183" y="106" font-size="9.5" fill="#475569" text-anchor="middle">リレー/弁</text>
+
+                <rect x="232" y="76" width="148" height="32" rx="4" fill="#BAE6FD" stroke="#009FA8" stroke-width="1.8"/>
+                <text x="306" y="96" font-size="11.5" font-weight="bold" fill="#1E293B" text-anchor="middle">シリンダ・モータ</text>
+
+                <text x="210" y="144" font-size="11" font-weight="bold" fill="#007A82" text-anchor="middle">パイプ詰まり・水門破損 ＝ ハード故障（断線・電源低下・部品寿命）</text>
+
+                <rect x="18" y="176" width="384" height="142" rx="8" fill="#F8FAFC" stroke="#475569" stroke-width="1.8"/>
+                <text x="32" y="198" font-size="13" font-weight="bold" fill="#1E293B">② プログラム（ラダー図）＝ 水門を開くルール</text>
+
+                <line x1="38" y1="242" x2="72" y2="242" stroke="#1E293B" stroke-width="2.5"/>
+                <rect x="72" y="224" width="76" height="36" rx="4" fill="#FFFFFF" stroke="#009FA8" stroke-width="2"/>
+                <text x="110" y="246" font-size="11" font-weight="bold" fill="#1E293B" text-anchor="middle">起動SW</text>
+
+                <line x1="148" y1="242" x2="174" y2="242" stroke="#1E293B" stroke-width="2.5"/>
+                <rect x="174" y="224" width="84" height="36" rx="4" fill="#FFFFFF" stroke="#009FA8" stroke-width="2"/>
+                <text x="216" y="246" font-size="11" font-weight="bold" fill="#1E293B" text-anchor="middle">ワーク検知</text>
+
+                <line x1="258" y1="242" x2="294" y2="242" stroke="#1E293B" stroke-width="2.5"/>
+                <circle cx="332" cy="242" r="24" fill="#009FA8"/>
+                <text x="332" y="246" font-size="10.5" font-weight="bold" fill="#FFFFFF" text-anchor="middle">水門OPEN</text>
+
+                <text x="210" y="288" font-size="11" font-weight="bold" fill="#1E293B" text-anchor="middle">条件が1つでも欠けると水門は開かない ＝ 条件待ち停止</text>
+                <text x="210" y="306" font-size="10.5" fill="#475569" text-anchor="middle">※まず「水路（ハード）」の正常性を確認するのが保全の鉄則</text>
+              </svg>
+            </div>
+            <div class="photo-slot" data-slide="3" data-filename="04_plc_and_terminal.jpg" data-caption="PLCユニットと現場からの電線が繋がる中継端子台のクローズアップ写真">
+              <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+              <div class="photo-slot-desc">PLCユニットと現場からの電線が繋がる中継端子台のクローズアップ写真</div>
+              <div class="photo-slot-sub">推奨ファイル：04_plc_and_terminal.jpg（クリックで画像挿入可）</div>
+            </div>
+          </div>
+        </div>
+        <footer class="slide-footer">
+          <span>生産技術・設備担当者向け PLC・制御盤入門セミナー（第1回：導入〜第1章）</span>
+          <span>4 / 16</span>
+        </footer>
+      </section>
+    </div>
+
+    <!-- =========================================================
+         スライド 5：【第1章】心臓・血管（電源・電線カテゴリ）全体像
+    ========================================================= -->
+    <div class="slide-scaler" data-index="4">
+      <section class="slide">
+        <header class="slide-header">
+          <div class="slide-header-left">
+            <span class="chapter-badge">第1章 ｜ 心臓・血管（電源・電線カテゴリ）全体像</span>
+            <h2 class="slide-title">【第1章】心臓・血管（電源・電線カテゴリ）全体像</h2>
+          </div>
+          <span class="slide-num-badge">5 / 16</span>
+        </header>
+        <div class="slide-body">
+          <div class="content-left">
+            <div class="key-box">
+              <div class="key-box-title">第1章の進め方：4つの機器を「基本 ➔ 詳細」まで一気に完結！</div>
+              <div class="key-box-text">工場の<span class="danger">AC200V（強くて荒い電気）</span>を受け止め、<span class="accent">DC24V（優しい電気）</span>へ変換し、AC/DC各系統ごとに保護して届ける4つの機器を、<strong>1機器ずつ「基本原理 ➔ 選定急所・故障症状」まで一気に</strong>解説します。</div>
+            </div>
+            <ul class="step-list">
+              <li class="highlight-step">
+                <span class="step-num">1</span>
+                <div>
+                  <strong>機器① 漏電ブレーカー（ELB）：</strong>（スライド 6〜8）
+                  <span class="sub-note">漏電の仕組み ➔ ELBの検知原理 ➔ 感度電流（30mA）と保護協調の選定基準。</span>
+                </div>
+              </li>
+              <li class="highlight-step">
+                <span class="step-num">2</span>
+                <div>
+                  <strong>機器② スイッチング電源：</strong>（スライド 9〜12）
+                  <span class="sub-note">AC/DC変換 ➔ DC24Vの理由 ➔ 0Vとアース ➔ 0V接地ルール(PELV含む)と寿命トラブル。</span>
+                </div>
+              </li>
+              <li>
+                <span class="step-num">3</span>
+                <div>
+                  <strong>機器③ サーキットプロテクタ（CP）：</strong>（スライド 13〜14）
+                  <span class="sub-note">AC/DC両回路で活躍する精密機器保護用CPとMCCBの違い ➔ 特性・取付向き・寿命。</span>
+                </div>
+              </li>
+              <li>
+                <span class="step-num">4</span>
+                <div>
+                  <strong>機器④ 電線（配線）：</strong>（スライド 15〜16）
+                  <span class="sub-note">3種類の電線と太さ(sq) ➔ 末端の電圧降下トラブル・ノイズダクト分離。</span>
+                </div>
+              </li>
+            </ul>
+          </div>
+          <div class="visual-right-col">
+            <div class="diagram-box">
+              <svg viewBox="0 0 420 330" width="100%" height="100%">
+                <text x="210" y="18" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">電気の上流 ➔ 下流フロー（4機器の解説順）</text>
+
+                <rect x="90" y="30" width="240" height="34" rx="17" fill="#1E293B"/>
+                <text x="210" y="52" font-size="13" font-weight="bold" fill="#FFFFFF" text-anchor="middle">工場電源（AC200V）</text>
+
+                <line x1="210" y1="64" x2="210" y2="82" stroke="#009FA8" stroke-width="3"/>
+                <polygon points="210,88 204,78 216,78" fill="#009FA8"/>
+
+                <rect x="52" y="90" width="316" height="44" rx="8" fill="#E6F6F7" stroke="#009FA8" stroke-width="2"/>
+                <text x="210" y="110" font-size="13" font-weight="bold" fill="#007A82" text-anchor="middle">機器① 漏電ブレーカー（ELB）［P.6〜8］</text>
+                <text x="210" y="126" font-size="10.5" fill="#475569" text-anchor="middle">玄関の安全装置（基本原理 ➔ 30mA選定基準まで完結）</text>
+
+                <line x1="210" y1="134" x2="210" y2="152" stroke="#009FA8" stroke-width="3"/>
+                <polygon points="210,158 204,148 216,148" fill="#009FA8"/>
+
+                <rect x="52" y="160" width="316" height="44" rx="8" fill="#009FA8"/>
+                <text x="210" y="180" font-size="13" font-weight="bold" fill="#FFFFFF" text-anchor="middle">機器② スイッチング電源［P.9〜12］</text>
+                <text x="210" y="196" font-size="10.5" fill="#E6F6F7" text-anchor="middle">AC200V➔DC24V（基本 ➔ 0V接地・寿命トラブルまで完結）</text>
+
+                <line x1="210" y1="204" x2="210" y2="222" stroke="#009FA8" stroke-width="3"/>
+                <polygon points="210,228 204,218 216,218" fill="#009FA8"/>
+
+                <rect x="52" y="230" width="316" height="40" rx="8" fill="#FFFFFF" stroke="#009FA8" stroke-width="1.8"/>
+                <text x="210" y="248" font-size="12.5" font-weight="bold" fill="#007A82" text-anchor="middle">機器③ サーキットプロテクタ（CP）［P.13〜14］</text>
+                <text x="210" y="263" font-size="10" fill="#475569" text-anchor="middle">AC/DC制御機器保護（MCCBとの違い・特性・取付向き）</text>
+
+                <rect x="52" y="280" width="316" height="40" rx="8" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.5"/>
+                <text x="210" y="298" font-size="12.5" font-weight="bold" fill="#1E293B" text-anchor="middle">機器④ 電線（配線）［P.15〜16］</text>
+                <text x="210" y="313" font-size="10" fill="#475569" text-anchor="middle">種類と太さsq ➔ 電圧降下・ノイズ対策まで完結</text>
+              </svg>
+            </div>
+            <div class="photo-slot" data-slide="4" data-filename="05_power_area_overview.jpg" data-caption="制御盤左上部の電源エリア（漏電ブレーカー・スイッチング電源・CP列）の写真">
+              <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+              <div class="photo-slot-desc">制御盤左上部の電源エリア（漏電ブレーカー・スイッチング電源・CP列）の写真</div>
+              <div class="photo-slot-sub">推奨ファイル：05_power_area_overview.jpg（クリックで画像挿入可）</div>
+            </div>
+          </div>
+        </div>
+        <footer class="slide-footer">
+          <span>生産技術・設備担当者向け PLC・制御盤入門セミナー（第1回：導入〜第1章）</span>
+          <span>5 / 16</span>
+        </footer>
+      </section>
+    </div>
+
+    <!-- =========================================================
+         スライド 6：【機器①-1 基本】そもそも「漏電（ろうでん）」とは何か？
+    ========================================================= -->
+    <div class="slide-scaler" data-index="5">
+      <section class="slide">
+        <header class="slide-header">
+          <div class="slide-header-left">
+            <span class="chapter-badge">第1章 ｜ 機器① 漏電ブレーカー（1/3：漏電の基礎知識）</span>
+            <h2 class="slide-title">【機器①-1 基本】そもそも「漏電（ろうでん）」とは何か？</h2>
+          </div>
+          <span class="slide-num-badge">6 / 16</span>
+        </header>
+        <div class="slide-body">
+          <div class="content-left">
+            <ul class="bullet-list">
+              <li>
+                <strong>本来の電気の道（往復閉ループ）：</strong>
+                <span class="sub-note">電気はビニール等の絶縁カバー（被覆）に守られた<span class="accent">「行き」と「帰り」の電線の中だけ</span>を通り、仕事をしたあと必ず元の電源へ戻ります。</span>
+              </li>
+              <li>
+                <strong>漏電とは何か（絶縁破壊による漏れ出し）：</strong>
+                <span class="sub-note">経年劣化・振動による擦れ・ネズミの噛み跡・水や切削油の浸入で電線のカバーが破れ、電気が本来のルートから外（<span class="danger">機械の鉄フレームや金属筐体</span>）へ漏れ出す現象です。</span>
+              </li>
+              <li>
+                <span class="danger">なぜ漏電が命に関わるのか（感電死と火災）：</span>
+                <span class="sub-note">外へ漏れ出した電気は<strong>「地面（大地）」を通って電源へ帰ろうとする性質</strong>があります。漏電している機械に作業者が触れると、<strong>人間の体を通って地面へ電気が流れ（＝感電）</strong>心停止に至るほか、火花による発火・火災の原因になります。</span>
+              </li>
+            </ul>
+          </div>
+          <div class="visual-right-col">
+            <div class="diagram-box">
+              <button type="button" class="replay-pill-btn" onclick="replayLeakAnimation()">▶ 再再生</button>
+              <svg id="leakAnimSvg" viewBox="0 0 420 330" width="100%" height="100%">
+                <text x="210" y="18" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">【アニメーション】正常な電気の道 vs 漏電ルート</text>
+
+                <!-- 上段：正常ルート -->
+                <rect x="18" y="28" width="384" height="122" rx="8" fill="#F2FBFB" stroke="#009FA8" stroke-width="1.8"/>
+                <text x="32" y="48" font-size="12.5" font-weight="bold" fill="#007A82">【正常】絶縁カバーの中だけを往復する</text>
+
+                <rect x="34" y="62" width="66" height="68" rx="6" fill="#1E293B"/>
+                <text x="67" y="100" font-size="12" font-weight="bold" fill="#FFFFFF" text-anchor="middle">電源</text>
+
+                <!-- 行きベース線＋流れる電流パルス -->
+                <line x1="100" y1="80" x2="274" y2="80" stroke="#99F6E4" stroke-width="6" stroke-linecap="round"/>
+                <line x1="100" y1="80" x2="274" y2="80" stroke="#009FA8" stroke-width="3.5" stroke-linecap="round" class="anim-flow-fwd"/>
+                <polygon points="196,80 185,74 185,86" fill="#007A82"/>
+                <text x="188" y="69" font-size="10.5" font-weight="bold" fill="#007A82" text-anchor="middle">行き（電線内）</text>
+
+                <!-- 帰りベース線＋流れる電流パルス -->
+                <line x1="100" y1="114" x2="274" y2="114" stroke="#99F6E4" stroke-width="6" stroke-linecap="round"/>
+                <line x1="100" y1="114" x2="274" y2="114" stroke="#009FA8" stroke-width="3.5" stroke-linecap="round" class="anim-flow-rev"/>
+                <polygon points="178,114 189,108 189,120" fill="#007A82"/>
+                <text x="188" y="133" font-size="10.5" font-weight="bold" fill="#007A82" text-anchor="middle">帰り（電線内）</text>
+
+                <!-- モータ（回転アニメ付き） -->
+                <rect x="274" y="62" width="112" height="68" rx="6" fill="#FFFFFF" stroke="#009FA8" stroke-width="1.8"/>
+                <g class="anim-motor-rotor">
+                  <circle cx="294" cy="97" r="11" fill="#E6F6F7" stroke="#009FA8" stroke-width="1.8"/>
+                  <line x1="294" y1="88" x2="294" y2="106" stroke="#007A82" stroke-width="2"/>
+                  <line x1="285" y1="97" x2="303" y2="97" stroke="#007A82" stroke-width="2"/>
+                </g>
+                <text x="344" y="92" font-size="12" font-weight="bold" fill="#1E293B" text-anchor="middle">モータ</text>
+                <text x="344" y="110" font-size="10" font-weight="bold" fill="#009FA8" text-anchor="middle">漏れゼロ・安全</text>
+
+                <!-- 下段：漏電ルート -->
+                <rect x="18" y="160" width="384" height="160" rx="8" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.8"/>
+                <text x="32" y="180" font-size="12.5" font-weight="bold" fill="#DC2626">【漏電】被覆が破れ、鉄フレーム➔人➔地面➔電源へ！</text>
+
+                <!-- 電源 -->
+                <rect x="34" y="196" width="58" height="64" rx="6" fill="#1E293B"/>
+                <text x="63" y="232" font-size="11.5" font-weight="bold" fill="#FFFFFF" text-anchor="middle">電源</text>
+
+                <!-- 漏電の連続閉ループ（ベース薄赤＋流れる赤パルス） -->
+                <path d="M 92 216 L 176 216 L 200 228 L 348 228 L 348 292 L 63 292 L 63 260" fill="none" stroke="#FCA5A5" stroke-width="5.5" stroke-linejoin="round"/>
+                <path d="M 92 216 L 176 216 L 200 228 L 348 228 L 348 292 L 63 292 L 63 260" fill="none" stroke="#DC2626" stroke-width="3.2" stroke-linejoin="round" class="anim-leak-flow"/>
+
+                <!-- 被覆破れ＆火花アニメーション -->
+                <text x="140" y="205" font-size="10.5" font-weight="bold" fill="#DC2626" text-anchor="middle">被覆破れ！</text>
+                <g class="anim-spark">
+                  <polygon points="176,204 179,212 187,210 181,216 187,223 179,220 176,228 173,220 165,223 171,216 165,210 173,212" fill="#FACC15" stroke="#DC2626" stroke-width="1.2"/>
+                </g>
+
+                <!-- 機械の鉄フレーム（帯電脈動） -->
+                <rect x="200" y="196" width="84" height="64" rx="6" stroke-width="2.2" class="anim-frame-charge"/>
+                <text x="242" y="224" font-size="11.5" font-weight="bold" fill="#1E293B" text-anchor="middle">機械の</text>
+                <text x="242" y="241" font-size="11.5" font-weight="bold" fill="#1E293B" text-anchor="middle">鉄フレーム</text>
+                <text x="242" y="255" font-size="9" font-weight="bold" fill="#DC2626" text-anchor="middle">帯電中！</text>
+
+                <!-- 感電する作業者（震え＋イナズマ） -->
+                <g class="anim-worker-shock">
+                  <circle cx="348" cy="208" r="9" fill="#DC2626"/>
+                  <rect x="340" y="219" width="16" height="28" rx="4" fill="#DC2626"/>
+                  <!-- 機械に触れている腕 -->
+                  <line x1="340" y1="227" x2="316" y2="227" stroke="#DC2626" stroke-width="4" stroke-linecap="round"/>
+                  <!-- 足 -->
+                  <line x1="344" y1="247" x2="342" y2="262" stroke="#DC2626" stroke-width="3.5" stroke-linecap="round"/>
+                  <line x1="352" y1="247" x2="354" y2="262" stroke="#DC2626" stroke-width="3.5" stroke-linecap="round"/>
+                </g>
+                <g class="anim-zap">
+                  <path d="M 366 198 L 360 208 L 367 208 L 361 219" fill="none" stroke="#F59E0B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M 326 196 L 332 205 L 326 206 L 331 215" fill="none" stroke="#F59E0B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                </g>
+                <text x="348" y="276" font-size="10" font-weight="bold" fill="#DC2626" text-anchor="middle">作業者(感電!)</text>
+
+                <!-- 地面（大地）ラインと帰還矢印 -->
+                <line x1="32" y1="292" x2="386" y2="292" stroke="#475569" stroke-width="2.2"/>
+                <polygon points="200,292 212,286 212,298" fill="#DC2626"/>
+                <polygon points="63,262 58,272 68,272" fill="#DC2626"/>
+                <text x="206" y="311" font-size="10.5" font-weight="bold" fill="#1E293B" text-anchor="middle">地面（大地）を通って電源側へ戻ろうとする</text>
+              </svg>
+            </div>
+            <div class="photo-slot" data-slide="5" data-filename="06_damaged_cable.jpg" data-caption="振動擦れや切削油劣化で絶縁被覆が破れた現場ケーブルの事例写真">
+              <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+              <div class="photo-slot-desc">振動擦れや切削油劣化で絶縁被覆が破れた現場ケーブルの事例写真</div>
+              <div class="photo-slot-sub">推奨ファイル：06_damaged_cable.jpg（クリックで画像挿入可）</div>
+            </div>
+          </div>
+        </div>
+        <footer class="slide-footer">
+          <span>生産技術・設備担当者向け PLC・制御盤入門セミナー（第1回：導入〜第1章）</span>
+          <span>6 / 16</span>
+        </footer>
+      </section>
+    </div>
+
+    <!-- =========================================================
+         スライド 7：【機器①-2 基本】漏電ブレーカー（ELB）とは何か？
+    ========================================================= -->
+    <div class="slide-scaler" data-index="6">
+      <section class="slide">
+        <header class="slide-header">
+          <div class="slide-header-left">
+            <span class="chapter-badge">第1章 ｜ 機器① 漏電ブレーカー（2/3：ELBの仕組み）</span>
+            <h2 class="slide-title">【機器①-2 基本】漏電ブレーカー（ELB）とは何か？</h2>
+          </div>
+          <span class="slide-num-badge">7 / 16</span>
+        </header>
+        <div class="slide-body">
+          <div class="content-left">
+            <div class="key-box">
+              <div class="key-box-title">普通のブレーカー（MCCB）との違い（玄関の安全門番）</div>
+              <div class="key-box-text">普通のブレーカー（配線用遮断器：MCCB）は「過電流・ショート」しか止められませんが、<span class="accent">漏電ブレーカー（ELB）</span>はそれに加えて<span class="danger">「漏電」を検知した瞬間（0.1秒以内）</span>に大元の電気を遮断します。</div>
+            </div>
+            <ul class="bullet-list">
+              <li>
+                <strong>どうやって漏電に気づくのか？（行きと帰りの引き算）：</strong>
+                <span class="sub-note">内部のリング状センサー（ZCT：零相変流器）が<strong>「行き（プラス側）」と「帰り（マイナス側）」の電流の量</strong>を常に比較しています。帰ってくる電気が少しでも減っていたら<span class="accent">「途中で外に漏れた！」</span>と判断して即遮断します。</span>
+              </li>
+              <li>
+                <strong>見分け方（黄色いテストボタン）：</strong>
+                <span class="sub-note">本体前面に<strong>「テストボタン（黄色や白色）」</strong>と<strong>「漏電表示ボタン（トリップ時に飛び出す）」</strong>が付いているのがELBの目印です。</span>
+              </li>
+            </ul>
+          </div>
+          <div class="visual-right-col">
+            <div class="diagram-box">
+              <svg viewBox="0 0 420 330" width="100%" height="100%">
+                <text x="210" y="18" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">ELB内部の漏電検知メカニズム（行きと帰りの比較）</text>
+
+                <rect x="92" y="34" width="176" height="168" rx="10" fill="#1E293B" stroke="#0F172A" stroke-width="2"/>
+                <text x="180" y="56" font-size="12" font-weight="bold" fill="#FFFFFF" text-anchor="middle">漏電ブレーカー（ELB）</text>
+
+                <rect x="110" y="68" width="46" height="62" rx="4" fill="#334155"/>
+                <text x="133" y="96" font-size="10.5" font-weight="bold" fill="#F8FAFC" text-anchor="middle">主接点</text>
+                <text x="133" y="113" font-size="10.5" font-weight="bold" fill="#DC2626" text-anchor="middle">OFF遮断</text>
+
+                <ellipse cx="214" cy="99" rx="22" ry="36" fill="none" stroke="#009FA8" stroke-width="5.5"/>
+                <text x="214" y="154" font-size="10.5" font-weight="bold" fill="#5EEAD4" text-anchor="middle">センサー(ZCT)</text>
+                <text x="214" y="169" font-size="9.5" fill="#CBD5E1" text-anchor="middle">行き－帰りを監視</text>
+
+                <line x1="20" y1="84" x2="386" y2="84" stroke="#009FA8" stroke-width="4"/>
+                <text x="56" y="75" font-size="11" font-weight="bold" fill="#007A82" text-anchor="middle">行き 10.00A</text>
+
+                <line x1="386" y1="116" x2="20" y2="116" stroke="#D97706" stroke-width="4"/>
+                <text x="56" y="134" font-size="11" font-weight="bold" fill="#D97706" text-anchor="middle">帰り 9.97A</text>
+
+                <rect x="298" y="64" width="96" height="76" rx="8" fill="#F1F5F9" stroke="#64748B" stroke-width="1.8"/>
+                <text x="346" y="98" font-size="12" font-weight="bold" fill="#1E293B" text-anchor="middle">設備側</text>
+                <text x="346" y="115" font-size="10.5" fill="#475569" text-anchor="middle">負荷回路</text>
+
+                <path d="M 346 140 L 346 190" stroke="#DC2626" stroke-width="3" stroke-dasharray="4,3"/>
+                <polygon points="346,198 340,186 352,186" fill="#DC2626"/>
+                <rect x="284" y="200" width="120" height="32" rx="6" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.5"/>
+                <text x="344" y="220" font-size="11" font-weight="bold" fill="#DC2626" text-anchor="middle">漏電 0.03A (30mA)</text>
+
+                <path d="M 200 135 L 164 135 L 164 226 L 133 226 L 133 135" stroke="#DC2626" stroke-width="2.2" fill="none"/>
+                <polygon points="133,131 128,140 138,140" fill="#DC2626"/>
+
+                <rect x="20" y="244" width="380" height="74" rx="8" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.8"/>
+                <text x="210" y="268" font-size="12.5" font-weight="bold" fill="#DC2626" text-anchor="middle">行き(10.00A) ≠ 帰り(9.97A) ➔ 差額 0.03A を検知！</text>
+                <text x="210" y="289" font-size="12" font-weight="bold" fill="#1E293B" text-anchor="middle">「途中で外に漏れた！」と判断し、0.1秒以内に主接点を遮断</text>
+                <text x="210" y="307" font-size="10.5" fill="#475569" text-anchor="middle">※停止時「漏電表示ボタン」が飛び出していれば漏電遮断と即判別可能</text>
+              </svg>
+            </div>
+            <div class="photo-slot" data-slide="6" data-filename="07_elb_breaker.jpg" data-caption="制御盤主幹の漏電ブレーカー（黄色いテストボタン・漏電表示窓付き）の写真">
+              <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+              <div class="photo-slot-desc">制御盤主幹の漏電ブレーカー（黄色いテストボタン・漏電表示窓付き）の写真</div>
+              <div class="photo-slot-sub">推奨ファイル：07_elb_breaker.jpg（クリックで画像挿入可）</div>
+            </div>
+          </div>
+        </div>
+        <footer class="slide-footer">
+          <span>生産技術・設備担当者向け PLC・制御盤入門セミナー（第1回：導入〜第1章）</span>
+          <span>7 / 16</span>
+        </footer>
+      </section>
+    </div>
+
+    <!-- =========================================================
+         スライド 8：【機器①-3 詳細】漏電ブレーカーの特性と選定（人は何mAで死ぬか？）
+    ========================================================= -->
+    <div class="slide-scaler" data-index="7">
+      <section class="slide">
+        <header class="slide-header">
+          <div class="slide-header-left">
+            <span class="chapter-badge">第1章 ｜ 機器① 漏電ブレーカー（3/3：選定基準と保護協調）</span>
+            <h2 class="slide-title">【機器①-3 詳細】ELBの選定基準（人は何mAで死ぬか？）</h2>
+          </div>
+          <span class="slide-num-badge">8 / 16</span>
+        </header>
+        <div class="slide-body">
+          <div class="content-left">
+            <div class="section-group">
+              <div class="group-heading" style="color: var(--danger);">感度電流「30mA」の医学的根拠（なぜ30mAなのか？）</div>
+              <ul class="bullet-list">
+                <li><strong>1mA：</strong>指先にピリピリ感じる（感知電流）</li>
+                <li><strong>10〜20mA：</strong>筋肉が硬直し、自分の意思で電線から手を離せない（離脱限界電流）</li>
+                <li><span class="danger">40〜50mA以上：</span>心臓が痙攣（心室細動）を起こし、数分で死に至る（致死電流。AC200Vに濡れた手で触れると100mA以上流れ即死レベル）</li>
+              </ul>
+            </div>
+            <div class="key-box">
+              <div class="key-box-title">大型設備での選定基準「保護協調（誤遮断の防止）」</div>
+              <div class="key-box-text">一般設備は人体保護のため<span class="accent">「30mA・0.1秒以内（高感度高速形）」</span>が基本。ただしサーボやインバータを多数積む大型設備では正常時も微弱な漏れ電流が出るため、<strong>主幹を「100〜200mA」、分岐先を「30mA」</strong>にして誤遮断を防ぎます。</div>
+            </div>
+          </div>
+          <div class="visual-right-col">
+            <div class="diagram-box">
+              <svg viewBox="0 0 420 330" width="100%" height="100%">
+                <text x="210" y="18" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">人体危険度メーター ＆ 大型設備の保護協調ツリー</text>
+
+                <rect x="24" y="34" width="24" height="278" rx="6" fill="#E2E8F0"/>
+                <rect x="24" y="236" width="24" height="76" rx="4" fill="#5EEAD4"/>
+                <rect x="24" y="154" width="24" height="82" fill="#FDE047"/>
+                <rect x="24" y="34" width="24" height="120" rx="4" fill="#DC2626"/>
+
+                <text x="56" y="286" font-size="10.5" font-weight="bold" fill="#1E293B">1mA：感知</text>
+                <text x="56" y="206" font-size="10.5" font-weight="bold" fill="#D97706">15mA：離脱限界</text>
+
+                <line x1="16" y1="162" x2="212" y2="162" stroke="#009FA8" stroke-width="2.5" stroke-dasharray="5,3"/>
+                <rect x="54" y="144" width="154" height="30" rx="5" fill="#009FA8"/>
+                <text x="131" y="163" font-size="10.5" font-weight="bold" fill="#FFFFFF" text-anchor="middle">🛡 30mA・0.1秒遮断</text>
+
+                <text x="56" y="72" font-size="11.5" font-weight="bold" fill="#DC2626">40〜50mA以上</text>
+                <text x="56" y="88" font-size="11.5" font-weight="bold" fill="#DC2626">致死ゾーン</text>
+                <text x="56" y="104" font-size="9.5" fill="#475569">心室細動で死に至る</text>
+
+                <rect x="224" y="34" width="176" height="278" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+                <text x="312" y="56" font-size="11.5" font-weight="bold" fill="#1E293B" text-anchor="middle">大型設備の保護協調</text>
+
+                <rect x="238" y="68" width="148" height="50" rx="6" fill="#1E293B"/>
+                <text x="312" y="89" font-size="11" font-weight="bold" fill="#FFFFFF" text-anchor="middle">主幹 ELB</text>
+                <text x="312" y="107" font-size="12" font-weight="bold" fill="#5EEAD4" text-anchor="middle">100〜200mA</text>
+
+                <path d="M 312 118 L 312 142 M 270 142 L 354 142 M 270 142 L 270 160 M 354 142 L 354 160" stroke="#009FA8" stroke-width="2.2" fill="none"/>
+
+                <rect x="234" y="162" width="72" height="52" rx="6" fill="#E6F6F7" stroke="#009FA8" stroke-width="1.8"/>
+                <text x="270" y="183" font-size="10" font-weight="bold" fill="#007A82" text-anchor="middle">分岐ELB</text>
+                <text x="270" y="201" font-size="11.5" font-weight="bold" fill="#1E293B" text-anchor="middle">30mA</text>
+
+                <rect x="318" y="162" width="72" height="52" rx="6" fill="#E6F6F7" stroke="#009FA8" stroke-width="1.8"/>
+                <text x="354" y="183" font-size="10" font-weight="bold" fill="#007A82" text-anchor="middle">分岐ELB</text>
+                <text x="354" y="201" font-size="11.5" font-weight="bold" fill="#1E293B" text-anchor="middle">30mA</text>
+
+                <text x="312" y="242" font-size="10.5" font-weight="bold" fill="#007A82" text-anchor="middle">人が触れる系統は</text>
+                <text x="312" y="258" font-size="10.5" font-weight="bold" fill="#007A82" text-anchor="middle">30mAで確実に保護し</text>
+                <text x="312" y="274" font-size="10" fill="#475569" text-anchor="middle">主幹の誤トリップを防止</text>
+              </svg>
+            </div>
+            <div class="photo-slot" data-slide="7" data-filename="08_elb_selection_label.jpg" data-caption="漏電ブレーカー側面の定格銘板（定格感度電流30mA・動作時間0.1s以内表記）の写真">
+              <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+              <div class="photo-slot-desc">漏電ブレーカー側面の定格銘板（定格感度電流30mA・動作時間0.1s以内表記）の写真</div>
+              <div class="photo-slot-sub">推奨ファイル：08_elb_selection_label.jpg（クリックで画像挿入可）</div>
+            </div>
+          </div>
+        </div>
+        <footer class="slide-footer">
+          <span>生産技術・設備担当者向け PLC・制御盤入門セミナー（第1回：導入〜第1章）</span>
+          <span>8 / 16</span>
+        </footer>
+      </section>
+    </div>
+
+    <!-- =========================================================
+         スライド 9：【機器②-1 基本】スイッチング電源とは何か？（ACとDCの役割）
+    ========================================================= -->
+    <div class="slide-scaler" data-index="8">
+      <section class="slide">
+        <header class="slide-header">
+          <div class="slide-header-left">
+            <span class="chapter-badge">第1章 ｜ 機器② スイッチング電源（1/4：ACとDCの役割）</span>
+            <h2 class="slide-title">【機器②-1 基本】スイッチング電源とは何か？（ACとDCの役割）</h2>
+          </div>
+          <span class="slide-num-badge">9 / 16</span>
+        </header>
+        <div class="slide-body">
+          <div class="content-left">
+            <div class="key-box">
+              <div class="key-box-title">見た目と役割（産業用の巨大なACアダプタ）</div>
+              <div class="key-box-text">制御盤内にある銀色のメッシュカバーの箱（パワーサプライ）。パソコンやスマホのACアダプタと同じく、<span class="accent">AC200V（交流）をDC24V（直流）に変換</span>します。</div>
+            </div>
+            <ul class="bullet-list">
+              <li>
+                <span class="danger">AC（交流：AC200V）＝「力仕事・長距離送電」担当：</span>
+                <span class="sub-note">プラスとマイナスが1秒間に50回（東日本）または60回（西日本）入れ替わる波の電気。発電所から遠くまで送りやすく、<strong>大型モータを回す力仕事</strong>に向きますが、そのまま電子基板に繋ぐと一発で壊れます。</span>
+              </li>
+              <li>
+                <span class="accent">DC（直流：DC24V）＝「頭脳・精密判断」担当：</span>
+                <span class="sub-note">乾電池と同じく常に一定方向に平坦に流れる綺麗な電気。<strong>PLC（CPU）やセンサが「1（ON）か0（OFF）か」を正確に判定</strong>するために必須です。</span>
+              </li>
+            </ul>
+          </div>
+          <div class="visual-right-col">
+            <div class="diagram-box">
+              <svg viewBox="0 0 420 330" width="100%" height="100%">
+                <text x="210" y="18" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">スイッチング電源による波形変換（AC ➔ DC）</text>
+
+                <rect x="20" y="30" width="380" height="90" rx="8" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.8"/>
+                <text x="34" y="50" font-size="12.5" font-weight="bold" fill="#DC2626">入力：AC200V（交流）＝ 激しく波打つ電気</text>
+                <line x1="40" y1="84" x2="376" y2="84" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="4,3"/>
+                <path d="M 46 84 Q 72 52 98 84 T 150 84 T 202 84 T 254 84 T 306 84 T 358 84" fill="none" stroke="#DC2626" stroke-width="3"/>
+                <text x="210" y="112" font-size="10.5" font-weight="bold" fill="#475569" text-anchor="middle">大型モータ駆動向き（電子部品には強すぎて不向き）</text>
+
+                <rect x="96" y="132" width="228" height="62" rx="8" fill="#E2E8F0" stroke="#475569" stroke-width="2"/>
+                <line x1="110" y1="143" x2="310" y2="143" stroke="#94A3B8" stroke-width="2" stroke-dasharray="3,3"/>
+                <text x="210" y="167" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">スイッチング電源</text>
+                <text x="210" y="184" font-size="10.5" font-weight="bold" fill="#007A82" text-anchor="middle">銀色メッシュ箱（整流・平滑・変圧）</text>
+
+                <rect x="20" y="206" width="380" height="112" rx="8" fill="#F2FBFB" stroke="#009FA8" stroke-width="2"/>
+                <text x="34" y="226" font-size="12.5" font-weight="bold" fill="#007A82">出力：DC24V（直流）＝ 一定方向の安定した電気</text>
+                <line x1="40" y1="282" x2="352" y2="282" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="4,3"/>
+                <text x="360" y="286" font-size="10.5" font-weight="bold" fill="#475569">0V</text>
+                <line x1="46" y1="250" x2="346" y2="250" stroke="#009FA8" stroke-width="4"/>
+                <text x="354" y="254" font-size="11" font-weight="bold" fill="#009FA8">+24V</text>
+                <text x="210" y="306" font-size="10.5" font-weight="bold" fill="#007A82" text-anchor="middle">PLC・センサ・リレーが正確に動作する綺麗な電気</text>
+              </svg>
+            </div>
+            <div class="photo-slot" data-slide="8" data-filename="09_switching_power_supply.jpg" data-caption="DINレールに取り付けられたスイッチング電源（銀色メッシュ筐体）の写真">
+              <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+              <div class="photo-slot-desc">DINレールに取り付けられたスイッチング電源（銀色メッシュ筐体）の写真</div>
+              <div class="photo-slot-sub">推奨ファイル：09_switching_power_supply.jpg（クリックで画像挿入可）</div>
+            </div>
+          </div>
+        </div>
+        <footer class="slide-footer">
+          <span>生産技術・設備担当者向け PLC・制御盤入門セミナー（第1回：導入〜第1章）</span>
+          <span>9 / 16</span>
+        </footer>
+      </section>
+    </div>
+
+    <!-- =========================================================
+         スライド 10：【機器②-2 基本】なぜ制御回路は「DC24V」が世界標準なのか？
+    ========================================================= -->
+    <div class="slide-scaler" data-index="9">
+      <section class="slide">
+        <header class="slide-header">
+          <div class="slide-header-left">
+            <span class="chapter-badge">第1章 ｜ 機器② スイッチング電源（2/4：DC24Vが選ばれた理由）</span>
+            <h2 class="slide-title">【機器②-2 基本】なぜ制御回路は「DC24V」が世界標準なのか？</h2>
+          </div>
+          <span class="slide-num-badge">10 / 16</span>
+        </header>
+        <div class="slide-body">
+          <div class="content-left">
+            <p style="font-size: 15.5px; color: var(--text-main); font-weight: 700;">
+              パソコンの5Vでも動力の200Vでもなく、<span class="accent">「DC24V」</span>が世界中の工場の制御標準になったのには明確な3つの理由があります。
+            </p>
+            <ul class="step-list">
+              <li class="highlight-step">
+                <span class="step-num">1</span>
+                <div>
+                  <strong>人間が触れても感電死しない安全電圧：</strong>
+                  <span class="sub-note">人体の電気抵抗（約2,000Ω）に対し、24Vで流れる電流は約12mA。心臓が止まる致死レベル（40〜50mA）に届かないため、保全作業中に万が一触れても安全です。</span>
+                </div>
+              </li>
+              <li class="highlight-step">
+                <span class="step-num">2</span>
+                <div>
+                  <strong>工場の電磁ノイズに埋もれない信号の強さ：</strong>
+                  <span class="sub-note">パソコン内部の5V信号は、近くで大型モータや溶接機が動くとノイズで信号が化けて誤動作します。24Vなら十分な電圧差があり誤認識を防げます。</span>
+                </div>
+              </li>
+              <li>
+                <span class="step-num">3</span>
+                <div>
+                  <strong>配線距離（電圧降下）と部品サイズの絶妙なバランス：</strong>
+                  <span class="sub-note">5Vでは数m配線しただけで電圧が落ちて動かなくなりますが、24Vなら盤から現場まで十分届き、かつリレーや電磁弁のコイルも小型化できます。</span>
+                </div>
+              </li>
+            </ul>
+          </div>
+          <div class="visual-right-col">
+            <div class="diagram-box">
+              <svg viewBox="0 0 420 330" width="100%" height="100%">
+                <text x="210" y="18" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">電圧別（5V / 24V / 200V）の特性比較</text>
+
+                <rect x="20" y="32" width="118" height="32" rx="6" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1.5"/>
+                <text x="79" y="53" font-size="12" font-weight="bold" fill="#475569" text-anchor="middle">DC 5V (PC用)</text>
+
+                <rect x="148" y="28" width="124" height="38" rx="6" fill="#009FA8"/>
+                <text x="210" y="52" font-size="13" font-weight="bold" fill="#FFFFFF" text-anchor="middle">DC 24V ★標準</text>
+
+                <rect x="282" y="32" width="118" height="32" rx="6" fill="#FEF2F2" stroke="#FCA5A5" stroke-width="1.5"/>
+                <text x="341" y="53" font-size="12" font-weight="bold" fill="#DC2626" text-anchor="middle">AC 200V</text>
+
+                <text x="210" y="84" font-size="11" font-weight="bold" fill="#1E293B" text-anchor="middle">① 感電に対する安全性</text>
+                <rect x="20" y="90" width="118" height="58" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+                <text x="79" y="118" font-size="16" font-weight="bold" fill="#009FA8" text-anchor="middle">◎ 安全</text>
+                <text x="79" y="137" font-size="10" fill="#475569" text-anchor="middle">触れても無害</text>
+
+                <rect x="148" y="90" width="124" height="58" rx="6" fill="#E6F6F7" stroke="#009FA8" stroke-width="2"/>
+                <text x="210" y="118" font-size="16" font-weight="bold" fill="#007A82" text-anchor="middle">◎ 安全</text>
+                <text x="210" y="137" font-size="10" font-weight="bold" fill="#1E293B" text-anchor="middle">致死電流に届かず</text>
+
+                <rect x="282" y="90" width="118" height="58" rx="6" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.5"/>
+                <text x="341" y="118" font-size="16" font-weight="bold" fill="#DC2626" text-anchor="middle">× 危険</text>
+                <text x="341" y="137" font-size="10" fill="#DC2626" text-anchor="middle">感電死リスク大</text>
+
+                <text x="210" y="168" font-size="11" font-weight="bold" fill="#1E293B" text-anchor="middle">② 工場の電磁ノイズ耐性</text>
+                <rect x="20" y="174" width="118" height="58" rx="6" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.5"/>
+                <text x="79" y="202" font-size="16" font-weight="bold" fill="#DC2626" text-anchor="middle">× 弱い</text>
+                <text x="79" y="221" font-size="10" fill="#DC2626" text-anchor="middle">ノイズで即誤作動</text>
+
+                <rect x="148" y="174" width="124" height="58" rx="6" fill="#E6F6F7" stroke="#009FA8" stroke-width="2"/>
+                <text x="210" y="202" font-size="16" font-weight="bold" fill="#007A82" text-anchor="middle">〇 強い</text>
+                <text x="210" y="221" font-size="10" font-weight="bold" fill="#1E293B" text-anchor="middle">信号が化けにくい</text>
+
+                <rect x="282" y="174" width="118" height="58" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+                <text x="341" y="202" font-size="16" font-weight="bold" fill="#009FA8" text-anchor="middle">◎ 最強</text>
+                <text x="341" y="221" font-size="10" fill="#475569" text-anchor="middle">ノイズ影響小</text>
+
+                <text x="210" y="252" font-size="11" font-weight="bold" fill="#1E293B" text-anchor="middle">③ 配線距離と部品サイズ</text>
+                <rect x="20" y="258" width="118" height="58" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+                <text x="79" y="285" font-size="13.5" font-weight="bold" fill="#D97706" text-anchor="middle">△ 短距離のみ</text>
+                <text x="79" y="304" font-size="10" fill="#475569" text-anchor="middle">数mで電圧低下</text>
+
+                <rect x="148" y="258" width="124" height="58" rx="6" fill="#E6F6F7" stroke="#009FA8" stroke-width="2"/>
+                <text x="210" y="285" font-size="14.5" font-weight="bold" fill="#007A82" text-anchor="middle">◎ 最適解</text>
+                <text x="210" y="304" font-size="10" font-weight="bold" fill="#1E293B" text-anchor="middle">距離・小型化を両立</text>
+
+                <rect x="282" y="258" width="118" height="58" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+                <text x="341" y="285" font-size="13.5" font-weight="bold" fill="#D97706" text-anchor="middle">△ 部品が大型</text>
+                <text x="341" y="304" font-size="10" fill="#475569" text-anchor="middle">盤が大きくなる</text>
+              </svg>
+            </div>
+            <div class="photo-slot" data-slide="9" data-filename="10_dc24v_control_devices.jpg" data-caption="DC24V仕様のPLC・光電センサ・電磁弁マニホールドのラベル写真">
+              <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+              <div class="photo-slot-desc">DC24V仕様のPLC・光電センサ・電磁弁マニホールドのラベル写真</div>
+              <div class="photo-slot-sub">推奨ファイル：10_dc24v_control_devices.jpg（クリックで画像挿入可）</div>
+            </div>
+          </div>
+        </div>
+        <footer class="slide-footer">
+          <span>生産技術・設備担当者向け PLC・制御盤入門セミナー（第1回：導入〜第1章）</span>
+          <span>10 / 16</span>
+        </footer>
+      </section>
+    </div>
+
+    <!-- =========================================================
+         スライド 11：【機器②-3 基本】初心者が必ず迷う「0V」と「アース」の違い
+    ========================================================= -->
+    <div class="slide-scaler" data-index="10">
+      <section class="slide">
+        <header class="slide-header">
+          <div class="slide-header-left">
+            <span class="chapter-badge">第1章 ｜ 機器② スイッチング電源（3/4：0Vとアースの違い）</span>
+            <h2 class="slide-title">【機器②-3 基本】初心者が必ず迷う「0V」と「アース」の違い</h2>
+          </div>
+          <span class="slide-num-badge">11 / 16</span>
+        </header>
+        <div class="slide-body">
+          <div class="content-left">
+            <p style="font-size: 15.5px; color: var(--text-main); font-weight: 700;">
+              電源の端子台に並んでいる「－（0V）」と「FG（アース）」は全く別の役割を持つ線です。
+            </p>
+            <div class="section-group">
+              <div class="group-heading">0V（直流のマイナス側）＝ 電気回路の「正規の帰り道」</div>
+              <ul class="bullet-list">
+                <li>
+                  <strong>乾電池のマイナス極と同じ：</strong>
+                  <span class="sub-note">＋24Vから出発してセンサやランプを動かした電気が、<span class="accent">必ず戻ってくるゴール地点</span>です。ここに戻ることで初めて電気の輪（閉ループ）が完成して機器が動きます。</span>
+                </li>
+              </ul>
+            </div>
+            <div class="section-group">
+              <div class="group-heading" style="color: #15803D;">アース（接地 / 緑色線・FG）＝ 安全とノイズの「非常階段」</div>
+              <ul class="bullet-list">
+                <li>
+                  <strong>地面（大地）と直接つながっている保護線：</strong>
+                  <span class="sub-note"><span class="accent">正常時は一切電気が流れません（0A）。</span>万が一漏電したときに人間ではなく地面へ電気を逃がしたり、邪魔なノイズを地面へ捨てる緊急避難ルートです。</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+          <div class="visual-right-col">
+            <div class="diagram-box">
+              <svg viewBox="0 0 420 330" width="100%" height="100%">
+                <text x="210" y="18" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">「0V（帰り道）」と「アース（非常階段）」の対比</text>
+
+                <rect x="24" y="34" width="118" height="156" rx="8" fill="#E2E8F0" stroke="#475569" stroke-width="2"/>
+                <text x="83" y="56" font-size="12" font-weight="bold" fill="#1E293B" text-anchor="middle">DC24V電源</text>
+
+                <rect x="82" y="70" width="54" height="24" rx="4" fill="#DC2626"/>
+                <text x="109" y="86" font-size="11" font-weight="bold" fill="#FFFFFF" text-anchor="middle">+24V</text>
+
+                <rect x="82" y="110" width="54" height="24" rx="4" fill="#009FA8"/>
+                <text x="109" y="126" font-size="11" font-weight="bold" fill="#FFFFFF" text-anchor="middle">0V(-)</text>
+
+                <rect x="82" y="150" width="54" height="24" rx="4" fill="#16A34A"/>
+                <text x="109" y="166" font-size="11" font-weight="bold" fill="#FFFFFF" text-anchor="middle">FG</text>
+
+                <path d="M 136 82 L 280 82" stroke="#DC2626" stroke-width="3.5" fill="none"/>
+                <polygon points="216,82 204,76 204,88" fill="#DC2626"/>
+                <text x="208" y="72" font-size="10.5" font-weight="bold" fill="#DC2626" text-anchor="middle">行きの電気</text>
+
+                <rect x="280" y="64" width="112" height="76" rx="8" fill="#F2FBFB" stroke="#009FA8" stroke-width="2"/>
+                <text x="336" y="96" font-size="12" font-weight="bold" fill="#1E293B" text-anchor="middle">センサ・ランプ</text>
+                <text x="336" y="114" font-size="10.5" fill="#475569" text-anchor="middle">負荷機器</text>
+
+                <path d="M 280 122 L 136 122" stroke="#009FA8" stroke-width="3.5" fill="none"/>
+                <polygon points="200,122 212,116 212,128" fill="#009FA8"/>
+                <rect x="152" y="130" width="114" height="20" rx="4" fill="#E6F6F7"/>
+                <text x="209" y="144" font-size="10.5" font-weight="bold" fill="#007A82" text-anchor="middle">正規の「帰り道」</text>
+
+                <path d="M 136 162 L 228 162 L 228 264" stroke="#16A34A" stroke-width="3.5" stroke-dasharray="6,3" fill="none"/>
+                <path d="M 336 140 L 336 208 L 228 208" stroke="#16A34A" stroke-width="3.5" stroke-dasharray="6,3" fill="none"/>
+
+                <rect x="244" y="216" width="148" height="40" rx="6" fill="#F0FDF4" stroke="#16A34A" stroke-width="1.5"/>
+                <text x="318" y="233" font-size="11" font-weight="bold" fill="#15803D" text-anchor="middle">緑線＝「非常階段」</text>
+                <text x="318" y="249" font-size="10" fill="#1E293B" text-anchor="middle">普段は電流 0A！</text>
+
+                <line x1="204" y1="266" x2="252" y2="266" stroke="#16A34A" stroke-width="3"/>
+                <line x1="212" y1="273" x2="244" y2="273" stroke="#16A34A" stroke-width="3"/>
+                <line x1="220" y1="280" x2="236" y2="280" stroke="#16A34A" stroke-width="3"/>
+                <text x="228" y="298" font-size="11" font-weight="bold" fill="#15803D" text-anchor="middle">地面（大地）へ直結</text>
+                <text x="210" y="317" font-size="10.5" fill="#475569" text-anchor="middle">異常漏電やノイズだけを地面へ捨てる専用ルート</text>
+              </svg>
+            </div>
+            <div class="photo-slot" data-slide="10" data-filename="11_power_terminals_fg.jpg" data-caption="スイッチング電源下部の端子台（+V・-V(0V)・FG緑色アース線の結線部）の写真">
+              <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+              <div class="photo-slot-desc">スイッチング電源下部の端子台（+V・-V(0V)・FG緑色アース線の結線部）の写真</div>
+              <div class="photo-slot-sub">推奨ファイル：11_power_terminals_fg.jpg（クリックで画像挿入可）</div>
+            </div>
+          </div>
+        </div>
+        <footer class="slide-footer">
+          <span>生産技術・設備担当者向け PLC・制御盤入門セミナー（第1回：導入〜第1章）</span>
+          <span>11 / 16</span>
+        </footer>
+      </section>
+    </div>
+
+    <!-- =========================================================
+         スライド 12：【機器②-4 詳細】スイッチング電源の選定基準とトラブル
+    ========================================================= -->
+    <div class="slide-scaler" data-index="11">
+      <section class="slide">
+        <header class="slide-header">
+          <div class="slide-header-left">
+            <span class="chapter-badge">第1章 ｜ 機器② スイッチング電源（4/4：選定基準とトラブル）</span>
+            <h2 class="slide-title">【機器②-4 詳細】スイッチング電源の選定基準とトラブル</h2>
+          </div>
+          <span class="slide-num-badge">12 / 16</span>
+        </header>
+        <div class="slide-body">
+          <div class="content-left">
+            <div class="section-group">
+              <div class="group-heading">0V端子の「アース接地」ルール（NPN・PNP・PELVの整合）</div>
+              <ul class="bullet-list">
+                <li>
+                  <strong>PNP制御（欧州・安全回路標準）：</strong>
+                  <span class="sub-note"><span class="accent">0Vをアースに繋ぎます。</span>＋24V線が鉄フレームに触れた（地絡した）瞬間にショートさせてCPを落とし、異常を安全検知するためです。</span>
+                </li>
+                <li>
+                  <strong>NPN制御（日本の従来設備・国際規格PELVとの違い）：</strong>
+                  <span class="sub-note">日本の従来設備（非接地方式）では、信号線がフレームに触れた（地絡）際にPLCを通らず地面へ電流が抜けて誤動作するのを防ぐため<span class="accent">0Vを浮かせる</span>ことが多いです。ただし国際安全規格<strong>「PELV（保護特別低電圧）」</strong>に準拠する設計では、電位安定のため<strong>NPNでも0Vを接地する場合</strong>があります（安全回路とセットで設計）。</span>
+                </li>
+              </ul>
+            </div>
+            <div class="key-box warn-box">
+              <div class="key-box-title">容量選定（80%以下）と経年劣化（5〜8年寿命）トラブル</div>
+              <div class="key-box-text">容量は<strong>定格の70〜80%以下</strong>で余裕を持って選定。使用<strong>5〜8年</strong>で内部コンデンサが寿命劣化すると出力が<span class="danger">24.0V→19.0Vへ低下</span>し、PLCが謎の再起動を繰り返す故障が起きます。</div>
+            </div>
+          </div>
+          <div class="visual-right-col">
+            <div class="diagram-box">
+              <svg viewBox="0 0 420 330" width="100%" height="100%">
+                <text x="210" y="18" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">0V接地ルール（PNP vs NPN/PELV）＆ 寿命電圧低下</text>
+
+                <rect x="20" y="30" width="380" height="90" rx="8" fill="#F2FBFB" stroke="#009FA8" stroke-width="1.8"/>
+                <text x="34" y="49" font-size="12" font-weight="bold" fill="#007A82">PNP制御：0Vを接地する（地絡時にCP遮断で安全停止）</text>
+                <rect x="34" y="58" width="68" height="50" rx="4" fill="#FFFFFF" stroke="#475569" stroke-width="1.5"/>
+                <text x="68" y="79" font-size="10.5" font-weight="bold" fill="#1E293B" text-anchor="middle">24V電源</text>
+                <text x="98" y="100" font-size="9.5" font-weight="bold" fill="#007A82" text-anchor="end">0V➔接地</text>
+                <text x="248" y="80" font-size="11" font-weight="bold" fill="#1E293B" text-anchor="middle">+24V線が鉄フレームに触れる（地絡）</text>
+                <text x="248" y="100" font-size="11" font-weight="bold" fill="#007A82" text-anchor="middle">➔ ショートしてCPが落ち安全に検知！</text>
+
+                <rect x="20" y="130" width="380" height="98" rx="8" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.8"/>
+                <text x="34" y="149" font-size="12" font-weight="bold" fill="#DC2626">NPN制御：従来は非接地（ただしPELV準拠時は接地も有）</text>
+                <rect x="34" y="158" width="68" height="56" rx="4" fill="#FFFFFF" stroke="#475569" stroke-width="1.5"/>
+                <text x="68" y="179" font-size="10.5" font-weight="bold" fill="#1E293B" text-anchor="middle">24V電源</text>
+                <text x="68" y="202" font-size="9.5" font-weight="bold" fill="#DC2626" text-anchor="middle">基本非接地</text>
+                <text x="248" y="177" font-size="11" font-weight="bold" fill="#DC2626" text-anchor="middle">非接地なら地絡時に誤動作ループを防げる</text>
+                <text x="248" y="195" font-size="10.5" font-weight="bold" fill="#1E293B" text-anchor="middle">※PELV(国際安全規格)準拠では0V接地もあり</text>
+                <text x="248" y="212" font-size="10" fill="#475569" text-anchor="middle">（設備全体で接地方針を統一することが重要）</text>
+
+                <rect x="20" y="238" width="380" height="80" rx="8" fill="#FFFBEB" stroke="#D97706" stroke-width="1.8"/>
+                <text x="34" y="257" font-size="12" font-weight="bold" fill="#D97706">経年劣化（5〜8年）：アルミ電解コンデンサ寿命で電圧低下</text>
+                <rect x="46" y="270" width="118" height="36" rx="6" fill="#009FA8"/>
+                <text x="105" y="293" font-size="13" font-weight="bold" fill="#FFFFFF" text-anchor="middle">新品：24.0V</text>
+                <text x="210" y="294" font-size="17" font-weight="bold" fill="#D97706" text-anchor="middle">➔</text>
+                <rect x="246" y="270" width="130" height="36" rx="6" fill="#DC2626"/>
+                <text x="311" y="293" font-size="13" font-weight="bold" fill="#FFFFFF" text-anchor="middle">劣化：19.0V</text>
+              </svg>
+            </div>
+            <div class="photo-slot" data-slide="11" data-filename="12_ps_voltage_check.jpg" data-caption="テスターでスイッチング電源のDC24V出力電圧を測定している保全点検写真">
+              <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+              <div class="photo-slot-desc">テスターでスイッチング電源のDC24V出力電圧を測定している保全点検写真</div>
+              <div class="photo-slot-sub">推奨ファイル：12_ps_voltage_check.jpg（クリックで画像挿入可）</div>
+            </div>
+          </div>
+        </div>
+        <footer class="slide-footer">
+          <span>生産技術・設備担当者向け PLC・制御盤入門セミナー（第1回：導入〜第1章）</span>
+          <span>12 / 16</span>
+        </footer>
+      </section>
+    </div>
+
+    <!-- =========================================================
+         スライド 13：【機器③-1 基本】サーキットプロテクタ（CP）とMCCBの違い
+    ========================================================= -->
+    <div class="slide-scaler" data-index="12">
+      <section class="slide">
+        <header class="slide-header">
+          <div class="slide-header-left">
+            <span class="chapter-badge">第1章 ｜ 機器③ サーキットプロテクタ（1/2：役割とMCCBとの違い）</span>
+            <h2 class="slide-title">【機器③-1 基本】サーキットプロテクタ（CP）とMCCBの違い</h2>
+          </div>
+          <span class="slide-num-badge">13 / 16</span>
+        </header>
+        <div class="slide-body">
+          <div class="content-left">
+            <div class="key-box">
+              <div class="key-box-title">役割：AC/DC制御回路の「機器別・系統別の保護ブレーカー」</div>
+              <div class="key-box-text">CPはDC24V専用ではなく、<span class="accent">AC100V/200Vの制御回路（電源一次側・冷却ファン・操作トランス等）およびDC24V回路の両方</span>で一般的に使われ、異常系統だけを素早く切り離します。</div>
+            </div>
+            <div class="section-group">
+              <div class="group-heading">MCCB（配線用遮断器）と CP（サーキットプロテクタ）の明確な違い</div>
+              <ul class="bullet-list">
+                <li>
+                  <strong>MCCB（配線用遮断器／ノーヒューズブレーカー）：電線・火災保護用</strong>
+                  <span class="sub-note"><strong>主目的は「電線の過熱・焼損と火災防止」</strong>。電源大元の数千〜数万Aという巨大な短絡電流に耐える遮断容量を持つため、<strong>必ずCPの上流（一次側）</strong>に置きます。定格は5A〜数百Aと大まか。</span>
+                </li>
+                <li>
+                  <span class="accent">CP（サーキットプロテクタ）：制御機器・電子部品の精密保護用</span>
+                  <span class="sub-note"><strong>主目的は「PLC・スイッチング電源・ファン等の機器破損防止」</strong>。遮断容量が小さめなためMCCBの下流で使用。<strong>0.1A〜10Aの細かい定格</strong>と「高速・中速・低速」の遮断カーブを選べます。</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+          <div class="visual-right-col">
+            <div class="diagram-box">
+              <svg viewBox="0 0 420 330" width="100%" height="100%">
+                <text x="210" y="18" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">MCCB（電線・幹線保護）vs CP（AC/DC精密機器保護）</text>
+
+                <rect x="16" y="30" width="186" height="172" rx="8" fill="#F8FAFC" stroke="#475569" stroke-width="1.8"/>
+                <text x="109" y="50" font-size="12" font-weight="bold" fill="#1E293B" text-anchor="middle">MCCB (配線用遮断器)</text>
+                <rect x="74" y="60" width="70" height="44" rx="5" fill="#334155"/>
+                <text x="109" y="86" font-size="11" font-weight="bold" fill="#FFFFFF" text-anchor="middle">上流・主幹</text>
+                <text x="26" y="123" font-size="10.5" font-weight="bold" fill="#1E293B">・目的：電線の焼損・火災防止</text>
+                <text x="26" y="142" font-size="10.5" fill="#475569">・遮断容量：数千〜数万Aと巨大</text>
+                <text x="26" y="161" font-size="10.5" fill="#475569">・定格刻み：5A〜数百A(大まか)</text>
+                <text x="26" y="180" font-size="10.5" fill="#DC2626">・位置：必ずCPの上流に配置</text>
+
+                <rect x="214" y="30" width="190" height="172" rx="8" fill="#F2FBFB" stroke="#009FA8" stroke-width="2"/>
+                <text x="309" y="50" font-size="12" font-weight="bold" fill="#007A82" text-anchor="middle">CP (サーキットプロテクタ)</text>
+                <rect x="284" y="60" width="50" height="44" rx="5" fill="#009FA8"/>
+                <text x="309" y="86" font-size="11" font-weight="bold" fill="#FFFFFF" text-anchor="middle">下流・分岐</text>
+                <text x="224" y="123" font-size="10.5" font-weight="bold" fill="#007A82">・目的：制御機器の精密保護</text>
+                <text x="224" y="142" font-size="10.5" fill="#1E293B">・回路：<tspan font-weight="bold">AC100/200V・DC24V両用</tspan></text>
+                <text x="224" y="161" font-size="10.5" fill="#1E293B">・定格：0.1A〜10Aの細かい刻み</text>
+                <text x="224" y="180" font-size="10.5" font-weight="bold" fill="#007A82">・遮断カーブ(高/中/低速)選択可</text>
+
+                <rect x="16" y="212" width="388" height="108" rx="8" fill="#E6F6F7" stroke="#009FA8" stroke-width="1.5"/>
+                <text x="210" y="232" font-size="11.5" font-weight="bold" fill="#007A82" text-anchor="middle">実務での正しい階層構成（MCCB ➔ AC用CP / DC用CP）</text>
+
+                <rect x="28" y="244" width="108" height="44" rx="5" fill="#1E293B"/>
+                <text x="82" y="264" font-size="10.5" font-weight="bold" fill="#FFFFFF" text-anchor="middle">上流 MCCB</text>
+                <text x="82" y="280" font-size="9.5" fill="#5EEAD4" text-anchor="middle">大元の短絡保護</text>
+
+                <text x="148" y="270" font-size="14" font-weight="bold" fill="#009FA8" text-anchor="middle">➔</text>
+
+                <rect x="160" y="244" width="108" height="44" rx="5" fill="#FFFFFF" stroke="#009FA8" stroke-width="1.5"/>
+                <text x="214" y="264" font-size="10.5" font-weight="bold" fill="#1E293B" text-anchor="middle">CP (AC200V)</text>
+                <text x="214" y="280" font-size="9.5" fill="#007A82" text-anchor="middle">電源一次側・ファン</text>
+
+                <rect x="280" y="244" width="112" height="44" rx="5" fill="#FFFFFF" stroke="#009FA8" stroke-width="1.5"/>
+                <text x="336" y="264" font-size="10.5" font-weight="bold" fill="#1E293B" text-anchor="middle">CP (DC24V)</text>
+                <text x="336" y="280" font-size="9.5" fill="#007A82" text-anchor="middle">PLC・センサ・弁</text>
+
+                <text x="210" y="308" font-size="10" font-weight="bold" fill="#1E293B" text-anchor="middle">遮断容量が小さいCPは、必ず上流にMCCB(またはELB)を置いて使う！</text>
+              </svg>
+            </div>
+            <div class="photo-slot" data-slide="12" data-filename="13_mccb_vs_cp_panel.jpg" data-caption="制御盤内のMCCB（配線用遮断器）とAC/DC各回路用CP（サーキットプロテクタ列）の写真">
+              <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+              <div class="photo-slot-desc">制御盤内のMCCB（配線用遮断器）とAC/DC各回路用CP（サーキットプロテクタ列）の写真</div>
+              <div class="photo-slot-sub">推奨ファイル：13_mccb_vs_cp_panel.jpg（クリックで画像挿入可）</div>
+            </div>
+          </div>
+        </div>
+        <footer class="slide-footer">
+          <span>生産技術・設備担当者向け PLC・制御盤入門セミナー（第1回：導入〜第1章）</span>
+          <span>13 / 16</span>
+        </footer>
+      </section>
+    </div>
+
+    <!-- =========================================================
+         スライド 14：【機器③-2 詳細】サーキットプロテクタ（CP）の選定基準とトラブル
+    ========================================================= -->
+    <div class="slide-scaler" data-index="13">
+      <section class="slide">
+        <header class="slide-header">
+          <div class="slide-header-left">
+            <span class="chapter-badge">第1章 ｜ 機器③ サーキットプロテクタ（2/2：選定基準とトラブル）</span>
+            <h2 class="slide-title">【機器③-2 詳細】CPの選定基準とトラブル（取付向き・寿命）</h2>
+          </div>
+          <span class="slide-num-badge">14 / 16</span>
+        </header>
+        <div class="slide-body">
+          <div class="content-left">
+            <div class="section-group">
+              <div class="group-heading">負荷の突入電流に応じた3つの動作特性</div>
+              <ul class="bullet-list">
+                <li><strong>高速形：</strong>突入電流がほぼない機器（PLC本体・通信ユニット・計測器）。</li>
+                <li><span class="accent">中速形（標準）：</span>一般的な制御負荷（リレー・電磁弁・表示灯・冷却ファン）。</li>
+                <li><strong>低速形：</strong>電源ON時に定格の数倍の突入電流が流れる機器（スイッチング電源一次側・トランス・小型モータ）。</li>
+              </ul>
+            </div>
+            <ul class="bullet-list">
+              <li>
+                <span class="accent">取付姿勢による特性ズレ（図面・盤内レビュー急所）：</span>
+                <span class="sub-note">内部のオイル（電磁油圧式）や鉄心の動きで遮断時間を制御しているため<strong>垂直面への正立取付</strong>が基準です。盤内スペース不足で横向き・逆向きに取り付けると定格電流が<strong>10〜20%ズレて誤トリップ</strong>します。</span>
+              </li>
+              <li>
+                <span class="danger">トラブル事例（寿命劣化）：</span>
+                <span class="sub-note">頻繁な遮断や経年で内部機構が摩耗すると、<strong>「正常電流なのに勝手に落ちる（バカになる）」</strong>症状が出るため新品交換が必要です。</span>
+              </li>
+            </ul>
+          </div>
+          <div class="visual-right-col">
+            <div class="diagram-box">
+              <svg viewBox="0 0 420 330" width="100%" height="100%">
+                <text x="210" y="18" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">突入電流カーブ ＆ 取付向きによる特性ズレ</text>
+
+                <rect x="20" y="28" width="380" height="148" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+                <line x1="56" y1="154" x2="374" y2="154" stroke="#475569" stroke-width="1.8"/>
+                <line x1="56" y1="40" x2="56" y2="154" stroke="#475569" stroke-width="1.8"/>
+                <text x="372" y="168" font-size="9.5" font-weight="bold" fill="#475569" text-anchor="end">時間 ➔</text>
+                <text x="50" y="50" font-size="9.5" font-weight="bold" fill="#475569" text-anchor="end">電流</text>
+
+                <path d="M 60 152 Q 76 54 96 112 Q 116 138 154 140 L 366 140 L 366 152 Z" fill="#FEF3C7" stroke="#D97706" stroke-width="1.8"/>
+                <text x="118" y="60" font-size="10" font-weight="bold" fill="#D97706">突入電流山</text>
+
+                <path d="M 74 40 Q 84 116 142 132 L 366 134" stroke="#DC2626" stroke-width="2.2" fill="none"/>
+                <text x="156" y="49" font-size="9.5" font-weight="bold" fill="#DC2626">高速形（すぐ遮断）</text>
+
+                <path d="M 116 40 Q 136 118 214 132 L 366 134" stroke="#009FA8" stroke-width="2.8" fill="none"/>
+                <text x="180" y="96" font-size="10.5" font-weight="bold" fill="#007A82">中速形（標準）</text>
+
+                <path d="M 174 40 Q 204 120 292 132 L 366 134" stroke="#475569" stroke-width="2.2" fill="none"/>
+                <text x="266" y="64" font-size="9.5" font-weight="bold" fill="#475569">低速形（粘る）</text>
+
+                <rect x="20" y="186" width="184" height="132" rx="8" fill="#F2FBFB" stroke="#009FA8" stroke-width="1.8"/>
+                <text x="112" y="206" font-size="11.5" font-weight="bold" fill="#007A82" text-anchor="middle">【基準】垂直取付</text>
+                <rect x="90" y="216" width="44" height="58" rx="4" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.8"/>
+                <rect x="102" y="236" width="20" height="18" rx="2" fill="#009FA8"/>
+                <text x="112" y="292" font-size="11" font-weight="bold" fill="#007A82" text-anchor="middle">定格 100% 通り</text>
+                <text x="112" y="308" font-size="9.5" fill="#475569" text-anchor="middle">正常に保護動作</text>
+
+                <rect x="216" y="186" width="184" height="132" rx="8" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.8"/>
+                <text x="308" y="206" font-size="11.5" font-weight="bold" fill="#DC2626" text-anchor="middle">【注意】横向き取付</text>
+                <rect x="276" y="226" width="64" height="38" rx="4" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.8"/>
+                <rect x="298" y="236" width="20" height="18" rx="2" fill="#DC2626"/>
+                <text x="308" y="290" font-size="11" font-weight="bold" fill="#DC2626" text-anchor="middle">定格が10〜20%ズレ</text>
+                <text x="308" y="308" font-size="9.5" fill="#475569" text-anchor="middle">重力・放熱変化で誤動作</text>
+              </svg>
+            </div>
+            <div class="photo-slot" data-slide="13" data-filename="14_cp_vertical_mount.jpg" data-caption="DINレールに垂直正立で取り付けられたサーキットプロテクタの銘板・特性表示写真">
+              <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+              <div class="photo-slot-desc">DINレールに垂直正立で取り付けられたサーキットプロテクタの銘板・特性表示写真</div>
+              <div class="photo-slot-sub">推奨ファイル：14_cp_vertical_mount.jpg（クリックで画像挿入可）</div>
+            </div>
+          </div>
+        </div>
+        <footer class="slide-footer">
+          <span>生産技術・設備担当者向け PLC・制御盤入門セミナー（第1回：導入〜第1章）</span>
+          <span>14 / 16</span>
+        </footer>
+      </section>
+    </div>
+
+    <!-- =========================================================
+         スライド 15：【機器④-1 基本】電線（配線）とは何か？
+    ========================================================= -->
+    <div class="slide-scaler" data-index="14">
+      <section class="slide">
+        <header class="slide-header">
+          <div class="slide-header-left">
+            <span class="chapter-badge">第1章 ｜ 機器④ 電線・配線（1/2：種類と太さsqの基準）</span>
+            <h2 class="slide-title">【機器④-1 基本】電線（配線）とは何か？（種類とsqの基準）</h2>
+          </div>
+          <span class="slide-num-badge">15 / 16</span>
+        </header>
+        <div class="slide-body">
+          <div class="content-left">
+            <p style="font-size: 15.5px; color: var(--text-main); font-weight: 700;">
+              電気を届ける「血管」であり、流す電気の大きさとノイズ耐性によって<span class="accent">3つの種類</span>を使い分けます。
+            </p>
+            <ul class="bullet-list">
+              <li>
+                <strong>① 動力線（太い：例 2.0sq〜14sq以上）：</strong>
+                <span class="sub-note">三相モータや大型ヒーターなど、AC200Vの大電流を流すパワー用の電線。</span>
+              </li>
+              <li>
+                <strong>② 制御線・信号線（細い：KIV線 0.5〜1.25sq）：</strong>
+                <span class="sub-note">盤内配線で最もよく使われる柔らかい電線。PLCの入出力やリレーのDC24V信号を伝えます。</span>
+              </li>
+              <li>
+                <strong>③ シールド線（金属の網目入り）：</strong>
+                <span class="sub-note">温度・圧力などのアナログ信号や通信データを外部ノイズから守るため、銅線の編組（網目）で覆った線。</span>
+              </li>
+              <li>
+                <span class="accent">太さの単位「sq（スケア）」＝ 導体の断面積（㎟）：</span>
+                <span class="sub-note">数値が大きいほど太く大電流を流せます（目安：0.75sq＝約7A、1.25sq＝約12A、2.0sq＝約17A）。</span>
+              </li>
+            </ul>
+          </div>
+          <div class="visual-right-col">
+            <div class="diagram-box">
+              <svg viewBox="0 0 420 330" width="100%" height="100%">
+                <text x="210" y="18" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">電線の3種類と太さ（sq：断面積）イメージ</text>
+
+                <rect x="20" y="30" width="380" height="82" rx="8" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.5"/>
+                <text x="34" y="50" font-size="12.5" font-weight="bold" fill="#DC2626">① 動力線（太い：例 5.5sq〜）</text>
+                <line x1="44" y1="76" x2="230" y2="76" stroke="#1E293B" stroke-width="20" stroke-linecap="round"/>
+                <line x1="168" y1="76" x2="278" y2="76" stroke="#D97706" stroke-width="12" stroke-linecap="round"/>
+                <text x="294" y="72" font-size="11.5" font-weight="bold" fill="#1E293B">大電流用</text>
+                <text x="294" y="88" font-size="10.5" fill="#475569">モータ等へ供給</text>
+
+                <rect x="20" y="122" width="380" height="82" rx="8" fill="#F2FBFB" stroke="#009FA8" stroke-width="1.5"/>
+                <text x="34" y="142" font-size="12.5" font-weight="bold" fill="#007A82">② 制御線・信号線（細い：KIV 0.5〜1.25sq）</text>
+                <line x1="44" y1="168" x2="230" y2="168" stroke="#009FA8" stroke-width="11" stroke-linecap="round"/>
+                <line x1="168" y1="168" x2="278" y2="168" stroke="#D97706" stroke-width="5" stroke-linecap="round"/>
+                <text x="294" y="164" font-size="11.5" font-weight="bold" fill="#1E293B">DC24V信号</text>
+                <text x="294" y="180" font-size="10.5" fill="#475569">盤内配線の主役</text>
+
+                <rect x="20" y="214" width="380" height="104" rx="8" fill="#F8FAFC" stroke="#475569" stroke-width="1.5"/>
+                <text x="34" y="234" font-size="12.5" font-weight="bold" fill="#1E293B">③ シールド線（金属の網目入り）</text>
+                <line x1="44" y1="266" x2="156" y2="266" stroke="#334155" stroke-width="20" stroke-linecap="round"/>
+                <line x1="126" y1="266" x2="226" y2="266" stroke="#94A3B8" stroke-width="14" stroke-dasharray="4,3"/>
+                <line x1="200" y1="262" x2="278" y2="262" stroke="#DC2626" stroke-width="4.5"/>
+                <line x1="200" y1="270" x2="278" y2="270" stroke="#009FA8" stroke-width="4.5"/>
+                <text x="294" y="261" font-size="11.5" font-weight="bold" fill="#1E293B">通信・アナログ</text>
+                <text x="294" y="277" font-size="10.5" fill="#007A82">網目でノイズ遮断</text>
+                <text x="210" y="306" font-size="10.5" font-weight="bold" fill="#475569" text-anchor="middle">※「1sq（1スケア）」＝ 断面積 1㎟（太さの基準単位）</text>
+              </svg>
+            </div>
+            <div class="photo-slot" data-slide="14" data-filename="15_wires_and_shield.jpg" data-caption="太い動力線・細い制御線（KIV）・網目入りシールド線の実物比較写真">
+              <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+              <div class="photo-slot-desc">太い動力線・細い制御線（KIV）・網目入りシールド線の実物比較写真</div>
+              <div class="photo-slot-sub">推奨ファイル：15_wires_and_shield.jpg（クリックで画像挿入可）</div>
+            </div>
+          </div>
+        </div>
+        <footer class="slide-footer">
+          <span>生産技術・設備担当者向け PLC・制御盤入門セミナー（第1回：導入〜第1章）</span>
+          <span>15 / 16</span>
+        </footer>
+      </section>
+    </div>
+
+    <!-- =========================================================
+         スライド 16：【機器④-2 詳細】電線の選定基準とトラブル（電圧降下・ノイズ）
+    ========================================================= -->
+    <div class="slide-scaler" data-index="15">
+      <section class="slide">
+        <header class="slide-header">
+          <div class="slide-header-left">
+            <span class="chapter-badge">第1章 ｜ 機器④ 電線・配線（2/2：選定基準とトラブル）</span>
+            <h2 class="slide-title">【機器④-2 詳細】電線の選定基準とトラブル（電圧降下・ノイズ）</h2>
+          </div>
+          <span class="slide-num-badge">16 / 16</span>
+        </header>
+        <div class="slide-body">
+          <div class="content-left">
+            <div class="key-box danger-box">
+              <div class="key-box-title">DC24V最大の敵「電圧降下（末端でのパワー不足）」</div>
+              <div class="key-box-text">電線は細いほど・長いほど電気抵抗が増えます。DC24Vを細い線（0.3sq等）で長く引き回すと末端で20V以下に落ち、<span class="danger">「電磁弁がカチッと切り替わりきらない」「センサが不安定になる」</span>トラブルになります。</div>
+            </div>
+            <ul class="bullet-list">
+              <li>
+                <span class="accent">対策① 太めの電線選定（幹線は1.25〜2.0sq）：</span>
+                <span class="sub-note">特に電磁弁マニホールドやリモートI/Oへ送る電源幹線は、消費電流と距離に合わせて<strong>1.25sq〜2.0sq</strong>の太めの線を選定させます。</span>
+              </li>
+              <li>
+                <span class="accent">対策② ノイズ遮断のための「ダクト物理分離」：</span>
+                <span class="sub-note">インバータやサーボの動力線と、微弱な信号線・通信線は<strong>配線ダクト（または金属セパレータ）を物理的に分離</strong>して電磁誘導ノイズを防ぎます。</span>
+              </li>
+              <li>
+                <strong>対策③ 可動部への「耐屈曲ケーブル（ロボットケーブル）」指定：</strong>
+                <span class="sub-note">ケーブルベア等の屈曲部には一般線ではなく耐屈曲ケーブルを指定し、内部断線（半断線）を防ぎます。</span>
+              </li>
+            </ul>
+          </div>
+          <div class="visual-right-col">
+            <div class="diagram-box">
+              <svg viewBox="0 0 420 330" width="100%" height="100%">
+                <text x="210" y="18" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">電線の太さと電圧降下 ＆ 配線ダクト分離</text>
+
+                <rect x="20" y="28" width="380" height="96" rx="8" fill="#F2FBFB" stroke="#009FA8" stroke-width="1.8"/>
+                <text x="34" y="47" font-size="12" font-weight="bold" fill="#007A82">【適正】太い線（1.25〜2.0sq）で余裕あり</text>
+                <rect x="34" y="58" width="68" height="38" rx="5" fill="#009FA8"/>
+                <text x="68" y="75" font-size="10.5" font-weight="bold" fill="#FFFFFF" text-anchor="middle">電源</text>
+                <text x="68" y="90" font-size="10.5" fill="#E6F6F7" text-anchor="middle">24.0V</text>
+                <rect x="102" y="68" width="190" height="18" fill="#5EEAD4" stroke="#009FA8" stroke-width="1.5"/>
+                <text x="197" y="81" font-size="9.5" font-weight="bold" fill="#1E293B" text-anchor="middle">抵抗小・スムーズに届く</text>
+                <rect x="292" y="58" width="92" height="38" rx="5" fill="#FFFFFF" stroke="#009FA8" stroke-width="1.8"/>
+                <text x="338" y="75" font-size="10.5" font-weight="bold" fill="#1E293B" text-anchor="middle">末端機器</text>
+                <text x="338" y="90" font-size="11.5" font-weight="bold" fill="#009FA8" text-anchor="middle">23.8V 正常</text>
+                <text x="210" y="114" font-size="10.5" font-weight="bold" fill="#007A82" text-anchor="middle">➔ 電磁弁もセンサも確実に動作する</text>
+
+                <rect x="20" y="134" width="380" height="100" rx="8" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.8"/>
+                <text x="34" y="153" font-size="12" font-weight="bold" fill="#DC2626">【NG】細い線（0.3sq）を長距離配線</text>
+                <rect x="34" y="164" width="68" height="38" rx="5" fill="#475569"/>
+                <text x="68" y="181" font-size="10.5" font-weight="bold" fill="#FFFFFF" text-anchor="middle">電源</text>
+                <text x="68" y="196" font-size="10.5" fill="#E2E8F0" text-anchor="middle">24.0V</text>
+                <rect x="102" y="180" width="190" height="6" fill="#FCA5A5" stroke="#DC2626" stroke-width="1"/>
+                <text x="197" y="174" font-size="9.5" font-weight="bold" fill="#DC2626" text-anchor="middle">抵抗大・電圧ドロップ！</text>
+                <rect x="292" y="164" width="92" height="38" rx="5" fill="#FFFFFF" stroke="#DC2626" stroke-width="1.8"/>
+                <text x="338" y="181" font-size="10.5" font-weight="bold" fill="#1E293B" text-anchor="middle">末端機器</text>
+                <text x="338" y="196" font-size="11.5" font-weight="bold" fill="#DC2626" text-anchor="middle">19.2V 不足</text>
+                <text x="210" y="222" font-size="10.5" font-weight="bold" fill="#DC2626" text-anchor="middle">➔ 電磁弁が切り替わりきらない・誤作動</text>
+
+                <rect x="20" y="244" width="380" height="74" rx="8" fill="#F8FAFC" stroke="#475569" stroke-width="1.5"/>
+                <text x="210" y="263" font-size="11.5" font-weight="bold" fill="#1E293B" text-anchor="middle">配線ダクトの物理分離（ノイズ遮断）</text>
+                <rect x="36" y="272" width="154" height="34" rx="4" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.5"/>
+                <text x="113" y="294" font-size="10.5" font-weight="bold" fill="#DC2626" text-anchor="middle">動力線ダクト (200V)</text>
+                <text x="210" y="294" font-size="12" font-weight="bold" fill="#009FA8" text-anchor="middle">｜離す｜</text>
+                <rect x="230" y="272" width="154" height="34" rx="4" fill="#E6F6F7" stroke="#009FA8" stroke-width="1.5"/>
+                <text x="307" y="294" font-size="10.5" font-weight="bold" fill="#007A82" text-anchor="middle">信号・通信ダクト (24V)</text>
+              </svg>
+            </div>
+            <div class="photo-slot" data-slide="15" data-filename="16_duct_separation.jpg" data-caption="制御盤内で動力線ダクトと信号・通信線ダクトが分離された配線写真">
+              <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+              <div class="photo-slot-desc">制御盤内で動力線ダクトと信号・通信線ダクトが分離された配線写真</div>
+              <div class="photo-slot-sub">推奨ファイル：16_duct_separation.jpg（クリックで画像挿入可）</div>
+            </div>
+          </div>
+        </div>
+        <footer class="slide-footer">
+          <span>生産技術・設備担当者向け PLC・制御盤入門セミナー（第1回：導入〜第1章）</span>
+          <span>16 / 16</span>
+        </footer>
+      </section>
+    </div>
+
+  </main>
+
+  <!-- 発表者ノート（講師トーク台本パネル） -->
+  <aside class="notes-panel visible" id="notesPanel">
+    <div class="notes-header">🎙 発表者ノート（詳細解説・講師トーク台本）</div>
+    <div class="notes-text" id="notesText"></div>
+  </aside>
+
+  <!-- 下部ナビゲーション -->
+  <nav class="bottom-nav">
+    <button class="btn" onclick="prevSlide()">← 前へ</button>
+    <span class="page-indicator" id="pageIndicator">1 / 16</span>
+    <button class="btn" onclick="nextSlide()">次へ →</button>
+  </nav>
+
+  <!-- 生成進捗モーダル -->
+  <div class="modal-backdrop" id="exportModal" role="dialog" aria-modal="true" aria-labelledby="exportModalTitle">
+    <div class="modal-card">
+      <div class="modal-title" id="exportModalTitle">ファイルを生成しています... (1 / 16)</div>
+      <div class="modal-desc" id="exportModalDesc">全16ページを書き出しています。そのままお待ちください。</div>
+      <div class="progress-bar-bg">
+        <div class="progress-bar-fill" id="exportProgressFill"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- トースト通知 -->
+  <div class="toast" id="toastMsg"></div>
+
+  <script>
+    const speakerNotes = [
+      "【スライド1：表紙】\n皆様、本日はお忙しい中お集まりいただきありがとうございます。ただいまより、全4回にわたって開催いたします『PLC・制御盤入門セミナー』の第1回を開始いたします。\n最初に安心してください。この勉強会では難しいプログラムの書き方は1行も教えません。今回は、機器ごとに『基本原理 ➔ 選定基準・現場の壊れ方』まで一気通貫で完結させる構成で、全体導入と第1章『心臓・血管（電源・電線カテゴリ）』を解剖してまいります。",
+      "【スライド2：導入① 本セミナーの最終ゴール】\n現状の現場で起きている『ブラックボックス化による3つの損失』を確認しましょう。制御盤やプログラムの中身が分からないため、①設備停止時に業者待ちで終日ラインが止まる、②外注見積の妥当性が判断できず足元を見られる、③立ち上げ後に『思っていた動きと違う』と手戻り追加費用が発生する、という課題があります。\n本セミナー全4回を通じて、私たちは『①10分でハード故障かソフト待ちか一次切り分けできる技術者』と『②外注図面や仕様書の弱点を設計段階で指摘できる技術者』を目指します。",
+      "【スライド3：導入② 制御盤の全体解剖マップ】\n制御盤の扉を開けると電線がぎっしり詰まっていて圧倒されますが、電気の上流である盤の左上から右下へ向かって『人間の体と同じ5つのエリア』に整然と分かれています。\n①心臓・血管（電源・電線）、②脳（PLC本体）、③神経・動力スイッチ（リレー・コンタクタ・サーマル）、④触覚・目（スイッチ・センサ）、⑤手足（シリンダ・モータ）の順です。この5つの地図を頭に入れるだけで、制御盤は決して怖いものではなくなります。",
+      "【スライド4：導入③ ハードウェアとプログラムの関係】\nこれから学ぶ『ハードウェア』と、後の回で学ぶ『プログラム（ラダー図）』の関係は、『水路と水を流すルール』に例えると一発で理解できます。\n電源・電線・リレー・電磁弁といったハードウェアは物理的な『水路と水門』そのものです。一方、プログラムは『どの条件が揃ったときだけ水門を開くか』を決めたルールブックです。昨日まで正常に動いていた設備のプログラムが勝手に書き換わることは絶対にありません。ですから設備が突然止まったときは、まず『水路（ハード）』の異常から疑うのが保全の鉄則です。",
+      "【スライド5：【第1章】心臓・血管（電源・電線カテゴリ）全体像】\nそれでは第1章『心臓・血管（電源・電線カテゴリ）』に入ります。\nここからは電気の上流から下流へ、①漏電ブレーカー（ELB）、②スイッチング電源、③サーキットプロテクタ（CP）、④電線（配線）の4つの機器を、1機器ずつ『基本原理 ➔ 詳細・選定基準・トラブル』まで一気に完結させながら進んでいきます。",
+      "【スライド6：【機器①-1 基本】そもそも「漏電（ろうでん）」とは何か？】\n1番目の機器『漏電ブレーカー（ELB）』を理解するために、まずそもそも『漏電』とは何かを押さえましょう。\n本来、電気はビニール等の絶縁カバーに守られた『行き』と『帰り』の電線の中だけを通り、仕事をしたあと必ず元の電源へ戻ります。ところが、振動による擦れや経年劣化、切削油の浸入などでカバーが破れると、電気が機械の鉄フレーム等へ漏れ出します。これが漏電です。漏れ出した電気は『地面（大地）』を通って電源へ帰ろうとするため、機械に作業者が触れると人間の体を通って地面へ電気が流れ（＝感電）、心停止や火災の原因になります。",
+      "【スライド7：【機器①-2 基本】漏電ブレーカー（ELB）とは何か？】\nそこで活躍するのが玄関の安全門番『漏電ブレーカー（ELB）』です。普通のブレーカー（MCCB）は過電流・ショートしか止められませんが、ELBはそれに加えて『漏電』を検知した瞬間に0.1秒以内で大元の電気を遮断します。\n内部のリング状センサー（ZCT：零相変流器）が『行き』と『帰り』の電流の量を常に引き算して見張っており、帰ってくる電気が少しでも減っていたら『途中で外に漏れた！』と判断して即遮断します。前面に黄色や白色のテストボタンと、トリップ時に飛び出す『漏電表示ボタン』が付いているのがELBの目印です。",
+      "【スライド8：【機器①-3 詳細】ELBの選定基準（人は何mAで死ぬか？）】\n続けてELBの選定基準です。なぜ一般設備の感度電流は『30mA・0.1秒以内』なのでしょうか？人間は1mAでピリピリ感じ、10〜20mAになると筋肉が硬直して電線から手を離せなくなります（離脱限界）。そして40〜50mA以上の電流が1秒以上流れると心臓が痙攣（心室細動）して死に至ります。だから死のラインの手前である30mAで切るのが人体保護の基準です。\nただしサーボやインバータを多数積む大型設備では正常時も微弱な漏れ電流が出るため、主幹ELBを『100〜200mA』にし、分岐先を『30mA』にする『保護協調』という設計を行い誤遮断を防ぎます。",
+      "【スライド9：【機器②-1 基本】スイッチング電源とは何か？（ACとDCの役割）】\n続いて2番目の機器『スイッチング電源（パワーサプライ）』です。制御盤内にある銀色のメッシュカバーの箱で、産業用の巨大なACアダプタです。\nなぜAC200VをDC24Vに変換するのでしょうか？AC（交流）は1秒間に50回・60回プラスとマイナスが入れ替わる波の電気で、大型モータを回す『力仕事』には向きますが、そのまま電子基板に繋ぐと一発で壊れます。そこでスイッチング電源を使い、乾電池のように一定方向に平坦に流れる綺麗なDC（直流）24Vへ変換し、PLCやセンサが正確にON/OFF判断できるようにしています。",
+      "【スライド10：【機器②-2 基本】なぜ制御回路は「DC24V」が世界標準なのか？】\nなぜパソコンの5Vでも動力の200Vでもなく『DC24V』が世界標準になったのか、理由は3つあります。\n1つ目は『人間が触れても感電死しない安全電圧』だからです（人体抵抗約2,000Ωに対し約12mAしか流れず致死電流に届きません）。\n2つ目は『工場の電磁ノイズに埋もれない強さ』です。5Vの微弱信号は大型モータや溶接機のノイズで信号が化けて誤動作します。\n3つ目は『配線距離（電圧降下）と部品サイズの絶妙なバランス』です。5Vでは数m配線しただけで電圧が落ちて動かなくなりますが、24Vなら現場まで十分届き、かつ部品も小型化できるのです。",
+      "【スライド11：【機器②-3 基本】初心者が必ず迷う「0V」と「アース」の違い】\n電源の端子台に並んでいる『－（0V）』と『FG（アース）』は全く別の役割を持つ線です。\n『0V（直流のマイナス側）』は、乾電池のマイナス極と同じで、＋24Vから出発してセンサやランプを動かした電気が必ず戻ってくる『正規の帰り道』です。ここに戻ることで初めて回路が成立します。\n一方、『アース（接地・緑色線・FG）』は地面（大地）と直接つながっている保護線で、正常時は一切電気が流れません（0A）。万が一漏電したときに人間ではなく地面へ電気を逃がしたり、邪魔なノイズを地面へ捨てる『非常階段』です。",
+      "【スライド12：【機器②-4 詳細】スイッチング電源の選定基準とトラブル】\nスイッチング電源の図面レビューで確認すべきなのが『0V端子のアース接地ルール』です。欧州標準のPNP制御では0Vをアースに繋ぎ、＋24V線が鉄フレームに触れた（地絡した）瞬間にショートさせてCPを落とし安全検知します。一方、日本の従来設備で多いNPN制御では、0Vを接地していると地絡した瞬間にPLCを通らず地面へ電流が抜ける回路ループができて機器が誤動作する恐れがあるため、0Vを接地せず浮かせておく（非接地方式）ことが多いです。ただし、機械安全の国際規格である『PELV（保護特別低電圧）』に準拠する設計では、電位の安定や感電保護のためにNPNであっても0Vをアースに繋ぐ場合もありますので、図面レビューでは設備全体で接地方針が統一されているかを確認しましょう。\n\nまた容量は定格の70〜80%以下で余裕を持って選定します。使用5〜8年で内部コンデンサが寿命劣化すると出力が24.0V→19.0Vへ低下し、PLCが謎の再起動を繰り返す故障が起きます。",
+      "【スライド13：【機器③-1 基本】サーキットプロテクタ（CP）とMCCBの違い】\n続いて3番目の機器『サーキットプロテクタ（CP）』です。なおCPはDC24V専用ではなく、AC100V・AC200Vの制御回路（スイッチング電源の一次側や冷却ファン、操作トランス等）およびDC24V回路の両方で一般的に使われる分岐保護ブレーカーです。\nここでよくある疑問が『普通のブレーカー（MCCB：配線用遮断器）と何が違うのですか？』という点です。両者の明確な違いは4つあります。\n①保護対象：MCCBは『電線の過熱・焼損と火災防止』が目的ですが、CPは『PLCやスイッチング電源・ファン等の制御機器の破損防止』が目的です。\n②遮断容量：MCCBは電源大元の数千〜数万Aの巨大ショートに耐える構造ですが、CPは遮断容量が小さめなため、必ず上流にMCCB（またはELB）を置いてその下流で使います。\n③定格電流の刻み：MCCBは5A〜数百Aと大まかですが、CPは0.1A・0.3A・0.5A・1A・2A…と小容量が細かく揃っています。\n④動作特性：CPは負荷の突入電流に合わせて『高速・中速・低速』の遮断カーブを選べます。",
+      "【スライド14：【機器③-2 詳細】CPの選定基準とトラブル（取付向き・寿命）】\nCPの選定では、負荷の電源ON時に流れる『突入電流』に応じて3つの動作特性から選びます。突入電流がほぼないPLCや通信機器には『高速形』、一般的なリレーや電磁弁・冷却ファンには標準の『中速形』、電源ON時に定格の数倍の突入電流が流れるスイッチング電源の一次側やトランス・小型モータには『低速形』を選定します。\nさらに図面・盤内レビューの急所が『取付姿勢』です。CPは内部のオイル（電磁油圧式）や鉄心の動きで遮断時間を制御しているため『垂直面への正立取付』が基準です。横向きや逆向きに取り付けると重力や放熱変化で定格電流が10〜20%ズレて誤トリップします。また経年劣化で正常電流でも勝手に落ちる症状が出たら新品交換が必要です。",
+      "【スライド15：【機器④-1 基本】電線（配線）とは何か？（種類とsqの基準）】\n最後の4番目は、電気を運ぶ血管にあたる『電線（配線）』です。流す電気の大きさとノイズ耐性によって3種類を使い分けます。\n①モータ等にAC200Vの大電流を流す太い『動力線』、②盤内のPLCやリレーにDC24V信号を伝える柔らかい『制御線・信号線（KIV線）』、③温度・圧力などのアナログ信号や通信データを外部ノイズから守るため金属の網目で覆った『シールド線』です。\n太さの単位『sq（スケア）』は直径ではなく導体の断面積（㎟）を表し、目安として0.75sqで約7A、1.25sqで約12A、2.0sqで約17Aまで流すことができます。",
+      "【スライド16：【機器④-2 詳細】電線の選定基準とトラブル（電圧降下・ノイズ）】\n電線の選定ミスによる2大トラブルと対策です。DC24V回路最大の敵が『電圧降下』で、細い線（0.3sq等）を長く引き回すと抵抗で電圧がドロップし、末端で20V以下に落ちて『電磁弁が切り替わりきらない』トラブルになります。\n対策①として電源幹線は『1.25〜2.0sq』の太めの線を選定させます。対策②はノイズ遮断のための『ダクト物理分離』で、動力線（200V）と信号・通信線（24V）のダクトを物理的に離します。対策③はケーブルベア等の可動部への『耐屈曲ケーブル（ロボットケーブル）』指定による内部断線防止です。以上で第1章を終了します！"
+    ];
+
+    // ユーザーがブラウザ上で差し込んだ実写画像（DataURL）を保持する配列
+    const uploadedPhotos = new Array(16).fill(null);
+    let targetPhotoSlideIdx = -1;
+
+    let currentSlide = 0;
+    let showNotes = true;
+
+    const scalers = document.querySelectorAll('.slide-scaler');
+    const slides = document.querySelectorAll('.slide');
+    const totalSlides = slides.length;
+    const stageWrapper = document.getElementById('stageWrapper');
+    const notesPanel = document.getElementById('notesPanel');
+    const notesText = document.getElementById('notesText');
+    const pageIndicator = document.getElementById('pageIndicator');
+    const topPageBadge = document.getElementById('topPageBadge');
+    const tocSelect = document.getElementById('tocSelect');
+    const hiddenPhotoInput = document.getElementById('hiddenPhotoInput');
+
+    function showToast(message) {
+      const toast = document.getElementById('toastMsg');
+      toast.textContent = message;
+      toast.classList.add('show');
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => {
+        toast.classList.remove('show');
+      }, 4500);
+    }
+
+    function replayLeakAnimation() {
+      const svg = document.getElementById('leakAnimSvg');
+      if (!svg) return;
+      const animatedEls = svg.querySelectorAll('.anim-flow-fwd, .anim-flow-rev, .anim-leak-flow, .anim-motor-rotor, .anim-spark, .anim-frame-charge, .anim-worker-shock, .anim-zap');
+      animatedEls.forEach(el => {
+        el.style.animation = 'none';
+        el.getBoundingClientRect();
+        el.style.animation = '';
+      });
+    }
+
+    // 実写画像差し込み枠のクリック＆ドラッグ＆ドロップ初期化
+    document.querySelectorAll('.photo-slot').forEach(slot => {
+      const idx = parseInt(slot.dataset.slide, 10);
+
+      slot.addEventListener('click', (e) => {
+        if (e.target.classList.contains('photo-clear-btn')) return;
+        targetPhotoSlideIdx = idx;
+        hiddenPhotoInput.value = '';
+        hiddenPhotoInput.click();
+      });
+
+      slot.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        slot.style.background = '#E6F6F7';
+      });
+
+      slot.addEventListener('dragleave', () => {
+        slot.style.background = '';
+      });
+
+      slot.addEventListener('drop', (e) => {
+        e.preventDefault();
+        slot.style.background = '';
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+          loadPhotoIntoSlot(idx, e.dataTransfer.files[0]);
+        }
+      });
+    });
+
+    hiddenPhotoInput.addEventListener('change', (e) => {
+      if (e.target.files && e.target.files[0] && targetPhotoSlideIdx >= 0) {
+        loadPhotoIntoSlot(targetPhotoSlideIdx, e.target.files[0]);
+      }
+    });
+
+    function loadPhotoIntoSlot(slideIdx, file) {
+      if (!file.type.startsWith('image/')) {
+        showToast('画像ファイル（JPG / PNG等）を選択してください');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        uploadedPhotos[slideIdx] = ev.target.result;
+        renderPhotoSlot(slideIdx);
+        showToast(`スライド ${slideIdx + 1} に画像を差し込みました（PPTX・PDF出力にも反映されます）`);
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearPhotoSlot(slideIdx) {
+      uploadedPhotos[slideIdx] = null;
+      renderPhotoSlot(slideIdx);
+      showToast(`スライド ${slideIdx + 1} の画像をクリアしました`);
+    }
+
+    function renderPhotoSlot(slideIdx) {
+      const slot = document.querySelector(`.photo-slot[data-slide="${slideIdx}"]`);
+      if (!slot) return;
+      const dataUrl = uploadedPhotos[slideIdx];
+      const filename = slot.dataset.filename || '';
+      const caption = slot.dataset.caption || '';
+
+      if (dataUrl) {
+        slot.classList.add('has-image');
+        slot.innerHTML = `
+          <img src="${dataUrl}" class="uploaded-photo" alt="${caption}" />
+          <button type="button" class="photo-clear-btn" onclick="clearPhotoSlot(${slideIdx})">✕ 削除</button>
+        `;
+      } else {
+        slot.classList.remove('has-image');
+        slot.innerHTML = `
+          <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+          <div class="photo-slot-desc">${caption}</div>
+          <div class="photo-slot-sub">推奨ファイル：${filename}（クリックまたはドロップで画像挿入）</div>
+        `;
+      }
+    }
+
+    function updateSlide() {
+      scalers.forEach((sc, idx) => {
+        sc.style.display = idx === currentSlide ? 'block' : 'none';
+        slides[idx].classList.toggle('active', idx === currentSlide);
+      });
+
+      if (currentSlide === 5) {
+        replayLeakAnimation();
+      }
+
+      const pageText = `${currentSlide + 1} / ${totalSlides}`;
+      pageIndicator.textContent = pageText;
+      topPageBadge.textContent = pageText;
+      tocSelect.value = String(currentSlide);
+      notesText.textContent = speakerNotes[currentSlide] || '';
+      notesPanel.scrollTop = 0;
+      scaleCurrentSlide();
+    }
+
+    function scaleCurrentSlide() {
+      const activeScaler = scalers[currentSlide];
+      if (!activeScaler) return;
+      const availW = stageWrapper.clientWidth - 24;
+      const availH = stageWrapper.clientHeight - 20;
+      const scale = Math.min(availW / 1280, availH / 720, 1);
+      activeScaler.style.transform = `scale(${scale})`;
+    }
+
+    function jumpToSlide(val) {
+      const idx = parseInt(val, 10);
+      if (!isNaN(idx) && idx >= 0 && idx < totalSlides) {
+        currentSlide = idx;
+        updateSlide();
+      }
+    }
+
+    function nextSlide() {
+      if (currentSlide < totalSlides - 1) {
+        currentSlide++;
+        updateSlide();
+      }
+    }
+
+    function prevSlide() {
+      if (currentSlide > 0) {
+        currentSlide--;
+        updateSlide();
+      }
+    }
+
+    function toggleNotes() {
+      showNotes = !showNotes;
+      notesPanel.classList.toggle('visible', showNotes);
+      const btn = document.getElementById('btnNotes');
+      btn.classList.toggle('active', showNotes);
+      btn.textContent = `発表者ノート: ${showNotes ? 'ON' : 'OFF'}`;
+      setTimeout(scaleCurrentSlide, 10);
+    }
+
+    // SVG要素を高解像度PNG DataURLに変換（PPTX埋め込み用）
+    function svgToPngDataUrl(svgElement, outWidth, outHeight) {
+      return new Promise((resolve, reject) => {
+        try {
+          const cloneSvg = svgElement.cloneNode(true);
+          cloneSvg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+          cloneSvg.setAttribute('width', outWidth);
+          cloneSvg.setAttribute('height', outHeight);
+
+          const svgString = new XMLSerializer().serializeToString(cloneSvg);
+          const svgBlob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
+          const url = URL.createObjectURL(svgBlob);
+
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            canvas.width = outWidth * 2;
+            canvas.height = outHeight * 2;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            URL.revokeObjectURL(url);
+            resolve(canvas.toDataURL('image/png'));
+          };
+          img.onerror = (err) => {
+            URL.revokeObjectURL(url);
+            reject(err);
+          };
+          img.src = url;
+        } catch (err) {
+          reject(err);
+        }
+      });
+    }
+
+    // PowerPoint (.pptx) ファイル生成・ダウンロード
+    async function exportToPPTX() {
+      const btnPptx = document.getElementById('btnPptx');
+      const btnPdf = document.getElementById('btnPdf');
+      const modal = document.getElementById('exportModal');
+      const modalTitle = document.getElementById('exportModalTitle');
+      const modalDesc = document.getElementById('exportModalDesc');
+      const progressFill = document.getElementById('exportProgressFill');
+
+      if (typeof window.PptxGenJS !== 'function') {
+        showToast('PowerPoint生成ライブラリの読み込みに失敗しました。通信環境をご確認ください');
+        return;
+      }
+
+      btnPptx.disabled = true;
+      btnPdf.disabled = true;
+      modal.classList.add('active');
+      progressFill.style.width = '0%';
+      modalTitle.textContent = `PowerPoint (.pptx) を生成中... (1 / ${totalSlides})`;
+      modalDesc.textContent = '編集可能なテキスト・図解・画像差し込み枠・発表者ノートを書き出しています。';
+
+      try {
+        const pptx = new window.PptxGenJS();
+        pptx.layout = 'LAYOUT_WIDE'; // 13.333 x 7.5 inches (16:9)
+        pptx.title = '第1回 PLC勉強会【導入〜第1章：心臓・血管（電源・電線）】';
+        pptx.subject = '生産技術・設備保全向け PLC・制御盤入門セミナー';
+
+        for (let i = 0; i < totalSlides; i++) {
+          modalTitle.textContent = `PowerPoint (.pptx) を生成中... (${i + 1} / ${totalSlides})`;
+          progressFill.style.width = `${Math.round(((i + 1) / totalSlides) * 100)}%`;
+          await new Promise(resolve => setTimeout(resolve, 20));
+
+          const domSlide = slides[i];
+          const slide = pptx.addSlide();
+          slide.background = { color: 'FFFFFF' };
+
+          // 1. 最上部アクセントバー
+          slide.addShape(pptx.ShapeType.rect, {
+            x: 0, y: 0, w: 13.333, h: 0.08,
+            fill: { color: '009FA8' },
+            line: { color: '009FA8', width: 0 }
+          });
+
+          const contentLeft = domSlide.querySelector('.content-left');
+          let curY = 1.22;
+          const leftX = 0.45;
+          const leftW = 7.45;
+
+          if (i === 0) {
+            // 表紙スライド専用レイアウト
+            const pillTxt = domSlide.querySelector('.cover-pill')?.textContent.trim() || '';
+            const mainTitleTxt = domSlide.querySelector('.cover-main-title')?.textContent.trim() || '';
+            const subTitleTxt = domSlide.querySelector('.cover-sub-title')?.textContent.trim() || '';
+            const metaSpans = domSlide.querySelectorAll('.cover-meta span');
+
+            slide.addShape(pptx.ShapeType.roundRect, {
+              x: leftX, y: 0.55, w: 5.8, h: 0.36,
+              rectRadius: 0.06,
+              fill: { color: '009FA8' },
+              line: { color: '009FA8', width: 0 }
+            });
+            slide.addText(pillTxt, {
+              x: leftX + 0.1, y: 0.55, w: 5.6, h: 0.36,
+              fontSize: 12, bold: true, color: 'FFFFFF',
+              fontFace: 'Meiryo', valign: 'middle'
+            });
+
+            slide.addText(mainTitleTxt, {
+              x: leftX, y: 1.15, w: leftW, h: 1.35,
+              fontSize: 25, bold: true, color: '1E293B',
+              fontFace: 'Meiryo', valign: 'middle', lineSpacingMultiple: 1.25
+            });
+
+            slide.addShape(pptx.ShapeType.rect, {
+              x: leftX, y: 2.75, w: leftW, h: 1.35,
+              fill: { color: 'F2FBFB' },
+              line: { color: 'F2FBFB', width: 0 }
+            });
+            slide.addShape(pptx.ShapeType.rect, {
+              x: leftX, y: 2.75, w: 0.08, h: 1.35,
+              fill: { color: '009FA8' },
+              line: { color: '009FA8', width: 0 }
+            });
+            slide.addText(subTitleTxt, {
+              x: leftX + 0.18, y: 2.82, w: leftW - 0.3, h: 1.2,
+              fontSize: 13.5, bold: true, color: '007A82',
+              fontFace: 'Meiryo', valign: 'middle', lineSpacingMultiple: 1.3
+            });
+
+            slide.addShape(pptx.ShapeType.line, {
+              x: leftX, y: 4.35, w: leftW, h: 0,
+              line: { color: 'E2E8F0', width: 1.5 }
+            });
+
+            const metaLines = Array.from(metaSpans).map(sp => ({
+              text: sp.textContent.trim() + '\n',
+              options: { fontSize: 12, color: '475569' }
+            }));
+            slide.addText(metaLines, {
+              x: leftX, y: 4.5, w: leftW, h: 1.8,
+              fontFace: 'Meiryo', valign: 'top', lineSpacingMultiple: 1.45
+            });
+          } else {
+            // 通常スライドヘッダー
+            const badgeText = domSlide.querySelector('.chapter-badge')?.textContent.trim() || '';
+            const titleText = domSlide.querySelector('.slide-title')?.textContent.trim() || '';
+
+            slide.addShape(pptx.ShapeType.roundRect, {
+              x: 0.45, y: 0.22, w: 5.8, h: 0.28,
+              rectRadius: 0.05,
+              fill: { color: 'E6F6F7' },
+              line: { color: '009FA8', width: 0.75 }
+            });
+            slide.addText(badgeText, {
+              x: 0.52, y: 0.22, w: 5.66, h: 0.28,
+              fontSize: 10.5, bold: true, color: '007A82',
+              fontFace: 'Meiryo', valign: 'middle'
+            });
+
+            slide.addText(titleText, {
+              x: 0.45, y: 0.54, w: 11.4, h: 0.48,
+              fontSize: 19.5, bold: true, color: '1E293B',
+              fontFace: 'Meiryo', valign: 'middle'
+            });
+
+            slide.addText(`${i + 1} / ${totalSlides}`, {
+              x: 11.95, y: 0.58, w: 0.95, h: 0.36,
+              fontSize: 11, bold: true, color: '64748B',
+              fontFace: 'Meiryo', align: 'right', valign: 'middle'
+            });
+
+            slide.addShape(pptx.ShapeType.line, {
+              x: 0.45, y: 1.08, w: 12.43, h: 0,
+              line: { color: 'E2E8F0', width: 1.5 }
+            });
+
+            // 左側テキストコンテンツの構造化抽出・配置
+            if (contentLeft) {
+              Array.from(contentLeft.children).forEach(child => {
+                if (child.classList.contains('key-box')) {
+                  const isDanger = child.classList.contains('danger-box');
+                  const isWarn = child.classList.contains('warn-box');
+                  const bgCol = isDanger ? 'FEF2F2' : (isWarn ? 'FFFBEB' : 'F2FBFB');
+                  const barCol = isDanger ? 'DC2626' : (isWarn ? 'D97706' : '009FA8');
+
+                  const kbTitle = child.querySelector('.key-box-title')?.textContent.trim() || '';
+                  const kbText = child.querySelector('.key-box-text')?.textContent.trim() || '';
+                  const linesEst = Math.max(2, Math.ceil(kbText.length / 36));
+                  const boxH = 0.34 + linesEst * 0.25;
+
+                  slide.addShape(pptx.ShapeType.rect, {
+                    x: leftX, y: curY, w: leftW, h: boxH,
+                    fill: { color: bgCol },
+                    line: { color: bgCol, width: 0 }
+                  });
+                  slide.addShape(pptx.ShapeType.rect, {
+                    x: leftX, y: curY, w: 0.07, h: boxH,
+                    fill: { color: barCol },
+                    line: { color: barCol, width: 0 }
+                  });
+                  slide.addText([
+                    { text: kbTitle + '\n', options: { fontSize: 11, bold: true, color: barCol } },
+                    { text: kbText, options: { fontSize: 12, bold: true, color: '1E293B' } }
+                  ], {
+                    x: leftX + 0.14, y: curY + 0.04, w: leftW - 0.22, h: boxH - 0.08,
+                    fontFace: 'Meiryo', valign: 'middle', lineSpacingMultiple: 1.2
+                  });
+                  curY += boxH + 0.12;
+
+                } else if (child.tagName === 'P') {
+                  const pText = child.textContent.trim();
+                  const linesEst = Math.max(1, Math.ceil(pText.length / 40));
+                  const pH = linesEst * 0.26 + 0.08;
+                  slide.addText(pText, {
+                    x: leftX, y: curY, w: leftW, h: pH,
+                    fontSize: 12.5, bold: true, color: '1E293B',
+                    fontFace: 'Meiryo', valign: 'top', lineSpacingMultiple: 1.2
+                  });
+                  curY += pH + 0.08;
+
+                } else if (child.classList.contains('section-group')) {
+                  const heading = child.querySelector('.group-heading')?.textContent.trim() || '';
+                  slide.addText('▌ ' + heading, {
+                    x: leftX, y: curY, w: leftW, h: 0.30,
+                    fontSize: 13.5, bold: true, color: '007A82',
+                    fontFace: 'Meiryo', valign: 'middle'
+                  });
+                  curY += 0.32;
+
+                  const listEl = child.querySelector('ul');
+                  if (listEl) {
+                    curY = renderListToPptx(pptx, slide, listEl, leftX, curY, leftW);
+                  }
+
+                } else if (child.tagName === 'UL') {
+                  curY = renderListToPptx(pptx, slide, child, leftX, curY, leftW);
+                }
+              });
+            }
+          }
+
+          // 右上：SVG図解を高解像度PNG化して配置
+          const svgEl = domSlide.querySelector('.diagram-box svg');
+          if (svgEl) {
+            const svgPng = await svgToPngDataUrl(svgEl, 840, 660);
+            slide.addShape(pptx.ShapeType.roundRect, {
+              x: 8.10, y: 1.22, w: 4.78, h: 3.75,
+              rectRadius: 0.08,
+              fill: { color: 'FFFFFF' },
+              line: { color: 'E2E8F0', width: 1 }
+            });
+            slide.addImage({
+              data: svgPng,
+              x: 8.15, y: 1.26, w: 4.68, h: 3.67
+            });
+          }
+
+          // 右下：実写画像差し込みスペース
+          const photoSlot = domSlide.querySelector('.photo-slot');
+          const userPhotoData = uploadedPhotos[i];
+          const pFilename = photoSlot?.dataset.filename || '';
+          const pCaption = photoSlot?.dataset.caption || '実写写真差し込みスペース';
+
+          if (userPhotoData) {
+            slide.addImage({
+              data: userPhotoData,
+              x: 8.10, y: 5.08, w: 4.78, h: 1.88,
+              sizing: { type: 'contain', w: 4.78, h: 1.88 }
+            });
+          } else {
+            slide.addShape(pptx.ShapeType.roundRect, {
+              x: 8.10, y: 5.08, w: 4.78, h: 1.88,
+              rectRadius: 0.08,
+              fill: { color: 'F8FAFC' },
+              line: { color: '009FA8', width: 1.75, dashType: 'dash' }
+            });
+            slide.addText([
+              { text: '📷 【実写写真 差し込みスペース】\n', options: { fontSize: 11, bold: true, color: '007A82' } },
+              { text: pCaption + '\n', options: { fontSize: 10.5, bold: true, color: '1E293B' } },
+              { text: `推奨画像：${pFilename}（この枠を削除して写真を挿入）`, options: { fontSize: 9, color: '64748B' } }
+            ], {
+              x: 8.20, y: 5.14, w: 4.58, h: 1.76,
+              fontFace: 'Meiryo', align: 'center', valign: 'middle', lineSpacingMultiple: 1.25
+            });
+          }
+
+          // フッター
+          slide.addText('生産技術・設備担当者向け PLC・制御盤入門セミナー（第1回：導入〜第1章）', {
+            x: 0.45, y: 7.12, w: 8.5, h: 0.25,
+            fontSize: 9.5, color: '64748B', fontFace: 'Meiryo'
+          });
+          slide.addText(`${i + 1} / ${totalSlides}`, {
+            x: 11.5, y: 7.12, w: 1.38, h: 0.25,
+            fontSize: 9.5, color: '64748B', fontFace: 'Meiryo', align: 'right'
+          });
+
+          // 発表者ノート（Speaker Notes）
+          if (speakerNotes[i]) {
+            slide.addNotes(speakerNotes[i]);
+          }
+        }
+
+        await pptx.writeFile({ fileName: 'PLC_Seminar_Vol1_Ch1_Power_Wires.pptx' });
+        showToast('PowerPoint (.pptx) のダウンロードを開始しました！');
+      } catch (err) {
+        console.error('PPTX generation failed:', err);
+        showToast('PowerPoint生成中にエラーが発生しました');
+      } finally {
+        modal.classList.remove('active');
+        btnPptx.disabled = false;
+        btnPdf.disabled = false;
+      }
+    }
+
+    function renderListToPptx(pptx, slide, ulEl, leftX, startY, leftW) {
+      let curY = startY;
+      const isStepList = ulEl.classList.contains('step-list');
+      const items = Array.from(ulEl.children);
+
+      items.forEach((li, idx) => {
+        const subNote = li.querySelector('.sub-note');
+        const subText = subNote ? subNote.textContent.trim() : '';
+        let mainText = li.textContent.trim();
+        if (subText) {
+          mainText = mainText.replace(subText, '').trim();
+        }
+        if (isStepList) {
+          const numSpan = li.querySelector('.step-num');
+          if (numSpan) {
+            const nTxt = numSpan.textContent.trim();
+            if (mainText.startsWith(nTxt)) {
+              mainText = mainText.slice(nTxt.length).trim();
+            }
+          }
+        }
+
+        const totalChars = mainText.length + subText.length;
+        const linesEst = Math.max(2, Math.ceil(totalChars / 40));
+        const itemH = Math.min(1.25, linesEst * 0.22 + 0.12);
+
+        if (isStepList) {
+          const isHighlight = li.classList.contains('highlight-step');
+          slide.addShape(pptx.ShapeType.roundRect, {
+            x: leftX, y: curY, w: leftW, h: itemH,
+            rectRadius: 0.06,
+            fill: { color: isHighlight ? 'F2FBFB' : 'F8FAFC' },
+            line: { color: isHighlight ? '009FA8' : 'E2E8F0', width: 1 }
+          });
+
+          const runs = [
+            { text: `${idx + 1}. ${mainText}`, options: { fontSize: 11.5, bold: true, color: '1E293B' } }
+          ];
+          if (subText) {
+            runs.push({ text: '\n' + subText, options: { fontSize: 10.5, bold: false, color: '475569' } });
+          }
+
+          slide.addText(runs, {
+            x: leftX + 0.12, y: curY + 0.03, w: leftW - 0.24, h: itemH - 0.06,
+            fontFace: 'Meiryo', valign: 'middle', lineSpacingMultiple: 1.15
+          });
+          curY += itemH + 0.07;
+        } else {
+          const runs = [
+            { text: '● ' + mainText, options: { fontSize: 12, bold: true, color: '1E293B' } }
+          ];
+          if (subText) {
+            runs.push({ text: '\n   ' + subText, options: { fontSize: 10.8, bold: false, color: '475569' } });
+          }
+          slide.addText(runs, {
+            x: leftX, y: curY, w: leftW, h: itemH,
+            fontFace: 'Meiryo', valign: 'top', lineSpacingMultiple: 1.18
+          });
+          curY += itemH + 0.06;
+        }
+      });
+
+      return curY;
+    }
+
+    // PDF直接生成・ダウンロード
+    async function exportToPDF() {
+      const btnPdf = document.getElementById('btnPdf');
+      const btnPptx = document.getElementById('btnPptx');
+      const modal = document.getElementById('exportModal');
+      const modalTitle = document.getElementById('exportModalTitle');
+      const modalDesc = document.getElementById('exportModalDesc');
+      const progressFill = document.getElementById('exportProgressFill');
+
+      if (typeof window.html2canvas !== 'function' || !window.jspdf || !window.jspdf.jsPDF) {
+        showToast('PDFライブラリの読み込みに失敗しました。印刷画面を起動します（Ctrl+P / Cmd+P でPDF保存も可能です）');
+        setTimeout(() => {
+          try { window.print(); } catch (e) {}
+        }, 400);
+        return;
+      }
+
+      btnPdf.disabled = true;
+      btnPptx.disabled = true;
+      modal.classList.add('active');
+      progressFill.style.width = '0%';
+      modalTitle.textContent = `PDFを生成しています... (1 / ${totalSlides})`;
+      modalDesc.textContent = '全16ページを高画質レイアウトで書き出しています。そのままお待ちください。';
+
+      const sandbox = document.createElement('div');
+      sandbox.style.position = 'fixed';
+      sandbox.style.left = '-9999px';
+      sandbox.style.top = '0';
+      sandbox.style.width = '1280px';
+      sandbox.style.height = '720px';
+      sandbox.style.overflow = 'hidden';
+      sandbox.style.background = '#FFFFFF';
+      sandbox.style.zIndex = '-1';
+      document.body.appendChild(sandbox);
+
+      try {
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF({
+          orientation: 'landscape',
+          unit: 'px',
+          format: [1280, 720],
+          compress: true
+        });
+
+        for (let i = 0; i < totalSlides; i++) {
+          modalTitle.textContent = `PDFを生成しています... (${i + 1} / ${totalSlides})`;
+          progressFill.style.width = `${Math.round(((i + 1) / totalSlides) * 100)}%`;
+
+          await new Promise(resolve => setTimeout(resolve, 25));
+
+          sandbox.innerHTML = '';
+          const clone = slides[i].cloneNode(true);
+          clone.style.display = 'flex';
+          clone.style.transform = 'none';
+          clone.style.width = '1280px';
+          clone.style.height = '720px';
+          clone.querySelectorAll('.photo-clear-btn').forEach(el => {
+            el.style.display = 'none';
+          });
+          sandbox.appendChild(clone);
+
+          const canvas = await window.html2canvas(clone, {
+            scale: 2,
+            useCORS: true,
+            backgroundColor: '#FFFFFF',
+            width: 1280,
+            height: 720,
+            windowWidth: 1280,
+            windowHeight: 720,
+            logging: false
+          });
+
+          const imgData = canvas.toDataURL('image/jpeg', 0.94);
+          if (i > 0) {
+            pdf.addPage([1280, 720], 'landscape');
+          }
+          pdf.addImage(imgData, 'JPEG', 0, 0, 1280, 720);
+        }
+
+        pdf.save('PLC_Seminar_Vol1_Ch1_Power_Wires.pdf');
+        showToast('PDFのダウンロードを開始しました（PLC_Seminar_Vol1_Ch1_Power_Wires.pdf）');
+      } catch (err) {
+        console.error('PDF generation failed:', err);
+        showToast('PDF生成中にエラーが発生しました。Ctrl+P / Cmd+P でPDF保存も可能です');
+        try { window.print(); } catch (e) {}
+      } finally {
+        if (sandbox.parentNode) {
+          sandbox.parentNode.removeChild(sandbox);
+        }
+        modal.classList.remove('active');
+        btnPdf.disabled = false;
+        btnPptx.disabled = false;
+      }
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (document.activeElement === tocSelect) return;
+      if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+        e.preventDefault();
+        nextSlide();
+      } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+        e.preventDefault();
+        prevSlide();
+      }
+    });
+
+    window.addEventListener('resize', scaleCurrentSlide);
+
+    // 初期化
+    updateSlide();
+  </script>
+</body>
+</html>

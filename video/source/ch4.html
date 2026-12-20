@@ -1,0 +1,2765 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>第1回 PLC勉強会【第4章：触覚・目（スイッチ・センサ類）】</title>
+  <!-- Google Fonts: Noto Sans JP -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <!-- PDF直接生成用ライブラリ (html2canvas & jsPDF) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <!-- PowerPoint (.pptx) 直接生成用ライブラリ (PptxGenJS) -->
+  <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
+  <style>
+    :root {
+      --bg-stage: #F1F5F9;
+      --bg-slide: #FFFFFF;
+      --text-main: #1E293B;
+      --text-sub: #475569;
+      --text-muted: #64748B;
+      --accent: #009FA8;
+      --accent-dark: #007A82;
+      --accent-light: #E6F6F7;
+      --accent-tint: #F2FBFB;
+      --border-light: #CBD5E1;
+      --border-subtle: #E2E8F0;
+      --danger: #DC2626;
+      --danger-light: #FEF2F2;
+      --warn: #D97706;
+      --warn-light: #FFFBEB;
+      --success: #16A34A;
+      --success-light: #F0FDF4;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', 'Meiryo', sans-serif;
+      background-color: var(--bg-stage);
+      color: var(--text-main);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* 上部ナビゲーションバー */
+    .toolbar {
+      min-height: 56px;
+      background: #FFFFFF;
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 8px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      z-index: 100;
+      flex-shrink: 0;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+    }
+
+    .toolbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .toolbar-badge {
+      background: var(--accent);
+      color: #FFFFFF;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 6px;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+
+    .toolbar-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .toolbar-right {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .toc-select {
+      background: #FFFFFF;
+      border: 1.5px solid var(--border-light);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 6px;
+      max-width: 310px;
+      cursor: pointer;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .toc-select:hover,
+    .toc-select:focus {
+      border-color: var(--accent);
+    }
+
+    .btn {
+      background: #FFFFFF;
+      border: 1.5px solid var(--border-light);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 6px 11px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-tint);
+    }
+
+    .btn.active {
+      background: var(--accent-light);
+      border-color: var(--accent);
+      color: var(--accent-dark);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+      box-shadow: 0 2px 6px rgba(0, 159, 168, 0.25);
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-dark);
+      border-color: var(--accent-dark);
+      color: #FFFFFF;
+    }
+
+    .btn-pptx {
+      background: #D97706;
+      border-color: #D97706;
+      color: #FFFFFF;
+      box-shadow: 0 2px 6px rgba(217, 119, 6, 0.25);
+    }
+
+    .btn-pptx:hover {
+      background: #B45309;
+      border-color: #B45309;
+      color: #FFFFFF;
+    }
+
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .page-counter-pill {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent-dark);
+      background: var(--accent-light);
+      padding: 6px 10px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    /* メインステージ */
+    .stage-wrapper {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .slide-scaler {
+      width: 1280px;
+      height: 720px;
+      transform-origin: center center;
+      box-shadow: 0 14px 40px rgba(15, 23, 42, 0.12);
+      background: var(--bg-slide);
+      border-radius: 8px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    /* 個別スライド共通レイアウト (1280x720 = 16:9) */
+    .slide {
+      width: 1280px;
+      height: 720px;
+      background: #FFFFFF;
+      position: relative;
+      display: none;
+      flex-direction: column;
+      padding: 28px 42px 20px 42px;
+    }
+
+    .slide.active {
+      display: flex;
+    }
+
+    .slide::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 8px;
+      background: var(--accent);
+    }
+
+    /* スライドヘッダー */
+    .slide-header {
+      margin-bottom: 14px;
+      border-bottom: 2px solid var(--border-subtle);
+      padding-bottom: 8px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      flex-shrink: 0;
+    }
+
+    .slide-header-left {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .chapter-badge {
+      display: inline-block;
+      background: var(--accent-light);
+      color: var(--accent-dark);
+      border: 1px solid rgba(0, 159, 168, 0.3);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 2px 10px;
+      border-radius: 5px;
+      width: fit-content;
+      letter-spacing: 0.03em;
+    }
+
+    .slide-title {
+      font-size: 25.5px;
+      font-weight: 800;
+      color: var(--text-main);
+      line-height: 1.25;
+      letter-spacing: -0.01em;
+    }
+
+    .slide-num-badge {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-muted);
+      background: #F8FAFC;
+      border: 1px solid var(--border-subtle);
+      padding: 4px 12px;
+      border-radius: 20px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* メインコンテンツ2カラム */
+    .slide-body {
+      flex: 1;
+      display: flex;
+      align-items: stretch;
+      justify-content: space-between;
+      gap: 26px;
+      min-height: 0;
+    }
+
+    /* 左側：具体的解説テキストエリア */
+    .content-left {
+      width: 58%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      height: 100%;
+    }
+
+    /* 右側：図解（上段）＋ 実写画像差し込み枠（下段） */
+    .visual-right-col {
+      width: 40%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      height: 100%;
+      flex-shrink: 0;
+    }
+
+    .diagram-box {
+      width: 100%;
+      height: 368px;
+      background: #FFFFFF;
+      border: 1.5px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+      overflow: hidden;
+    }
+
+    /* 実写画像 差し込みスペース */
+    .photo-slot {
+      width: 100%;
+      height: 174px;
+      background: #F8FAFC;
+      border: 2px dashed #009FA8;
+      border-radius: 10px;
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 5px;
+      cursor: pointer;
+      position: relative;
+      transition: all 0.15s ease;
+      overflow: hidden;
+    }
+
+    .photo-slot:hover {
+      background: var(--accent-tint);
+      border-color: var(--accent-dark);
+    }
+
+    .photo-slot.has-image {
+      border-style: solid;
+      border-color: var(--border-subtle);
+      padding: 0;
+      background: #0F172A;
+    }
+
+    .photo-slot img.uploaded-photo {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .photo-slot-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--accent);
+      color: #FFFFFF;
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 4px;
+      letter-spacing: 0.03em;
+    }
+
+    .photo-slot-desc {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-main);
+      line-height: 1.35;
+    }
+
+    .photo-slot-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .photo-clear-btn {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      background: rgba(15, 23, 42, 0.78);
+      color: #FFFFFF;
+      border: none;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 4px;
+      cursor: pointer;
+      z-index: 10;
+    }
+
+    .photo-clear-btn:hover {
+      background: var(--danger);
+    }
+
+    /* テキスト強調・カードコンポーネント */
+    .accent {
+      color: var(--accent-dark);
+      font-weight: 800;
+    }
+
+    .danger {
+      color: var(--danger);
+      font-weight: 800;
+    }
+
+    .warn {
+      color: var(--warn);
+      font-weight: 800;
+    }
+
+    .key-box {
+      background: var(--accent-tint);
+      border-left: 5px solid var(--accent);
+      padding: 10px 15px;
+      border-radius: 0 8px 8px 0;
+    }
+
+    .key-box.danger-box {
+      background: var(--danger-light);
+      border-left-color: var(--danger);
+    }
+
+    .key-box.warn-box {
+      background: var(--warn-light);
+      border-left-color: var(--warn);
+    }
+
+    .key-box-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--accent-dark);
+      margin-bottom: 3px;
+    }
+
+    .key-box.danger-box .key-box-title {
+      color: var(--danger);
+    }
+
+    .key-box.warn-box .key-box-title {
+      color: var(--warn);
+    }
+
+    .key-box-text {
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--text-main);
+      line-height: 1.48;
+    }
+
+    .bullet-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .bullet-list li {
+      position: relative;
+      padding-left: 20px;
+      font-size: 16.5px;
+      line-height: 1.45;
+      color: var(--text-main);
+    }
+
+    .bullet-list li::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 8px;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    .bullet-list.danger-list li::before {
+      background: var(--danger);
+    }
+
+    .sub-note {
+      display: block;
+      font-size: 14.5px;
+      color: var(--text-sub);
+      margin-top: 2px;
+      line-height: 1.45;
+    }
+
+    .section-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .group-heading {
+      font-size: 17.5px;
+      font-weight: 800;
+      color: var(--accent-dark);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .group-heading::before {
+      content: "";
+      display: inline-block;
+      width: 4px;
+      height: 18px;
+      background: var(--accent);
+      border-radius: 2px;
+    }
+
+    .step-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .step-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      font-size: 15.5px;
+      line-height: 1.42;
+      padding: 8px 12px;
+      background: #F8FAFC;
+      border: 1.5px solid var(--border-subtle);
+      border-radius: 8px;
+    }
+
+    .step-list li.highlight-step {
+      background: var(--accent-tint);
+      border-color: var(--accent);
+    }
+
+    .step-num {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #FFFFFF;
+      font-size: 13px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .detail-card {
+      background: #F8FAFC;
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 9px 13px;
+      font-size: 14.5px;
+      line-height: 1.45;
+      color: var(--text-main);
+    }
+
+    .detail-card strong.card-label {
+      display: block;
+      font-size: 14.5px;
+      color: var(--accent-dark);
+      margin-bottom: 2px;
+    }
+
+    /* フッター */
+    .slide-footer {
+      height: 20px;
+      margin-top: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    /* 発表者ノート（講師トーク台本パネル） */
+    .notes-panel {
+      width: 100%;
+      max-width: 1280px;
+      background: #FFFFFF;
+      border-top: 3px solid var(--accent);
+      padding: 10px 24px;
+      box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.06);
+      flex-shrink: 0;
+      display: none;
+      max-height: 145px;
+      overflow-y: auto;
+    }
+
+    .notes-panel.visible {
+      display: block;
+    }
+
+    .notes-header {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--accent-dark);
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .notes-text {
+      font-size: 15px;
+      line-height: 1.58;
+      color: var(--text-main);
+      white-space: pre-line;
+    }
+
+    /* 下部ナビゲーション */
+    .bottom-nav {
+      height: 42px;
+      background: #FFFFFF;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      flex-shrink: 0;
+    }
+
+    .page-indicator {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-main);
+      min-width: 80px;
+      text-align: center;
+    }
+
+    /* 生成進捗モーダル */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.6);
+      backdrop-filter: blur(2px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+    }
+
+    .modal-backdrop.active {
+      display: flex;
+    }
+
+    .modal-card {
+      background: #FFFFFF;
+      border-radius: 12px;
+      padding: 28px 36px;
+      width: 430px;
+      max-width: 90vw;
+      box-shadow: 0 20px 45px rgba(15, 23, 42, 0.25);
+      text-align: center;
+      border-top: 6px solid var(--accent);
+    }
+
+    .modal-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--text-main);
+      margin-bottom: 10px;
+    }
+
+    .modal-desc {
+      font-size: 14.5px;
+      color: var(--text-sub);
+      margin-bottom: 18px;
+    }
+
+    .progress-bar-bg {
+      width: 100%;
+      height: 12px;
+      background: #E2E8F0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.15s ease;
+    }
+
+    /* トースト通知 */
+    .toast {
+      position: fixed;
+      bottom: 60px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #1E293B;
+      color: #FFFFFF;
+      padding: 12px 22px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.25);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 10000;
+      border-left: 4px solid var(--accent);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media print {
+      body {
+        background: #FFFFFF;
+        height: auto;
+        overflow: visible;
+        display: block;
+      }
+      .toolbar, .bottom-nav, .notes-panel, .modal-backdrop, .toast, .photo-clear-btn {
+        display: none !important;
+      }
+      .stage-wrapper {
+        padding: 0;
+        display: block;
+      }
+      .slide-scaler {
+        width: 1280px !important;
+        height: 720px !important;
+        transform: none !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        page-break-after: always;
+        break-after: page;
+        display: block !important;
+      }
+      .slide {
+        display: flex !important;
+      }
+      @page {
+        size: 1280px 720px;
+        margin: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 画像選択用インプット（非表示） -->
+  <input type="file" id="hiddenPhotoInput" accept="image/*" style="display: none;" />
+
+  <!-- 上部ツールバー -->
+  <header class="toolbar">
+    <div class="toolbar-left">
+      <span class="toolbar-badge">第1回勉強会・第4章</span>
+      <span class="toolbar-title">触覚・目（スイッチ・センサ類）詳細解説版</span>
+    </div>
+    <div class="toolbar-right">
+      <span class="page-counter-pill" id="topPageBadge">1 / 15</span>
+      <select class="toc-select" id="tocSelect" aria-label="スライド目次" onchange="jumpToSlide(this.value)">
+        <option value="0">1. 【第4章】全体像：触覚・目（スイッチ・センサ類）の役割</option>
+        <option value="1">2. 【基本①】操作スイッチ・表示灯（モーメンタリ・非常停止）</option>
+        <option value="2">3. 【基本②】リミットスイッチ（物理的に触れて検知する）</option>
+        <option value="3">4. 【基本③】近接センサ（金属を触れずに検知する）</option>
+        <option value="4">5. 【基本④】光電センサ・ファイバセンサ（3つの検出方式）</option>
+        <option value="5">6. 【実務調整①】ファイバ・光電センサの「しきい値設定」基準</option>
+        <option value="6">7. 【基本⑤】オートスイッチ（エアシリンダの位置検知）</option>
+        <option value="7">8. 【実務調整②】シリンダセンサの「正しい調整位置」</option>
+        <option value="8">9. 【基本⑥】数値を測るセンサと「2大判定モード」</option>
+        <option value="9">10. 【基本⑦】命を守る安全センサ（ライトカーテン・安全ドア）</option>
+        <option value="10">11. 【選定・設定①】「NO」か「NC」か？（フェイルセーフ設計）</option>
+        <option value="11">12. 【選定・設定②】センサの「2線式」と「3線式」の違い</option>
+        <option value="12">13. 【選定・設定③】光電・近接センサの選定ミス防止4視点</option>
+        <option value="13">14. 【トラブル①】センサLEDの読み方 ＆ 断線一発切り分け術</option>
+        <option value="14">15. 【トラブル②】現場で頻発するセンサ誤動作ワースト5</option>
+      </select>
+      <button class="btn active" id="btnNotes" onclick="toggleNotes()">発表者ノート: ON</button>
+      <button class="btn btn-pptx" id="btnPptx" onclick="exportToPPTX()">PPTX保存</button>
+      <button class="btn btn-primary" id="btnPdf" onclick="exportToPDF()">PDF保存</button>
+    </div>
+  </header>
+
+  <!-- メインステージ -->
+  <main class="stage-wrapper" id="stageWrapper">
+
+    <!-- =========================================================
+         スライド 1：【第4章】全体像
+    ========================================================= -->
+    <div class="slide-scaler" data-index="0">
+      <section class="slide active">
+        <header class="slide-header">
+          <div class="slide-header-left">
+            <span class="chapter-badge">第4章 ｜ 触覚・目（スイッチ・センサ類）全体像</span>
+            <h2 class="slide-title">【第4章】触覚・目（スイッチ・センサ類）の役割と流れ</h2>
+          </div>
+          <span class="slide-num-badge">1 / 15</span>
+        </header>
+        <div class="slide-body">
+          <div class="content-left">
+            <div class="key-box">
+              <div class="key-box-title">現場トラブル（チョコ停・異常停止）の約7〜8割はここで起きる！</div>
+              <div class="key-box-text">人の操作や、ワークの有無・位置・圧力・危険などを現場の最前線で感知し、<span class="accent">電気信号（DC24VのON/OFFや数値）</span>に変えてPLC入力ユニットへ届ける「五感」の部品群です。</div>
+            </div>
+            <ul class="step-list">
+              <li class="highlight-step">
+                <span class="step-num">1</span>
+                <div>
+                  <strong>人が操作するスイッチ（操作盤・BOX）：</strong>
+                  <span class="sub-note">押しボタン、セレクタスイッチ、非常停止スイッチなど、作業者の意思を伝える窓口。</span>
+                </div>
+              </li>
+              <li>
+                <span class="step-num">2</span>
+                <div>
+                  <strong>触れて／磁力で検知するセンサ：</strong>
+                  <span class="sub-note">リミットスイッチ（機械接触）、オートスイッチ（エアシリンダのピストン磁石検知）。</span>
+                </div>
+              </li>
+              <li class="highlight-step">
+                <span class="step-num">3</span>
+                <div>
+                  <strong>触れずに検知するセンサ（非接触）：</strong>
+                  <span class="sub-note">近接センサ（金属検知）、光電・ファイバセンサ（光によるワーク有無・通過検知）。</span>
+                </div>
+              </li>
+              <li>
+                <span class="step-num">4</span>
+                <div>
+                  <strong>数値を測るセンサ ＆ 命を守る安全センサ：</strong>
+                  <span class="sub-note">圧力・変位センサ（公差判定） ／ ライトカーテン・安全ドアスイッチ（緊急停止）。</span>
+                </div>
+              </li>
+            </ul>
+          </div>
+          <div class="visual-right-col">
+            <div class="diagram-box">
+              <svg viewBox="0 0 420 330" width="100%" height="100%">
+                <text x="210" y="20" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">現場の五感（スイッチ・センサ）➔ PLC入力マップ</text>
+
+                <rect x="16" y="34" width="234" height="46" rx="6" fill="#F2FBFB" stroke="#009FA8" stroke-width="1.8"/>
+                <text x="133" y="53" font-size="11.5" font-weight="bold" fill="#007A82" text-anchor="middle">① 操作スイッチ・非常停止</text>
+                <text x="133" y="70" font-size="10" fill="#475569" text-anchor="middle">起動・停止・モード切替・緊急停止</text>
+
+                <rect x="16" y="88" width="234" height="46" rx="6" fill="#F8FAFC" stroke="#64748B" stroke-width="1.5"/>
+                <text x="133" y="107" font-size="11.5" font-weight="bold" fill="#1E293B" text-anchor="middle">② リミットSW・オートSW</text>
+                <text x="133" y="124" font-size="10" fill="#475569" text-anchor="middle">台車接触・エアシリンダ前進/後退端</text>
+
+                <rect x="16" y="142" width="234" height="46" rx="6" fill="#F2FBFB" stroke="#009FA8" stroke-width="1.8"/>
+                <text x="133" y="161" font-size="11.5" font-weight="bold" fill="#007A82" text-anchor="middle">③ 近接センサ・光電センサ</text>
+                <text x="133" y="178" font-size="10" fill="#475569" text-anchor="middle">金属治具確認・ワーク有無・通過検知</text>
+
+                <rect x="16" y="196" width="234" height="46" rx="6" fill="#FFFBEB" stroke="#D97706" stroke-width="1.5"/>
+                <text x="133" y="215" font-size="11.5" font-weight="bold" fill="#D97706" text-anchor="middle">④ 圧力センサ・変位センサ</text>
+                <text x="133" y="232" font-size="10" fill="#475569" text-anchor="middle">真空吸着確認・部品高さ/厚み公差判定</text>
+
+                <rect x="16" y="250" width="234" height="46" rx="6" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.8"/>
+                <text x="133" y="269" font-size="11.5" font-weight="bold" fill="#DC2626" text-anchor="middle">⑤ 安全ライトカーテン・安全扉</text>
+                <text x="133" y="286" font-size="10" fill="#475569" text-anchor="middle">作業者の侵入検知（安全リレーへ出力）</text>
+
+                <path d="M 250 57 L 278 57 L 278 273 L 250 273 M 250 111 L 278 111 M 250 165 L 278 165 M 250 219 L 278 219 M 278 165 L 304 165" stroke="#009FA8" stroke-width="2.5" fill="none"/>
+                <polygon points="308,165 298,159 298,171" fill="#009FA8"/>
+
+                <rect x="310" y="76" width="94" height="178" rx="8" fill="#009FA8"/>
+                <text x="357" y="146" font-size="14" font-weight="bold" fill="#FFFFFF" text-anchor="middle">PLC</text>
+                <text x="357" y="166" font-size="11.5" font-weight="bold" fill="#FFFFFF" text-anchor="middle">入力ユニット</text>
+                <text x="357" y="186" font-size="10.5" fill="#E6F6F7" text-anchor="middle">(X0, X1...)</text>
+                <text x="357" y="210" font-size="10" font-weight="bold" fill="#FDE047" text-anchor="middle">DC24V信号</text>
+
+                <text x="210" y="318" font-size="11" font-weight="bold" fill="#007A82" text-anchor="middle">油・切り粉・振動に晒されるため選定と調整が設備の寿命を決める</text>
+              </svg>
+            </div>
+            <div class="photo-slot" data-slide="0" data-filename="01_sensors_overview.jpg" data-caption="現場設備に取り付けられた各種センサ群（光電・近接・シリンダ）の全景写真">
+              <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+              <div class="photo-slot-desc">現場設備に取り付けられた各種センサ群（光電・近接・シリンダ）の全景写真</div>
+              <div class="photo-slot-sub">推奨ファイル：01_sensors_overview.jpg（クリックで画像挿入可）</div>
+            </div>
+          </div>
+        </div>
+        <footer class="slide-footer">
+          <span>第1回 PLC・制御盤入門セミナー（第4章：触覚・目）</span>
+          <span>1 / 15</span>
+        </footer>
+      </section>
+    </div>
+
+    <!-- =========================================================
+         スライド 2：【基本①】操作スイッチ・表示灯
+    ========================================================= -->
+    <div class="slide-scaler" data-index="1">
+      <section class="slide">
+        <header class="slide-header">
+          <div class="slide-header-left">
+            <span class="chapter-badge">第4章 ｜ 基本①：操作スイッチ・非常停止の仕組み</span>
+            <h2 class="slide-title">【基本①】操作スイッチ・表示灯（作業者と設備の窓口）</h2>
+          </div>
+          <span class="slide-num-badge">2 / 15</span>
+        </header>
+        <div class="slide-body">
+          <div class="content-left">
+            <ul class="bullet-list">
+              <li>
+                <strong>モーメンタリ（自動復帰型）：</strong>
+                <span class="sub-note">指で押している間だけONになり、離すと内蔵バネで元に戻るタイプ。<strong>「起動ボタン」「リセットボタン」「手動寸動（JOG）ボタン」</strong>など、設備の基本操作に使います。</span>
+              </li>
+              <li>
+                <strong>オルタネイト（保持型）＆ セレクタスイッチ：</strong>
+                <span class="sub-note">1回押すとカチッとロックしてONを保持し、もう一度押すと戻るのがオルタネイト（盤内照明など）。ツマミを回して<strong>「手動 ／ 自動」</strong>などを切り替えるのがセレクタスイッチです。</span>
+              </li>
+              <li>
+                <span class="danger">非常停止スイッチの絶対ルール（直接開路動作機構）：</span>
+                <span class="sub-note">赤いキノコ型＋黄色背景。内部で接点が軽く溶着（固着）していても、人間が叩き込む力そのもので<strong>物理的に接点を強制引き剥がす安全構造</strong>＋ひねるまで戻らないロック機構を持ち、断線時も即停止する<strong>B接点（NC）</strong>で使います。</span>
+              </li>
+            </ul>
+            <div class="detail-card">
+              <strong class="card-label">💡 表示灯（パイロットランプ・積層灯）の色ルール（JIS規格）</strong>
+              緑＝正常運転中・起動準備完了 ／ 橙（黄）＝異常・警告・材料切れ予告 ／ 赤＝緊急停止・重故障停止 ／ 白・青＝制御電源ON・特殊状態
+            </div>
+          </div>
+          <div class="visual-right-col">
+            <div class="diagram-box">
+              <svg viewBox="0 0 420 330" width="100%" height="100%">
+                <text x="210" y="20" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">押しボタンの動作違い ＆ 非常停止の強制引き剥がし</text>
+
+                <rect x="16" y="34" width="188" height="118" rx="8" fill="#F2FBFB" stroke="#009FA8" stroke-width="1.8"/>
+                <text x="110" y="54" font-size="12" font-weight="bold" fill="#007A82" text-anchor="middle">モーメンタリ（自動復帰）</text>
+                <rect x="88" y="64" width="44" height="18" rx="4" fill="#22C55E"/>
+                <rect x="80" y="82" width="60" height="22" rx="4" fill="#475569"/>
+                <text x="110" y="122" font-size="10.5" font-weight="bold" fill="#1E293B" text-anchor="middle">押す間ON ➔ 離すとOFF</text>
+                <text x="110" y="139" font-size="10" fill="#475569" text-anchor="middle">(起動ボタン・寸動SW)</text>
+
+                <rect x="216" y="34" width="188" height="118" rx="8" fill="#F8FAFC" stroke="#64748B" stroke-width="1.8"/>
+                <text x="310" y="54" font-size="12" font-weight="bold" fill="#1E293B" text-anchor="middle">オルタネイト（保持型）</text>
+                <rect x="288" y="70" width="44" height="12" rx="3" fill="#3B82F6"/>
+                <rect x="280" y="82" width="60" height="22" rx="4" fill="#475569"/>
+                <text x="310" y="122" font-size="10.5" font-weight="bold" fill="#1E293B" text-anchor="middle">1回目ON固定 ➔ 2回目OFF</text>
+                <text x="310" y="139" font-size="10" fill="#475569" text-anchor="middle">(盤内照明・モード保持)</text>
+
+                <rect x="16" y="164" width="388" height="154" rx="8" fill="#FEF2F2" stroke="#DC2626" stroke-width="2"/>
+                <text x="210" y="185" font-size="12.5" font-weight="bold" fill="#DC2626" text-anchor="middle">非常停止スイッチ：直接開路動作（強制引き剥がし構造）</text>
+
+                <rect x="34" y="202" width="84" height="98" rx="8" fill="#FACC15" stroke="#854D0E" stroke-width="1.5"/>
+                <path d="M 46 232 Q 76 202 106 232 Z" fill="#DC2626"/>
+                <rect x="68" y="232" width="16" height="22" fill="#DC2626"/>
+                <text x="76" y="272" font-size="10" font-weight="bold" fill="#1E293B" text-anchor="middle">赤キノコ型</text>
+                <text x="76" y="287" font-size="9.5" font-weight="bold" fill="#1E293B" text-anchor="middle">＋黄色背景</text>
+
+                <rect x="132" y="198" width="256" height="106" rx="6" fill="#FFFFFF" stroke="#DC2626" stroke-width="1.5"/>
+                <text x="144" y="218" font-size="11" font-weight="bold" fill="#DC2626">① 強制引き剥がし（直結機構）</text>
+                <text x="144" y="235" font-size="10" fill="#1E293B">バネ任せではなく、人間の叩き込む力で</text>
+                <text x="144" y="250" font-size="10" fill="#1E293B">溶着した接点を物理的に引きちぎる！</text>
+                <text x="144" y="272" font-size="11" font-weight="bold" fill="#DC2626">② ロック機構 ＆ B接点（NC）必須</text>
+                <text x="144" y="289" font-size="10" fill="#1E293B">右へひねるまで戻らず、断線時も即停止</text>
+              </svg>
+            </div>
+            <div class="photo-slot" data-slide="1" data-filename="02_operation_panel.jpg" data-caption="操作ボックスの押しボタン・セレクタSW・非常停止ボタンの実写写真">
+              <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+              <div class="photo-slot-desc">操作ボックスの押しボタン・セレクタSW・非常停止ボタンの実写写真</div>
+              <div class="photo-slot-sub">推奨ファイル：02_operation_panel.jpg（クリックで画像挿入可）</div>
+            </div>
+          </div>
+        </div>
+        <footer class="slide-footer">
+          <span>第1回 PLC・制御盤入門セミナー（第4章：触覚・目）</span>
+          <span>2 / 15</span>
+        </footer>
+      </section>
+    </div>
+
+    <!-- =========================================================
+         スライド 3：【基本②】リミットスイッチ
+    ========================================================= -->
+    <div class="slide-scaler" data-index="2">
+      <section class="slide">
+        <header class="slide-header">
+          <div class="slide-header-left">
+            <span class="chapter-badge">第4章 ｜ 基本②：リミットスイッチ（接触検知）</span>
+            <h2 class="slide-title">【基本②】リミットスイッチ（機械的に触れて検知する）</h2>
+          </div>
+          <span class="slide-num-badge">3 / 15</span>
+        </header>
+        <div class="slide-body">
+          <div class="content-left">
+            <div class="key-box">
+              <div class="key-box-title">見た目と仕組み（頑丈な機械式接触スイッチ）</div>
+              <div class="key-box-text">頑丈なアルミダイカスト製の箱に、レバーやローラーが飛び出したスイッチ。動く機械や台車・パレットが<span class="accent">物理的に当たってレバーが倒れる</span>ことで内部接点が切り替わります。</div>
+            </div>
+            <ul class="bullet-list">
+              <li>
+                <span class="accent">メリット（過酷な現場・衝撃に圧倒的に強い）：</span>
+                <span class="sub-note">電源配線が不要な<strong>「無電圧接点（単なるスイッチの開閉）」</strong>であり、電気ノイズで誤作動しません。強い衝撃、切削油、切り粉、高温環境でもビクともしない頑丈さが武器です。</span>
+              </li>
+              <li>
+                <span class="danger">デメリット（摩耗寿命と検出対象物の制限）：</span>
+                <span class="sub-note">物理的に接触してバネが動くため<strong>機械寿命（数百万回）</strong>があります。また、軽すぎる樹脂ワーク（レバーを倒せない）や、傷つけたくない精密部品、高速通過ワークには使えません。</span>
+              </li>
+            </ul>
+            <div class="detail-card">
+              <strong class="card-label">🔧 設計・取付の注意点（カムの当て方）</strong>
+              移動体（カム・ドッグ）を直角（90度）にぶつけるとレバーが折れます。必ず<strong>30度以下の緩やかな傾斜（スロープ）</strong>をつけて滑らかに押し倒す設計にします。
+            </div>
+          </div>
+          <div class="visual-right-col">
+            <div class="diagram-box">
+              <svg viewBox="0 0 420 330" width="100%" height="100%">
+                <text x="210" y="20" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">リミットスイッチの動作構造と当て方</text>
+
+                <rect x="20" y="34" width="380" height="172" rx="8" fill="#F8FAFC" stroke="#475569" stroke-width="1.8"/>
+
+                <path d="M 36 66 L 142 66 L 166 94 L 36 94 Z" fill="#009FA8"/>
+                <text x="92" y="84" font-size="11.5" font-weight="bold" fill="#FFFFFF" text-anchor="middle">カム(傾斜30°以下)</text>
+                <path d="M 172 80 L 204 80" stroke="#009FA8" stroke-width="3"/>
+                <polygon points="210,80 200,74 200,86" fill="#009FA8"/>
+
+                <line x1="244" y1="126" x2="220" y2="80" stroke="#1E293B" stroke-width="6" stroke-linecap="round"/>
+                <circle cx="218" cy="76" r="10" fill="#FACC15" stroke="#1E293B" stroke-width="2"/>
+                <text x="292" y="78" font-size="11" font-weight="bold" fill="#1E293B">ローラーレバー</text>
+                <text x="292" y="94" font-size="10" fill="#475569">物理的に押し倒す</text>
+
+                <rect x="204" y="126" width="80" height="68" rx="6" fill="#334155"/>
+                <text x="244" y="156" font-size="11.5" font-weight="bold" fill="#FFFFFF" text-anchor="middle">頑丈な</text>
+                <text x="244" y="174" font-size="11.5" font-weight="bold" fill="#5EEAD4" text-anchor="middle">金属ケース</text>
+
+                <rect x="20" y="218" width="184" height="100" rx="8" fill="#F2FBFB" stroke="#009FA8" stroke-width="1.8"/>
+                <text x="112" y="238" font-size="12" font-weight="bold" fill="#007A82" text-anchor="middle">◎ 得意な現場</text>
+                <text x="30" y="258" font-size="10.5" fill="#1E293B">・大型パレット・台車位置</text>
+                <text x="30" y="276" font-size="10.5" fill="#1E293B">・切削油・切り粉・高温環境</text>
+                <text x="30" y="294" font-size="10.5" fill="#1E293B">・リフタの上下限ストッパ</text>
+
+                <rect x="216" y="218" width="184" height="100" rx="8" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.8"/>
+                <text x="308" y="238" font-size="12" font-weight="bold" fill="#DC2626" text-anchor="middle">× 苦手な現場</text>
+                <text x="226" y="258" font-size="10.5" fill="#1E293B">・軽い樹脂・フィルム製品</text>
+                <text x="226" y="276" font-size="10.5" fill="#1E293B">・傷厳禁の外観部品</text>
+                <text x="226" y="294" font-size="10.5" fill="#1E293B">・1秒間に何十回も高速通過</text>
+              </svg>
+            </div>
+            <div class="photo-slot" data-slide="2" data-filename="03_limit_switch.jpg" data-caption="コンベアやリフタ端に取り付けられたリミットスイッチの実写写真">
+              <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+              <div class="photo-slot-desc">コンベアやリフタ端に取り付けられたリミットスイッチの実写写真</div>
+              <div class="photo-slot-sub">推奨ファイル：03_limit_switch.jpg（クリックで画像挿入可）</div>
+            </div>
+          </div>
+        </div>
+        <footer class="slide-footer">
+          <span>第1回 PLC・制御盤入門セミナー（第4章：触覚・目）</span>
+          <span>3 / 15</span>
+        </footer>
+      </section>
+    </div>
+
+    <!-- =========================================================
+         スライド 4：【基本③】近接センサ
+    ========================================================= -->
+    <div class="slide-scaler" data-index="3">
+      <section class="slide">
+        <header class="slide-header">
+          <div class="slide-header-left">
+            <span class="chapter-badge">第4章 ｜ 基本③：近接センサ（非接触・金属検知）</span>
+            <h2 class="slide-title">【基本③】近接センサ（金属を触れずに検知する）</h2>
+          </div>
+          <span class="slide-num-badge">4 / 15</span>
+        </header>
+        <div class="slide-body">
+          <div class="content-left">
+            <div class="key-box">
+              <div class="key-box-title">見た目と検知原理（誘導型が主役）</div>
+              <div class="key-box-text">金属の筒（ネジ径M8/M12/M18等）で先端が樹脂キャップのセンサ。先端のコイルから<span class="accent">高周波磁界</span>を出し、金属が近づくと金属表面に<strong>「渦電流」</strong>が発生するのを検知します。</div>
+            </div>
+            <ul class="bullet-list">
+              <li>
+                <span class="accent">最大の強み（水・油・汚れを完全に透過して金属だけ見る）：</span>
+                <span class="sub-note">検出距離は数mm〜十数mmと短いですが、プラスチック・木・水・切削油には一切反応しません。そのため、切削油やクーラントが飛び散る工作機械のパレット・治具確認に最強です。</span>
+              </li>
+              <li>
+                <span class="danger">設計レビューの落とし穴（金属材質による距離の激減）：</span>
+                <span class="sub-note">カタログの検出距離は「鉄（SS400）」を100%とした基準値です。<strong>ステンレスは約60%、アルミや真鍮・銅は約30%（1/3以下）まで検出距離が激減</strong>します！（例：定格4mm機種でもアルミだと1.2mmまで近づけないと反応しない）</span>
+              </li>
+            </ul>
+          </div>
+          <div class="visual-right-col">
+            <div class="diagram-box">
+              <svg viewBox="0 0 420 330" width="100%" height="100%">
+                <text x="210" y="20" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">近接センサの仕組み ＆ 材質による検出距離差</text>
+
+                <rect x="16" y="32" width="388" height="134" rx="8" fill="#F2FBFB" stroke="#009FA8" stroke-width="1.8"/>
+                <text x="210" y="52" font-size="11.5" font-weight="bold" fill="#007A82" text-anchor="middle">非接触で金属を検知（水・油・樹脂を透過！）</text>
+
+                <rect x="38" y="80" width="120" height="34" rx="4" fill="#475569"/>
+                <rect x="158" y="80" width="18" height="34" rx="2" fill="#009FA8"/>
+                <text x="98" y="102" font-size="11" font-weight="bold" fill="#FFFFFF" text-anchor="middle">近接センサ(M12)</text>
+
+                <path d="M 182 72 Q 204 97 182 122" fill="none" stroke="#009FA8" stroke-width="2.5"/>
+                <path d="M 192 66 Q 222 97 192 128" fill="none" stroke="#009FA8" stroke-width="2" stroke-dasharray="4,2"/>
+                <text x="206" y="62" font-size="10" font-weight="bold" fill="#007A82" text-anchor="middle">高周波磁界</text>
+
+                <rect x="242" y="68" width="136" height="58" rx="6" fill="#CBD5E1" stroke="#1E293B" stroke-width="2"/>
+                <text x="310" y="94" font-size="12" font-weight="bold" fill="#1E293B" text-anchor="middle">金属ワーク</text>
+                <text x="310" y="112" font-size="10" fill="#DC2626" font-weight="bold" text-anchor="middle">渦電流が発生して検知!</text>
+                <text x="210" y="152" font-size="10.5" font-weight="bold" fill="#1E293B" text-anchor="middle">水・油・切り粉・プラスチックには反応せず素通り</text>
+
+                <rect x="16" y="178" width="388" height="140" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+                <text x="210" y="198" font-size="12" font-weight="bold" fill="#1E293B" text-anchor="middle">材質による検出距離の変化（例：定格4.0mm機種）</text>
+
+                <text x="30" y="224" font-size="11.5" font-weight="bold" fill="#1E293B">鉄（SS400）</text>
+                <rect x="134" y="211" width="184" height="18" rx="4" fill="#009FA8"/>
+                <text x="326" y="224" font-size="11.5" font-weight="bold" fill="#007A82">4.0mm (100%)</text>
+
+                <text x="30" y="254" font-size="11.5" font-weight="bold" fill="#1E293B">ステンレス</text>
+                <rect x="134" y="241" width="114" height="18" rx="4" fill="#D97706"/>
+                <text x="256" y="254" font-size="11.5" font-weight="bold" fill="#D97706">約2.5mm (約60%)</text>
+
+                <text x="30" y="284" font-size="11.5" font-weight="bold" fill="#DC2626">アルミ・銅</text>
+                <rect x="134" y="271" width="54" height="18" rx="4" fill="#DC2626"/>
+                <text x="196" y="284" font-size="11.5" font-weight="bold" fill="#DC2626">約1.2mm (約30%!)</text>
+
+                <text x="210" y="308" font-size="10.5" font-weight="bold" fill="#DC2626" text-anchor="middle">※設計変更で「鉄→アルミ」に変わると突然検知しなくなる！</text>
+              </svg>
+            </div>
+            <div class="photo-slot" data-slide="3" data-filename="04_proximity_sensor.jpg" data-caption="金属治具や回転ドグを検知している近接センサ（M12等）の実写写真">
+              <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+              <div class="photo-slot-desc">金属治具や回転ドグを検知している近接センサ（M12等）の実写写真</div>
+              <div class="photo-slot-sub">推奨ファイル：04_proximity_sensor.jpg（クリックで画像挿入可）</div>
+            </div>
+          </div>
+        </div>
+        <footer class="slide-footer">
+          <span>第1回 PLC・制御盤入門セミナー（第4章：触覚・目）</span>
+          <span>4 / 15</span>
+        </footer>
+      </section>
+    </div>
+
+    <!-- =========================================================
+         スライド 5：【基本④】光電センサ・ファイバセンサ
+    ========================================================= -->
+    <div class="slide-scaler" data-index="4">
+      <section class="slide">
+        <header class="slide-header">
+          <div class="slide-header-left">
+            <span class="chapter-badge">第4章 ｜ 基本④：光電センサ・ファイバセンサの3方式</span>
+            <h2 class="slide-title">【基本④】光電センサ・ファイバセンサ（3つの検出方式）</h2>
+          </div>
+          <span class="slide-num-badge">5 / 15</span>
+        </header>
+        <div class="slide-body">
+          <div class="content-left">
+            <p style="font-size: 15.5px; color: var(--text-main); font-weight: 700;">
+              赤色LEDや赤外線の「光」で遠くからワークを検知します（狭い隙間に極細ケーブルの先端だけを入れ、デジタル表示器＝アンプを別置きにするタイプが<span class="accent">ファイバセンサ</span>です）。
+            </p>
+            <ul class="step-list">
+              <li class="highlight-step">
+                <span class="step-num">1</span>
+                <div>
+                  <strong>透過型（投光器＋受光器の2個ペア）：信頼性No.1</strong>
+                  <span class="sub-note">向かい合わせに設置し、ワークが光を遮ったら検知。検出距離が最も長く（数m〜十数m）、<strong>ワークの色・ツヤ・材質に一切左右されない最も確実な方式</strong>です。</span>
+                </div>
+              </li>
+              <li>
+                <span class="step-num">2</span>
+                <div>
+                  <strong>回帰反射型（本体＋反射板ミラー）：透明体・片側配線向き</strong>
+                  <span class="sub-note">本体から出た光を向かい側の反射板で跳ね返して受け取ります。配線が片側だけで済み、偏光フィルタ付きなら<strong>透明なペットボトルやガラス瓶</strong>も確実に検知できます。</span>
+                </div>
+              </li>
+              <li>
+                <span class="step-num">3</span>
+                <div>
+                  <strong>拡散反射型（本体1個のみ）：設置は簡単だが誤動作に注意</strong>
+                  <span class="sub-note">ワーク自身に当たって跳ね返る光を検知します。反射板すら不要で簡単ですが、<strong>黒色ワーク（光を吸収して戻らない）や奥の金属フレーム（背景影響）</strong>で誤動作しやすい弱点があります。</span>
+                </div>
+              </li>
+            </ul>
+          </div>
+          <div class="visual-right-col">
+            <div class="diagram-box">
+              <svg viewBox="0 0 420 330" width="100%" height="100%">
+                <text x="210" y="18" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">光電センサ3方式の光路と特徴比較</text>
+
+                <rect x="16" y="28" width="388" height="90" rx="8" fill="#F2FBFB" stroke="#009FA8" stroke-width="1.8"/>
+                <text x="28" y="47" font-size="12" font-weight="bold" fill="#007A82">① 透過型（投光器 ➔ 受光器）：信頼性No.1</text>
+                <rect x="44" y="58" width="56" height="32" rx="4" fill="#1E293B"/>
+                <text x="72" y="78" font-size="10" font-weight="bold" fill="#FFFFFF" text-anchor="middle">投光器</text>
+                <line x1="100" y1="74" x2="310" y2="74" stroke="#EF4444" stroke-width="3" stroke-dasharray="6,3"/>
+                <rect x="184" y="54" width="44" height="38" rx="4" fill="#CBD5E1" stroke="#475569" stroke-width="1.5"/>
+                <text x="206" y="77" font-size="10" font-weight="bold" fill="#1E293B" text-anchor="middle">ワーク</text>
+                <rect x="310" y="58" width="56" height="32" rx="4" fill="#009FA8"/>
+                <text x="338" y="78" font-size="10" font-weight="bold" fill="#FFFFFF" text-anchor="middle">受光器</text>
+                <text x="210" y="109" font-size="10" fill="#007A82" font-weight="bold" text-anchor="middle">黒色でも光沢でも確実に遮光検知（両側配線が必要）</text>
+
+                <rect x="16" y="126" width="388" height="90" rx="8" fill="#F8FAFC" stroke="#64748B" stroke-width="1.5"/>
+                <text x="28" y="145" font-size="12" font-weight="bold" fill="#1E293B">② 回帰反射型（本体 ⇄ 反射板ミラー）：透明体OK</text>
+                <rect x="44" y="156" width="68" height="34" rx="4" fill="#1E293B"/>
+                <text x="78" y="177" font-size="10" font-weight="bold" fill="#FFFFFF" text-anchor="middle">投受光一体</text>
+                <line x1="112" y1="167" x2="328" y2="167" stroke="#EF4444" stroke-width="2.2"/>
+                <line x1="328" y1="178" x2="112" y2="178" stroke="#EF4444" stroke-width="2.2" stroke-dasharray="4,2"/>
+                <rect x="328" y="154" width="24" height="38" rx="3" fill="#BAE6FD" stroke="#009FA8" stroke-width="1.8"/>
+                <text x="374" y="177" font-size="10" font-weight="bold" fill="#007A82" text-anchor="middle">反射板</text>
+                <text x="210" y="207" font-size="10" fill="#475569" text-anchor="middle">片側配線でOK・ペットボトルやガラス瓶の検出定番</text>
+
+                <rect x="16" y="224" width="388" height="96" rx="8" fill="#FFFBEB" stroke="#D97706" stroke-width="1.5"/>
+                <text x="28" y="243" font-size="12" font-weight="bold" fill="#D97706">③ 拡散反射型（本体1個のみ）：簡単だが色・背景に注意</text>
+                <rect x="44" y="254" width="68" height="34" rx="4" fill="#1E293B"/>
+                <text x="78" y="275" font-size="10" font-weight="bold" fill="#FFFFFF" text-anchor="middle">本体のみ</text>
+                <line x1="112" y1="265" x2="226" y2="265" stroke="#EF4444" stroke-width="2.2"/>
+                <line x1="226" y1="276" x2="112" y2="276" stroke="#EF4444" stroke-width="2.2" stroke-dasharray="4,2"/>
+                <rect x="226" y="250" width="44" height="38" rx="4" fill="#CBD5E1" stroke="#475569" stroke-width="1.5"/>
+                <text x="248" y="273" font-size="10" font-weight="bold" fill="#1E293B" text-anchor="middle">ワーク</text>
+                <text x="336" y="268" font-size="9.5" font-weight="bold" fill="#DC2626" text-anchor="middle">黒色ワークは</text>
+                <text x="336" y="281" font-size="9.5" font-weight="bold" fill="#DC2626" text-anchor="middle">反射せず苦手</text>
+                <text x="210" y="309" font-size="10" fill="#475569" text-anchor="middle">奥の金属フレームに誤反応する「背景影響」に要注意</text>
+              </svg>
+            </div>
+            <div class="photo-slot" data-slide="4" data-filename="05_photo_fiber_sensor.jpg" data-caption="光電センサ（透過/反射）およびファイバセンサアンプの実写写真">
+              <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+              <div class="photo-slot-desc">光電センサ（透過/反射）およびファイバセンサアンプの実写写真</div>
+              <div class="photo-slot-sub">推奨ファイル：05_photo_fiber_sensor.jpg（クリックで画像挿入可）</div>
+            </div>
+          </div>
+        </div>
+        <footer class="slide-footer">
+          <span>第1回 PLC・制御盤入門セミナー（第4章：触覚・目）</span>
+          <span>5 / 15</span>
+        </footer>
+      </section>
+    </div>
+
+    <!-- =========================================================
+         スライド 6：【実務調整①】ファイバ・光電センサの「しきい値設定」基準
+    ========================================================= -->
+    <div class="slide-scaler" data-index="5">
+      <section class="slide">
+        <header class="slide-header">
+          <div class="slide-header-left">
+            <span class="chapter-badge">第4章 ｜ 実務調整①：ファイバ・光電センサの感度設定基準</span>
+            <h2 class="slide-title">【実務調整①】ファイバ・光電センサの「しきい値設定」基準</h2>
+          </div>
+          <span class="slide-num-badge">6 / 15</span>
+        </header>
+        <div class="slide-body">
+          <div class="content-left">
+            <div class="key-box">
+              <div class="key-box-title">基本のキ「2点ティーチング（ど真ん中設定）」</div>
+              <div class="key-box-text">デジタル表示の受光量（例：0〜4000）は勘で決めず、<span class="accent">「①ワークなし数値」と「②ワークあり数値」のちょうど真ん中（中間値）</span>にしきい値を置くのが鉄則です。</div>
+            </div>
+            <ul class="bullet-list">
+              <li>
+                <span class="accent">具体的な設定例と「余裕度（マージン）」の合格基準：</span>
+                <span class="sub-note">例：ワークなし <code>3200</code>、ワークあり <code>400</code> なら、しきい値は <code>(3200+400)÷2 ＝ 1800</code> に設定します。<br><strong>合格ラインは「差が1.5〜2倍以上」あること。</strong>もし「あり 1000・なし 1200」のように差が小さい場合、翌日のホコリや油煙で即止まるため、感度調整ではなく<strong>光軸直し・レンズ清掃・透過型への変更</strong>が必要です。</span>
+              </li>
+              <li>
+                <strong>例外ルール（透明ガラス・極小部品の検出）：</strong>
+                <span class="sub-note">透明体は光を少ししか遮らないため、受光量が <code>3200 → 2800</code> と1割程度しか落ちません。この場合は中間値ではなく、<strong>基準値（ワークなし 3200）のすぐ下（例：2950）</strong>にしきい値を寄せて微細な変化を捉えます。</span>
+              </li>
+            </ul>
+          </div>
+          <div class="visual-right-col">
+            <div class="diagram-box">
+              <svg viewBox="0 0 420 330" width="100%" height="100%">
+                <text x="210" y="18" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">受光量（0〜4000）で見る「しきい値設定の基準」</text>
+
+                <rect x="16" y="28" width="388" height="104" rx="8" fill="#F2FBFB" stroke="#009FA8" stroke-width="1.8"/>
+                <text x="28" y="48" font-size="11.5" font-weight="bold" fill="#007A82">◎【基本】2点ティーチング（ど真ん中設定）</text>
+                <rect x="40" y="60" width="340" height="20" rx="4" fill="#E2E8F0"/>
+                <rect x="40" y="60" width="36" height="20" rx="4" fill="#475569"/>
+                <rect x="40" y="60" width="272" height="20" rx="4" fill="#BAE6FD" opacity="0.7"/>
+                <line x1="194" y1="53" x2="194" y2="90" stroke="#DC2626" stroke-width="3"/>
+                <text x="194" y="104" font-size="10.5" font-weight="bold" fill="#DC2626" text-anchor="middle">しきい値：1800（中間値）</text>
+                <text x="64" y="122" font-size="10" font-weight="bold" fill="#1E293B" text-anchor="middle">あり:400</text>
+                <text x="210" y="122" font-size="10" font-weight="bold" fill="#007A82" text-anchor="middle">余裕度2倍以上（汚れに強い！）</text>
+                <text x="352" y="122" font-size="10" font-weight="bold" fill="#1E293B" text-anchor="middle">なし:3200</text>
+
+                <rect x="16" y="140" width="388" height="80" rx="8" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.5"/>
+                <text x="28" y="159" font-size="11.5" font-weight="bold" fill="#DC2626">❌【危険】差が小さすぎる（あり1000 / なし1200）</text>
+                <text x="210" y="182" font-size="10.5" fill="#1E293B" text-anchor="middle">感度調整で誤魔化しても翌日のホコリで即誤動作！</text>
+                <text x="210" y="204" font-size="10.5" font-weight="bold" fill="#DC2626" text-anchor="middle">➔ 光軸の再調整・レンズ清掃・透過型への変更が必要</text>
+
+                <rect x="16" y="228" width="388" height="92" rx="8" fill="#FFFBEB" stroke="#D97706" stroke-width="1.8"/>
+                <text x="28" y="247" font-size="11.5" font-weight="bold" fill="#D97706">★【例外】透明体・極小ワーク（少しだけ遮光）</text>
+                <rect x="40" y="258" width="340" height="16" rx="4" fill="#E2E8F0"/>
+                <rect x="40" y="258" width="238" height="16" rx="4" fill="#FDE68A"/>
+                <rect x="278" y="258" width="34" height="16" fill="#BAE6FD"/>
+                <line x1="294" y1="252" x2="294" y2="282" stroke="#DC2626" stroke-width="3"/>
+                <text x="210" y="297" font-size="10.5" font-weight="bold" fill="#1E293B" text-anchor="middle">あり(2800) と なし(3200) ➔ 基準(3200)のすぐ下(2950)へ設定</text>
+                <text x="210" y="313" font-size="9.5" fill="#475569" text-anchor="middle">※汚れに自動追従する「オートトラッキング機能」の活用も有効</text>
+              </svg>
+            </div>
+            <div class="photo-slot" data-slide="5" data-filename="06_fiber_amp_display.jpg" data-caption="ファイバアンプのデジタル受光量表示としきい値設定ボタンの写真">
+              <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+              <div class="photo-slot-desc">ファイバアンプのデジタル受光量表示としきい値設定ボタンの写真</div>
+              <div class="photo-slot-sub">推奨ファイル：06_fiber_amp_display.jpg（クリックで画像挿入可）</div>
+            </div>
+          </div>
+        </div>
+        <footer class="slide-footer">
+          <span>第1回 PLC・制御盤入門セミナー（第4章：触覚・目）</span>
+          <span>6 / 15</span>
+        </footer>
+      </section>
+    </div>
+
+    <!-- =========================================================
+         スライド 7：【基本⑤】オートスイッチ（エアシリンダの位置検知）
+    ========================================================= -->
+    <div class="slide-scaler" data-index="6">
+      <section class="slide">
+        <header class="slide-header">
+          <div class="slide-header-left">
+            <span class="chapter-badge">第4章 ｜ 基本⑤：オートスイッチ（シリンダ位置検知）</span>
+            <h2 class="slide-title">【基本⑤】オートスイッチ（エアシリンダの位置検知）</h2>
+          </div>
+          <span class="slide-num-badge">7 / 15</span>
+        </header>
+        <div class="slide-body">
+          <div class="content-left">
+            <div class="key-box">
+              <div class="key-box-title">なぜアルミの筒の外側から中のピストン位置がわかるのか？</div>
+              <div class="key-box-text">アルミは磁力を通す性質があります。シリンダ内部のピストンに内蔵された<span class="accent">永久磁石の磁力</span>がチューブを突き抜けて外へ漏れるのを、溝に取り付けたオートスイッチが検知しています。</div>
+            </div>
+            <ul class="bullet-list">
+              <li>
+                <strong>役割（前進端・後退端のインターロック確認）：</strong>
+                <span class="sub-note">シリンダが端まで動き切ったことをPLCへ知らせ、「次の工程へ進んでよいか」の安全確認（インターロック）に使います。※シリンダ手配時は必ず<strong>「磁石内蔵タイプ」</strong>を指定する必要があります。</span>
+              </li>
+              <li>
+                <span class="accent">2種類の動作方式（現在の主流は無接点方式）：</span>
+                <span class="sub-note"><strong>① 無接点方式（半導体スイッチ・主流）：</strong>可動部がなく半永久寿命・高速応答。調整しやすい<strong>2色LED（赤→緑）</strong>搭載モデルが多い。<br><strong>② 有接点方式（リードスイッチ）：</strong>極小ガラス管内の物理接点。機械寿命があり、旧型やAC回路向け。</span>
+              </li>
+            </ul>
+          </div>
+          <div class="visual-right-col">
+            <div class="diagram-box">
+              <svg viewBox="0 0 420 330" width="100%" height="100%">
+                <text x="210" y="18" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">エアシリンダ断面 ＆ オートスイッチ検知原理</text>
+
+                <rect x="18" y="32" width="384" height="174" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+
+                <rect x="64" y="56" width="46" height="20" rx="4" fill="#1E293B"/>
+                <circle cx="87" cy="66" r="4" fill="#94A3B8"/>
+                <text x="87" y="48" font-size="10.5" font-weight="bold" fill="#475569" text-anchor="middle">後退端SW</text>
+
+                <rect x="242" y="56" width="46" height="20" rx="4" fill="#009FA8"/>
+                <circle cx="265" cy="66" r="5" fill="#22C55E"/>
+                <text x="265" y="48" font-size="11" font-weight="bold" fill="#007A82" text-anchor="middle">前進端SW (ON!)</text>
+
+                <rect x="44" y="76" width="268" height="64" rx="4" fill="#E2E8F0" stroke="#475569" stroke-width="2"/>
+                <text x="142" y="112" font-size="11" font-weight="bold" fill="#475569" text-anchor="middle">アルミシリンダチューブ（磁力を通す）</text>
+
+                <rect x="246" y="80" width="38" height="56" rx="2" fill="#94A3B8" stroke="#1E293B" stroke-width="1.5"/>
+                <rect x="255" y="84" width="20" height="48" rx="2" fill="#DC2626"/>
+                <text x="265" y="112" font-size="9.5" font-weight="bold" fill="#FFFFFF" text-anchor="middle">磁石</text>
+
+                <rect x="284" y="98" width="98" height="20" fill="#CBD5E1" stroke="#475569" stroke-width="2"/>
+                <text x="348" y="90" font-size="10.5" font-weight="bold" fill="#007A82" text-anchor="middle">前進端到着</text>
+
+                <path d="M 250 82 Q 265 66 280 82" fill="none" stroke="#DC2626" stroke-width="2.2" stroke-dasharray="3,2"/>
+                <text x="210" y="164" font-size="11" font-weight="bold" fill="#007A82" text-anchor="middle">ピストン内の磁石がスイッチの真下に来ると磁力を感知！</text>
+                <text x="210" y="182" font-size="10" fill="#475569" text-anchor="middle">※シリンダ発注時は必ず「磁石内蔵タイプ」を指定すること</text>
+
+                <rect x="18" y="218" width="186" height="102" rx="8" fill="#F2FBFB" stroke="#009FA8" stroke-width="1.8"/>
+                <text x="111" y="238" font-size="12" font-weight="bold" fill="#007A82" text-anchor="middle">無接点方式（主流）</text>
+                <text x="28" y="258" font-size="10.5" fill="#1E293B">・半導体検知で半永久寿命</text>
+                <text x="28" y="276" font-size="10.5" fill="#1E293B">・2色LED（赤→緑）搭載</text>
+                <text x="28" y="294" font-size="10.5" fill="#1E293B">・PLC入力の標準（DC24V）</text>
+
+                <rect x="216" y="218" width="186" height="102" rx="8" fill="#F8FAFC" stroke="#64748B" stroke-width="1.5"/>
+                <text x="309" y="238" font-size="12" font-weight="bold" fill="#1E293B" text-anchor="middle">有接点方式（リード）</text>
+                <text x="226" y="258" font-size="10.5" fill="#1E293B">・内部に極小ガラス管接点</text>
+                <text x="226" y="276" font-size="10.5" fill="#DC2626">・機械寿命あり（摩耗）</text>
+                <text x="226" y="294" font-size="10.5" fill="#475569">・AC100V直接開閉用など</text>
+              </svg>
+            </div>
+            <div class="photo-slot" data-slide="6" data-filename="07_cylinder_autoswitch.jpg" data-caption="エアシリンダの溝にバンド固定されたオートスイッチの実写写真">
+              <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+              <div class="photo-slot-desc">エアシリンダの溝にバンド固定されたオートスイッチの実写写真</div>
+              <div class="photo-slot-sub">推奨ファイル：07_cylinder_autoswitch.jpg（クリックで画像挿入可）</div>
+            </div>
+          </div>
+        </div>
+        <footer class="slide-footer">
+          <span>第1回 PLC・制御盤入門セミナー（第4章：触覚・目）</span>
+          <span>7 / 15</span>
+        </footer>
+      </section>
+    </div>
+
+    <!-- =========================================================
+         スライド 8：【実務調整②】シリンダセンサの「正しい調整位置」
+    ========================================================= -->
+    <div class="slide-scaler" data-index="7">
+      <section class="slide">
+        <header class="slide-header">
+          <div class="slide-header-left">
+            <span class="chapter-badge">第4章 ｜ 実務調整②：シリンダセンサの固定位置ノウハウ</span>
+            <h2 class="slide-title">【実務調整②】シリンダセンサの「正しい調整位置」</h2>
+          </div>
+          <span class="slide-num-badge">8 / 15</span>
+        </header>
+        <div class="slide-body">
+          <div class="content-left">
+            <div class="key-box danger-box">
+              <div class="key-box-title">現場で頻発するNG調整（端っこギリギリ固定）</div>
+              <div class="key-box-text">シリンダを前進端に当ててスイッチを動かし、LEDが光った瞬間の<span class="danger">「ギリギリ端っこ」</span>でネジを締めてしまうと、エア圧変動やパッキン摩耗でわずか0.5mmズレただけで信号が消え、設備が異常停止します！</div>
+            </div>
+            <div class="section-group">
+              <div class="group-heading">プロの正しい調整3ステップ（動作範囲の中央値固定）</div>
+              <ul class="step-list">
+                <li>
+                  <span class="step-num">1</span>
+                  <span>シリンダを前進端に当てた状態でスイッチを少しずつ動かし、<strong>LEDが点灯し始めた位置（ON点）</strong>にマジック等で印をつけます。</span>
+                </li>
+                <li>
+                  <span class="step-num">2</span>
+                  <span>そのまま同じ方向へさらに奥へ動かし、磁力範囲を抜けて<strong>LEDが消灯した位置（OFF点）</strong>に印をつけます（通常8〜10mmの幅があります）。</span>
+                </li>
+                <li class="highlight-step">
+                  <span class="step-num">3</span>
+                  <span>ON点とOFF点の<span class="accent">「ちょうどど真ん中（中央値）」</span>に戻して固定します（2色LED式なら赤色点灯から<strong>緑色点灯</strong>に変わる真ん中で固定）。</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+          <div class="visual-right-col">
+            <div class="diagram-box">
+              <svg viewBox="0 0 420 330" width="100%" height="100%">
+                <text x="210" y="18" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">オートスイッチの動作範囲（応差幅）と固定位置</text>
+
+                <rect x="16" y="32" width="388" height="156" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+                <text x="210" y="52" font-size="11.5" font-weight="bold" fill="#1E293B" text-anchor="middle">ピストン磁石の磁力感知ゾーン（例：幅 8〜10mm）</text>
+
+                <rect x="38" y="76" width="344" height="30" rx="6" fill="#E2E8F0"/>
+                <rect x="114" y="76" width="30" height="30" fill="#FCA5A5"/>
+                <rect x="276" y="76" width="30" height="30" fill="#FCA5A5"/>
+                <rect x="144" y="76" width="132" height="30" fill="#5EEAD4" stroke="#009FA8" stroke-width="2"/>
+
+                <text x="114" y="69" font-size="10" font-weight="bold" fill="#DC2626" text-anchor="middle">ON点(端)</text>
+                <text x="306" y="69" font-size="10" font-weight="bold" fill="#DC2626" text-anchor="middle">OFF点(端)</text>
+                <text x="210" y="96" font-size="11.5" font-weight="bold" fill="#007A82" text-anchor="middle">◎ ど真ん中（緑LED）</text>
+
+                <path d="M 129 112 L 129 134" stroke="#DC2626" stroke-width="2.5"/>
+                <text x="108" y="150" font-size="10.5" font-weight="bold" fill="#DC2626" text-anchor="middle">❌ NG固定位置</text>
+                <text x="108" y="166" font-size="9.5" fill="#475569" text-anchor="middle">0.5mmズレで不点灯</text>
+
+                <path d="M 210 112 L 210 134" stroke="#009FA8" stroke-width="3"/>
+                <text x="282" y="150" font-size="10.5" font-weight="bold" fill="#007A82" text-anchor="middle">◎ 正解固定位置（中央値）</text>
+                <text x="282" y="166" font-size="9.5" fill="#1E293B" text-anchor="middle">前後±3mmズレても安定検知！</text>
+
+                <rect x="16" y="200" width="388" height="120" rx="8" fill="#F2FBFB" stroke="#009FA8" stroke-width="1.8"/>
+                <text x="210" y="220" font-size="12" font-weight="bold" fill="#007A82" text-anchor="middle">なぜ「端っこ固定」だと現場で止まるのか？</text>
+                <text x="30" y="242" font-size="11" fill="#1E293B">1. 工場のエア元圧変動でピストンの停止位置が少し変わる</text>
+                <text x="30" y="262" font-size="11" fill="#1E293B">2. クッションゴムの摩耗・ヘタリでストロークが徐々に伸びる</text>
+                <text x="30" y="282" font-size="11" fill="#1E293B">3. 振動で取付バンドがわずかに緩んでズレる</text>
+                <text x="210" y="306" font-size="10.5" font-weight="bold" fill="#007A82" text-anchor="middle">➔ 2色表示式オートスイッチ（赤＝端、緑＝中央）の採用がおすすめ</text>
+              </svg>
+            </div>
+            <div class="photo-slot" data-slide="7" data-filename="08_autoswitch_2color_led.jpg" data-caption="2色表示式オートスイッチの緑色LED（適正位置）点灯状態の写真">
+              <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+              <div class="photo-slot-desc">2色表示式オートスイッチの緑色LED（適正位置）点灯状態の写真</div>
+              <div class="photo-slot-sub">推奨ファイル：08_autoswitch_2color_led.jpg（クリックで画像挿入可）</div>
+            </div>
+          </div>
+        </div>
+        <footer class="slide-footer">
+          <span>第1回 PLC・制御盤入門セミナー（第4章：触覚・目）</span>
+          <span>8 / 15</span>
+        </footer>
+      </section>
+    </div>
+
+    <!-- =========================================================
+         スライド 9：【基本⑥】数値を測るセンサと「2大判定モード」
+    ========================================================= -->
+    <div class="slide-scaler" data-index="8">
+      <section class="slide">
+        <header class="slide-header">
+          <div class="slide-header-left">
+            <span class="chapter-badge">第4章 ｜ 基本⑥：デジタル圧力・変位センサの判定モード</span>
+            <h2 class="slide-title">【基本⑥】数値を測るセンサと「2大判定モード」</h2>
+          </div>
+          <span class="slide-num-badge">9 / 15</span>
+        </header>
+        <div class="slide-body">
+          <div class="content-left">
+            <p style="font-size: 15.5px; color: var(--text-main); font-weight: 700;">
+              デジタル圧力スイッチ（真空吸着・エア元圧監視）やレーザ変位センサ（部品高さ・厚み測定）で使う<span class="accent">2つの判定出力モード</span>です。
+            </p>
+            <ul class="bullet-list">
+              <li>
+                <span class="accent">① ヒステリシスモード（1点しきい値＋遊び幅でバタつき防止）：</span>
+                <span class="sub-note">「ONする値」と「OFFする値」に意図的な差（不感帯・遊び幅）を作ります。<br><strong>具体例（真空吸着確認）：</strong><code>-60kPa</code> で吸着ON、<code>-50kPa</code> に下がるまでOFFしない設定にすることで、しきい値付近で圧力が脈動しても<strong>出力がON/OFFバタつく（チャタリング）のを防ぎます</strong>。</span>
+              </li>
+              <li>
+                <span class="accent">② ウインドコンパレータモード（上限・下限の2点範囲判定）：</span>
+                <span class="sub-note">上限値と下限値の2つのしきい値（窓＝ウインド）を設定し、<strong>「その範囲内に収まっている時だけON（合格）」</strong>にします。<br><strong>具体例（部品の厚み・高さ公差判定）：</strong>基準 <code>10.0mm ±0.2mm</code> の場合、上限 <code>10.2mm</code>・下限 <code>9.8mm</code> を設定し、厚すぎも薄すぎもOFF（NG）として弾きます。</span>
+              </li>
+            </ul>
+          </div>
+          <div class="visual-right-col">
+            <div class="diagram-box">
+              <svg viewBox="0 0 420 330" width="100%" height="100%">
+                <text x="210" y="18" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">ヒステリシスモード vs ウインドコンパレータモード</text>
+
+                <rect x="16" y="28" width="388" height="140" rx="8" fill="#F2FBFB" stroke="#009FA8" stroke-width="1.8"/>
+                <text x="28" y="48" font-size="11.5" font-weight="bold" fill="#007A82">① ヒステリシスモード（遊び幅でバタつき防止）</text>
+                <line x1="44" y1="130" x2="256" y2="130" stroke="#475569" stroke-width="1.5"/>
+                <line x1="44" y1="60" x2="44" y2="130" stroke="#475569" stroke-width="1.5"/>
+                <line x1="44" y1="78" x2="252" y2="78" stroke="#DC2626" stroke-width="1.5" stroke-dasharray="4,2"/>
+                <text x="258" y="81" font-size="9.5" font-weight="bold" fill="#DC2626">ON点(-60kPa)</text>
+                <line x1="44" y1="104" x2="252" y2="104" stroke="#009FA8" stroke-width="1.5" stroke-dasharray="4,2"/>
+                <text x="258" y="107" font-size="9.5" font-weight="bold" fill="#007A82">OFF点(-50kPa)</text>
+                <text x="334" y="94" font-size="9.5" font-weight="bold" fill="#D97706" text-anchor="middle">←遊び幅</text>
+                <path d="M 50 122 L 88 72 L 120 88 L 152 70 L 204 116 L 246 120" fill="none" stroke="#1E293B" stroke-width="2.5"/>
+                <text x="210" y="156" font-size="10" font-weight="bold" fill="#007A82" text-anchor="middle">遊び幅の間で数値が揺れても出力はONのまま安定！</text>
+
+                <rect x="16" y="178" width="388" height="142" rx="8" fill="#FFFBEB" stroke="#D97706" stroke-width="1.8"/>
+                <text x="28" y="198" font-size="11.5" font-weight="bold" fill="#D97706">② ウインドコンパレータモード（上限〜下限の範囲判定）</text>
+                <rect x="44" y="224" width="208" height="32" fill="#DCFCE7"/>
+                <line x1="44" y1="224" x2="252" y2="224" stroke="#DC2626" stroke-width="1.5" stroke-dasharray="4,2"/>
+                <text x="258" y="227" font-size="9.5" font-weight="bold" fill="#DC2626">上限値 (10.2mm)</text>
+                <line x1="44" y1="256" x2="252" y2="256" stroke="#DC2626" stroke-width="1.5" stroke-dasharray="4,2"/>
+                <text x="258" y="259" font-size="9.5" font-weight="bold" fill="#DC2626">下限値 (9.8mm)</text>
+                <text x="330" y="244" font-size="10" font-weight="bold" fill="#15803D" text-anchor="middle">窓内のみON(合格)</text>
+                <path d="M 50 278 L 96 240 L 148 240 L 192 210 L 242 242" fill="none" stroke="#1E293B" stroke-width="2.5"/>
+                <circle cx="192" cy="210" r="4.5" fill="#DC2626"/>
+                <text x="210" y="306" font-size="10" font-weight="bold" fill="#1E293B" text-anchor="middle">厚すぎ(上限超え)も薄すぎ(下限割れ)もOFF(NG)で弾く！</text>
+              </svg>
+            </div>
+            <div class="photo-slot" data-slide="8" data-filename="09_pressure_laser_sensor.jpg" data-caption="真空吸着ユニットのデジタル圧力センサまたはレーザ変位センサの写真">
+              <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+              <div class="photo-slot-desc">真空吸着ユニットのデジタル圧力センサまたはレーザ変位センサの写真</div>
+              <div class="photo-slot-sub">推奨ファイル：09_pressure_laser_sensor.jpg（クリックで画像挿入可）</div>
+            </div>
+          </div>
+        </div>
+        <footer class="slide-footer">
+          <span>第1回 PLC・制御盤入門セミナー（第4章：触覚・目）</span>
+          <span>9 / 15</span>
+        </footer>
+      </section>
+    </div>
+
+    <!-- =========================================================
+         スライド 10：【基本⑦】命を守る安全センサ
+    ========================================================= -->
+    <div class="slide-scaler" data-index="9">
+      <section class="slide">
+        <header class="slide-header">
+          <div class="slide-header-left">
+            <span class="chapter-badge">第4章 ｜ 基本⑦：安全センサ・安全ドアスイッチ</span>
+            <h2 class="slide-title">【基本⑦】命を守る安全センサ（ライトカーテン・安全ドア）</h2>
+          </div>
+          <span class="slide-num-badge">10 / 15</span>
+        </header>
+        <div class="slide-body">
+          <div class="content-left">
+            <div class="key-box danger-box">
+              <div class="key-box-title">一般の光電・近接センサを安全用途に流用してはいけない！</div>
+              <div class="key-box-text">一般センサは内部故障時に「ONしっぱなし」になる恐れがあるため、人の命を守る箇所には必ず<span class="danger">「自己診断＋二重出力（OSSD1/OSSD2）」を持つ専用安全センサ</span>を使用します。</div>
+            </div>
+            <ul class="bullet-list">
+              <li>
+                <strong>① セーフティライトカーテン（光幕による侵入検知）：</strong>
+                <span class="sub-note">黄色いバーから赤外線の「光のカーテン」を張り、作業者の指や腕が1本でも遮った瞬間に機械を緊急停止させます。ワークの出し入れが頻繁な開口部に使います。</span>
+              </li>
+              <li>
+                <strong>② 電磁ロック付き安全ドアスイッチ（慣性回転対策）：</strong>
+                <span class="sub-note">安全柵の扉に設置し、扉が開いたら即停止させます。さらに<strong>「停止ボタンを押しても慣性で回り続ける大型ファンや主軸が完全に止まるまで、扉のロックを物理的に解除しない（ソレノイドロック）」</strong>機能を持ちます。</span>
+              </li>
+            </ul>
+            <div class="detail-card">
+              <strong class="card-label">🛡 無効化防止（専用アクチュエータキー）</strong>
+              安全ドアスイッチは専用形状のキー（アクチュエータ）が真っ直ぐ刺さらないとONしないため、ガムテープや磁石による現場の「安全無効化」を防止します。
+            </div>
+          </div>
+          <div class="visual-right-col">
+            <div class="diagram-box">
+              <svg viewBox="0 0 420 330" width="100%" height="100%">
+                <text x="210" y="18" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">2大安全センサの構造とインターロック</text>
+
+                <rect x="16" y="28" width="388" height="140" rx="8" fill="#FEFCE8" stroke="#CA8A04" stroke-width="1.8"/>
+                <text x="28" y="48" font-size="12" font-weight="bold" fill="#854D0E">① セーフティライトカーテン（光幕で侵入検知）</text>
+                <rect x="40" y="60" width="22" height="94" rx="3" fill="#FACC15" stroke="#854D0E" stroke-width="1.5"/>
+                <rect x="228" y="60" width="22" height="94" rx="3" fill="#FACC15" stroke="#854D0E" stroke-width="1.5"/>
+
+                <line x1="62" y1="70" x2="228" y2="70" stroke="#EF4444" stroke-width="2" stroke-dasharray="4,2"/>
+                <line x1="62" y1="88" x2="228" y2="88" stroke="#EF4444" stroke-width="2" stroke-dasharray="4,2"/>
+                <line x1="62" y1="106" x2="145" y2="106" stroke="#EF4444" stroke-width="2.5"/>
+                <line x1="62" y1="124" x2="228" y2="124" stroke="#EF4444" stroke-width="2" stroke-dasharray="4,2"/>
+                <line x1="62" y1="142" x2="228" y2="142" stroke="#EF4444" stroke-width="2" stroke-dasharray="4,2"/>
+
+                <circle cx="145" cy="106" r="10" fill="#DC2626"/>
+                <text x="145" y="110" font-size="8.5" font-weight="bold" fill="#FFFFFF" text-anchor="middle">手</text>
+
+                <rect x="264" y="60" width="124" height="94" rx="6" fill="#FFFFFF" stroke="#DC2626" stroke-width="1.5"/>
+                <text x="326" y="84" font-size="11" font-weight="bold" fill="#DC2626" text-anchor="middle">1本でも遮光で</text>
+                <text x="326" y="102" font-size="11.5" font-weight="bold" fill="#DC2626" text-anchor="middle">即緊急停止!</text>
+                <text x="326" y="124" font-size="9.5" fill="#475569" text-anchor="middle">二重出力信号</text>
+                <text x="326" y="139" font-size="9.5" fill="#475569" text-anchor="middle">(OSSD1 / OSSD2)</text>
+
+                <rect x="16" y="178" width="388" height="142" rx="8" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.8"/>
+                <text x="28" y="198" font-size="12" font-weight="bold" fill="#DC2626">② 電磁ロック付き安全ドアスイッチ（慣性回転対策）</text>
+
+                <rect x="40" y="214" width="114" height="64" rx="6" fill="#1E293B"/>
+                <text x="97" y="242" font-size="11.5" font-weight="bold" fill="#FFFFFF" text-anchor="middle">ドアスイッチ</text>
+                <text x="97" y="260" font-size="10" fill="#FACC15" text-anchor="middle">ソレノイドロック</text>
+
+                <rect x="154" y="238" width="46" height="16" fill="#94A3B8"/>
+                <rect x="200" y="214" width="36" height="64" rx="4" fill="#CBD5E1" stroke="#475569" stroke-width="2"/>
+                <text x="218" y="250" font-size="11" font-weight="bold" fill="#1E293B" text-anchor="middle">扉</text>
+
+                <rect x="250" y="212" width="138" height="68" rx="6" fill="#FFFFFF" stroke="#DC2626" stroke-width="1.5"/>
+                <text x="319" y="234" font-size="10.5" font-weight="bold" fill="#DC2626" text-anchor="middle">回転が完全に</text>
+                <text x="319" y="250" font-size="10.5" font-weight="bold" fill="#DC2626" text-anchor="middle">止まるまで</text>
+                <text x="319" y="266" font-size="10.5" font-weight="bold" fill="#1E293B" text-anchor="middle">扉を開けさせない!</text>
+
+                <text x="210" y="304" font-size="10.5" font-weight="bold" fill="#1E293B" text-anchor="middle">専用キー構造でガムテープ等による無効化を防止</text>
+              </svg>
+            </div>
+            <div class="photo-slot" data-slide="9" data-filename="10_safety_curtain_door.jpg" data-caption="設備開口部のセーフティライトカーテンまたは安全ドアスイッチの写真">
+              <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+              <div class="photo-slot-desc">設備開口部のセーフティライトカーテンまたは安全ドアスイッチの写真</div>
+              <div class="photo-slot-sub">推奨ファイル：10_safety_curtain_door.jpg（クリックで画像挿入可）</div>
+            </div>
+          </div>
+        </div>
+        <footer class="slide-footer">
+          <span>第1回 PLC・制御盤入門セミナー（第4章：触覚・目）</span>
+          <span>10 / 15</span>
+        </footer>
+      </section>
+    </div>
+
+    <!-- =========================================================
+         スライド 11：【選定・設定①】「NO」か「NC」か？（フェイルセーフ設計）
+    ========================================================= -->
+    <div class="slide-scaler" data-index="10">
+      <section class="slide">
+        <header class="slide-header">
+          <div class="slide-header-left">
+            <span class="chapter-badge">第4章 ｜ 選定・設定①：フェイルセーフに基づくNO/NC設定</span>
+            <h2 class="slide-title">【選定・設定①】「NO」か「NC」か？（フェイルセーフ設計）</h2>
+          </div>
+          <span class="slide-num-badge">11 / 15</span>
+        </header>
+        <div class="slide-body">
+          <div class="content-left">
+            <div class="key-box">
+              <div class="key-box-title">フェイルセーフの鉄則：故障・断線時に「安全側へ止まる」ように作る！</div>
+              <div class="key-box-text">センサの「NO（A接点） / NC（B接点）」や光電センサの「Light-ON / Dark-ON」は、<span class="accent">「もし電線が切れたりコネクタが抜けたら機械はどう動くか？」</span>を基準に決めます。</div>
+            </div>
+            <ul class="bullet-list">
+              <li>
+                <strong>パターン① ワーク到着検出 ➔ NO（ワークが来たらON）：</strong>
+                <span class="sub-note">「ワークが来たらONして次工程へ進む」場合、断線してOFFのままなら「ワークが来ない」と判断して機械は待機するため安全です。</span>
+              </li>
+              <li>
+                <span class="danger">パターン② ワーク浮き検知・クランプ確認 ➔ NC（正常密着でON）：</span>
+                <span class="sub-note">治具に正しく密着していれば<strong>「ON（正常）」</strong>とし、浮き上がりや<strong>断線で「OFF」になったら異常停止</strong>させます。<br>※もし「浮いたらON（NO）」にすると、断線時にワークが斜めに浮いていてもPLCが「浮きなし！」と勘違いしてプレス加工を実行し、金型破損・大事故に繋がります！</span>
+              </li>
+            </ul>
+          </div>
+          <div class="visual-right-col">
+            <div class="diagram-box">
+              <svg viewBox="0 0 420 330" width="100%" height="100%">
+                <text x="210" y="18" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">「ワーク浮き検知」におけるNO設定 vs NC設定の明暗</text>
+
+                <rect x="16" y="28" width="388" height="138" rx="8" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.8"/>
+                <text x="28" y="48" font-size="12" font-weight="bold" fill="#DC2626">❌【NG設定】NO（ワークが浮いたらONにする）</text>
+
+                <rect x="32" y="60" width="156" height="52" rx="6" fill="#FFFFFF" stroke="#DC2626" stroke-width="1.5"/>
+                <text x="110" y="80" font-size="11" font-weight="bold" fill="#1E293B" text-anchor="middle">電線が断線・抜け！</text>
+                <text x="110" y="99" font-size="10.5" font-weight="bold" fill="#DC2626" text-anchor="middle">信号はずっと OFF</text>
+
+                <text x="208" y="91" font-size="15" font-weight="bold" fill="#DC2626" text-anchor="middle">➔</text>
+
+                <rect x="228" y="60" width="160" height="52" rx="6" fill="#DC2626"/>
+                <text x="308" y="80" font-size="11" font-weight="bold" fill="#FFFFFF" text-anchor="middle">PLCは「浮きなし」と</text>
+                <text x="308" y="99" font-size="11" font-weight="bold" fill="#FDE047" text-anchor="middle">勘違いして加工実行！</text>
+
+                <text x="210" y="134" font-size="11" font-weight="bold" fill="#DC2626" text-anchor="middle">ワークが斜めに浮いたままプレス下降 ➔ 金型破損・大事故！</text>
+                <text x="210" y="152" font-size="10" fill="#475569" text-anchor="middle">「異常なときにON」にする設計は断線を見逃す最悪のパターン</text>
+
+                <rect x="16" y="178" width="388" height="142" rx="8" fill="#F2FBFB" stroke="#009FA8" stroke-width="2"/>
+                <text x="28" y="198" font-size="12" font-weight="bold" fill="#007A82">◎【正解設定】NC（正常密着でON・浮き/断線でOFF）</text>
+
+                <rect x="32" y="210" width="156" height="56" rx="6" fill="#FFFFFF" stroke="#009FA8" stroke-width="1.5"/>
+                <text x="110" y="231" font-size="11" font-weight="bold" fill="#007A82" text-anchor="middle">正常密着 ➔ 信号 ON</text>
+                <text x="110" y="251" font-size="11" font-weight="bold" fill="#DC2626" text-anchor="middle">浮き or 断線 ➔ OFF</text>
+
+                <text x="208" y="242" font-size="15" font-weight="bold" fill="#009FA8" text-anchor="middle">➔</text>
+
+                <rect x="228" y="210" width="160" height="56" rx="6" fill="#009FA8"/>
+                <text x="308" y="231" font-size="11" font-weight="bold" fill="#FFFFFF" text-anchor="middle">断線しても即OFFになり</text>
+                <text x="308" y="251" font-size="11" font-weight="bold" fill="#FDE047" text-anchor="middle">機械が安全に自動停止</text>
+
+                <text x="210" y="290" font-size="11" font-weight="bold" fill="#007A82" text-anchor="middle">レビュー合言葉：「正常確認センサは【正常時ON】で作る！」</text>
+                <text x="210" y="308" font-size="10" fill="#475569" text-anchor="middle">(原位置確認、クランプ完了、ワーク着座、エア元圧正常など)</text>
+              </svg>
+            </div>
+            <div class="photo-slot" data-slide="10" data-filename="11_work_seating_jig.jpg" data-caption="治具上のワーク着座・浮き検知センサの設置写真">
+              <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+              <div class="photo-slot-desc">治具上のワーク着座・浮き検知センサの設置写真</div>
+              <div class="photo-slot-sub">推奨ファイル：11_work_seating_jig.jpg（クリックで画像挿入可）</div>
+            </div>
+          </div>
+        </div>
+        <footer class="slide-footer">
+          <span>第1回 PLC・制御盤入門セミナー（第4章：触覚・目）</span>
+          <span>11 / 15</span>
+        </footer>
+      </section>
+    </div>
+
+    <!-- =========================================================
+         スライド 12：【選定・設定②】センサの「2線式」と「3線式」の違い
+    ========================================================= -->
+    <div class="slide-scaler" data-index="11">
+      <section class="slide">
+        <header class="slide-header">
+          <div class="slide-header-left">
+            <span class="chapter-badge">第4章 ｜ 選定・設定②：2線式 vs 3線式の落とし穴</span>
+            <h2 class="slide-title">【選定・設定②】センサの「2線式」と「3線式」の違い</h2>
+          </div>
+          <span class="slide-num-badge">12 / 15</span>
+        </header>
+        <div class="slide-body">
+          <div class="content-left">
+            <ul class="bullet-list">
+              <li>
+                <span class="accent">3線式（茶：+24V、青：0V、黒：信号出力）＝ 標準・高安定：</span>
+                <span class="sub-note">センサを動かす電源ライン（茶・青）と、信号を伝えるライン（黒）が完全に独立しています。OFF時は信号線に一切電気を流さない（0mA）ため、どのPLCでも確実に動作します。</span>
+              </li>
+              <li>
+                <span class="danger">2線式（茶・青の2本のみ）＝ 省配線だが2つの弱点（クセ）あり：</span>
+                <span class="sub-note">配線が1本少なくて済みますが、センサ内部の電子回路を動かすための電気を信号線から拝借しているため、<strong>①OFF時でも微弱な「漏れ電流（約0.5〜1mA）」が流れ続け</strong>、<strong>②ON時もセンサ内部で電圧を食うため電圧が下がります（残留電圧：約3〜5V）</strong>。</span>
+              </li>
+            </ul>
+            <div class="key-box danger-box">
+              <div class="key-box-title">現場で起きる2大トラブル（非対応ユニット誤ON ＆ 直列接続NG）</div>
+              <div class="key-box-text">① PLC入力ユニットが2線式非対応だと、<strong>センサOFFなのに漏れ電流のせいでPLCが「ONしっぱなし」と誤認識</strong>します！<br>② 2線式センサを直列（AND配線）に2個以上繋ぐと残留電圧が足し算（4V+4V=8V低下）され、PLCがONと認識できなくなります。</div>
+            </div>
+          </div>
+          <div class="visual-right-col">
+            <div class="diagram-box">
+              <svg viewBox="0 0 420 330" width="100%" height="100%">
+                <text x="210" y="18" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">3線式（標準）vs 2線式（漏れ電流・残留電圧）</text>
+
+                <rect x="16" y="28" width="388" height="122" rx="8" fill="#F2FBFB" stroke="#009FA8" stroke-width="1.8"/>
+                <text x="28" y="48" font-size="12" font-weight="bold" fill="#007A82">◎ 3線式センサ（電源と信号が独立・一番安定）</text>
+
+                <rect x="34" y="60" width="84" height="60" rx="6" fill="#1E293B"/>
+                <text x="76" y="86" font-size="11.5" font-weight="bold" fill="#FFFFFF" text-anchor="middle">3線式</text>
+                <text x="76" y="104" font-size="10.5" fill="#5EEAD4" text-anchor="middle">センサ</text>
+
+                <line x1="118" y1="72" x2="246" y2="72" stroke="#92400E" stroke-width="2.5"/>
+                <text x="182" y="66" font-size="9.5" font-weight="bold" fill="#92400E" text-anchor="middle">茶：+24V電源</text>
+
+                <line x1="118" y1="90" x2="246" y2="90" stroke="#1E293B" stroke-width="2.5"/>
+                <text x="182" y="85" font-size="9.5" font-weight="bold" fill="#1E293B" text-anchor="middle">黒：信号(0mA / 24V)</text>
+
+                <line x1="118" y1="108" x2="246" y2="108" stroke="#2563EB" stroke-width="2.5"/>
+                <text x="182" y="122" font-size="9.5" font-weight="bold" fill="#2563EB" text-anchor="middle">青：0V電源</text>
+
+                <rect x="246" y="60" width="140" height="60" rx="6" fill="#FFFFFF" stroke="#009FA8" stroke-width="1.5"/>
+                <text x="316" y="85" font-size="11" font-weight="bold" fill="#007A82" text-anchor="middle">OFF時は完全に0mA</text>
+                <text x="316" y="103" font-size="10.5" fill="#1E293B" text-anchor="middle">どんなPLCでも確実動作</text>
+
+                <rect x="16" y="160" width="388" height="160" rx="8" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.8"/>
+                <text x="28" y="180" font-size="12" font-weight="bold" fill="#DC2626">⚠ 2線式センサ（茶・青のみ：漏れ電流に注意）</text>
+
+                <rect x="34" y="192" width="84" height="56" rx="6" fill="#475569"/>
+                <text x="76" y="216" font-size="11.5" font-weight="bold" fill="#FFFFFF" text-anchor="middle">2線式</text>
+                <text x="76" y="234" font-size="10.5" fill="#FDE047" text-anchor="middle">オートSW等</text>
+
+                <line x1="118" y1="206" x2="246" y2="206" stroke="#92400E" stroke-width="2.5"/>
+                <text x="182" y="200" font-size="9.5" font-weight="bold" fill="#92400E" text-anchor="middle">茶：+24V</text>
+
+                <line x1="118" y1="234" x2="246" y2="234" stroke="#2563EB" stroke-width="2.5"/>
+                <text x="182" y="248" font-size="9.5" font-weight="bold" fill="#DC2626" text-anchor="middle">青：OFFでも約0.8mA漏れる!</text>
+
+                <rect x="246" y="192" width="140" height="56" rx="6" fill="#FFFFFF" stroke="#DC2626" stroke-width="1.5"/>
+                <text x="316" y="214" font-size="11" font-weight="bold" fill="#DC2626" text-anchor="middle">PLC入力ユニット</text>
+                <text x="316" y="232" font-size="10" fill="#1E293B" text-anchor="middle">漏れ電流で誤ON危険!</text>
+
+                <text x="210" y="274" font-size="10.5" font-weight="bold" fill="#1E293B" text-anchor="middle">対策①：PLC入力ユニットの「OFF電流許容値(1.5mA以上等)」を確認</text>
+                <text x="210" y="292" font-size="10.5" font-weight="bold" fill="#DC2626" text-anchor="middle">対策②：2線式センサの直列接続（AND配線）は原則禁止！</text>
+                <text x="210" y="309" font-size="9.5" fill="#475569" text-anchor="middle">（※入力点数に余裕があれば「3線式」を選ぶのが最も安全）</text>
+              </svg>
+            </div>
+            <div class="photo-slot" data-slide="11" data-filename="12_sensor_cable_colors.jpg" data-caption="センサケーブルの配線色（茶・青・黒）と中継端子台結線の写真">
+              <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+              <div class="photo-slot-desc">センサケーブルの配線色（茶・青・黒）と中継端子台結線の写真</div>
+              <div class="photo-slot-sub">推奨ファイル：12_sensor_cable_colors.jpg（クリックで画像挿入可）</div>
+            </div>
+          </div>
+        </div>
+        <footer class="slide-footer">
+          <span>第1回 PLC・制御盤入門セミナー（第4章：触覚・目）</span>
+          <span>12 / 15</span>
+        </footer>
+      </section>
+    </div>
+
+    <!-- =========================================================
+         スライド 13：【選定・設定③】光電・近接センサの選定ミスを防ぐ4つの視点
+    ========================================================= -->
+    <div class="slide-scaler" data-index="12">
+      <section class="slide">
+        <header class="slide-header">
+          <div class="slide-header-left">
+            <span class="chapter-badge">第4章 ｜ 選定・設定③：センサ選定の4つの実務急所</span>
+            <h2 class="slide-title">【選定・設定③】光電・近接センサの選定ミス防止4視点</h2>
+          </div>
+          <span class="slide-num-badge">13 / 15</span>
+        </header>
+        <div class="slide-body">
+          <div class="content-left">
+            <ul class="step-list">
+              <li class="highlight-step">
+                <span class="step-num">1</span>
+                <div>
+                  <strong>光電センサの選定優先順：「透過型 ＞ 回帰反射型 ＞ 拡散反射型」</strong>
+                  <span class="sub-note">外注業者が手間の少ない「拡散反射型」を多用していないかチェック。黒色ワークや背景の金属反射による誤動作を防ぐため、原則は透過型・回帰反射型を優先させます。</span>
+                </div>
+              </li>
+              <li>
+                <span class="step-num">2</span>
+                <div>
+                  <strong>透明体・光沢ワークの専用機種指定</strong>
+                  <span class="sub-note">ペットボトルやガラスは「透明体検出用（同軸光学系）」、鏡面・メッキ部品は正反射を避ける限定反射型や距離設定形を指定します。</span>
+                </div>
+              </li>
+              <li class="highlight-step">
+                <span class="step-num">3</span>
+                <div>
+                  <strong>近接センサの「シールド型」と「非シールド型」の使い分け</strong>
+                  <span class="sub-note">金属のブラケットや治具にツライチで埋め込んで取り付ける場合は必ず<span class="accent">「シールド型」</span>を指定します。磁界が横にも広がる「非シールド型」を金属に埋め込むと、周囲の金具に反応して常にONしっぱなしになります。</span>
+                </div>
+              </li>
+              <li>
+                <span class="step-num">4</span>
+                <div>
+                  <strong>切削油・クーラント環境は耐油規格「IP67G」＋耐油ケーブル必須</strong>
+                  <span class="sub-note">通常の防水規格（IP67）では切削油で樹脂レンズが白濁し、ケーブル被覆が硬化して割れます。工作機械周辺は必ず<strong>耐油規格「IP67G」</strong>を指定します。</span>
+                </div>
+              </li>
+            </ul>
+          </div>
+          <div class="visual-right-col">
+            <div class="diagram-box">
+              <svg viewBox="0 0 420 330" width="100%" height="100%">
+                <text x="210" y="18" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">近接センサ「シールド型 vs 非シールド型」の取付違い</text>
+
+                <rect x="16" y="30" width="388" height="136" rx="8" fill="#F2FBFB" stroke="#009FA8" stroke-width="1.8"/>
+                <text x="28" y="50" font-size="12" font-weight="bold" fill="#007A82">◎ シールド型：金属にツライチ埋め込みOK</text>
+
+                <rect x="38" y="66" width="124" height="84" rx="4" fill="#CBD5E1" stroke="#475569" stroke-width="1.5"/>
+                <text x="68" y="112" font-size="10.5" font-weight="bold" fill="#1E293B" text-anchor="middle">取付金具</text>
+                <rect x="104" y="80" width="58" height="32" rx="3" fill="#009FA8"/>
+                <text x="133" y="100" font-size="9.5" font-weight="bold" fill="#FFFFFF" text-anchor="middle">シールド</text>
+                <path d="M 166 80 Q 190 96 166 112" fill="none" stroke="#009FA8" stroke-width="2.5"/>
+                <path d="M 174 74 Q 206 96 174 118" fill="none" stroke="#009FA8" stroke-width="2" stroke-dasharray="3,2"/>
+
+                <text x="304" y="90" font-size="11" font-weight="bold" fill="#007A82" text-anchor="middle">磁界が「真正面だけ」に飛ぶ</text>
+                <text x="304" y="110" font-size="10.5" fill="#1E293B" text-anchor="middle">横の金属ブロックには反応せず</text>
+                <text x="304" y="128" font-size="10.5" fill="#1E293B" text-anchor="middle">正面のワークだけを正確に検知</text>
+
+                <rect x="16" y="178" width="388" height="142" rx="8" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.8"/>
+                <text x="28" y="198" font-size="12" font-weight="bold" fill="#DC2626">❌ 非シールド型を金属に埋め込んだ失敗例</text>
+
+                <rect x="38" y="214" width="124" height="84" rx="4" fill="#CBD5E1" stroke="#475569" stroke-width="1.5"/>
+                <rect x="104" y="228" width="58" height="32" rx="3" fill="#DC2626"/>
+                <text x="133" y="248" font-size="9" font-weight="bold" fill="#FFFFFF" text-anchor="middle">非シールド</text>
+                <circle cx="154" cy="244" r="26" fill="none" stroke="#DC2626" stroke-width="2.2" stroke-dasharray="4,2"/>
+
+                <text x="298" y="236" font-size="11" font-weight="bold" fill="#DC2626" text-anchor="middle">横にも磁界が広がり</text>
+                <text x="298" y="254" font-size="11" font-weight="bold" fill="#DC2626" text-anchor="middle">自分の取付金具に反応して</text>
+                <text x="298" y="274" font-size="11.5" font-weight="bold" fill="#DC2626" text-anchor="middle">常にONしっぱなし！</text>
+                <text x="210" y="311" font-size="10" fill="#475569" text-anchor="middle">※非シールド型は先端を周囲の金属から大きく突き出して使う</text>
+              </svg>
+            </div>
+            <div class="photo-slot" data-slide="12" data-filename="13_shielded_proximity_mount.jpg" data-caption="金属ブラケットにツライチで埋め込まれたシールド型近接センサの写真">
+              <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+              <div class="photo-slot-desc">金属ブラケットにツライチで埋め込まれたシールド型近接センサの写真</div>
+              <div class="photo-slot-sub">推奨ファイル：13_shielded_proximity_mount.jpg（クリックで画像挿入可）</div>
+            </div>
+          </div>
+        </div>
+        <footer class="slide-footer">
+          <span>第1回 PLC・制御盤入門セミナー（第4章：触覚・目）</span>
+          <span>13 / 15</span>
+        </footer>
+      </section>
+    </div>
+
+    <!-- =========================================================
+         スライド 14：【トラブル①】センサLEDの読み方 ＆ 断線一発切り分け術
+    ========================================================= -->
+    <div class="slide-scaler" data-index="13">
+      <section class="slide">
+        <header class="slide-header">
+          <div class="slide-header-left">
+            <span class="chapter-badge">第4章 ｜ トラブル①：LEDランプ読解と断線切り分け</span>
+            <h2 class="slide-title">【トラブル①】センサLEDの読み方 ＆ 断線一発切り分け術</h2>
+          </div>
+          <span class="slide-num-badge">14 / 15</span>
+        </header>
+        <div class="slide-body">
+          <div class="content-left">
+            <div class="section-group">
+              <div class="group-heading">知っておくと最強の「2色LED（橙＋緑）」の予知保全サイン</div>
+              <ul class="bullet-list">
+                <li>
+                  <strong>橙（動作灯：点灯）＋ 緑（安定表示灯：点灯）：</strong>
+                  <span class="sub-note">受光量に十分な余裕があり、安定して正常検知している状態です。</span>
+                </li>
+                <li>
+                  <span class="warn">橙（点灯）＋ 緑（消灯または点滅）：</span>
+                  <span class="sub-note"><strong>「今はギリギリ反応しているが、レンズの油汚れや光軸ズレで明日止まる寸前！」という危険サイン</strong>です。設備が止まる前にレンズを拭くだけでチョコ停を未然に防げます。</span>
+                </li>
+              </ul>
+            </div>
+            <div class="key-box danger-box">
+              <div class="key-box-title">【現場初動術】「現場のセンサLEDは光っているのにPLCが反応しない」</div>
+              <div class="key-box-text">現場センサのランプは光っているのに盤内PLC入力ランプが消灯している場合、プログラムを見ても絶対に直りません。原因の99%は<span class="danger">「ケーブルベア等可動部での内部断線（外被覆は無傷で中の銅線破断）」</span>または<strong>「中継端子台・コネクタの接触不良」</strong>です。ケーブルを揺らしてPLCランプがチカチカすれば断線確定です。</div>
+            </div>
+          </div>
+          <div class="visual-right-col">
+            <div class="diagram-box">
+              <svg viewBox="0 0 420 330" width="100%" height="100%">
+                <text x="210" y="18" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">2色LEDの予知サイン ＆ 断線一発切り分け</text>
+
+                <rect x="16" y="28" width="388" height="132" rx="8" fill="#FFFBEB" stroke="#D97706" stroke-width="1.8"/>
+                <text x="28" y="48" font-size="11.5" font-weight="bold" fill="#D97706">① 光電センサの「2色LED（動作灯＋安定表示灯）」</text>
+
+                <rect x="32" y="60" width="170" height="86" rx="6" fill="#FFFFFF" stroke="#009FA8" stroke-width="1.5"/>
+                <circle cx="94" cy="84" r="9" fill="#F97316"/>
+                <circle cx="140" cy="84" r="9" fill="#22C55E"/>
+                <text x="117" y="112" font-size="11" font-weight="bold" fill="#007A82" text-anchor="middle">橙点灯 ＋ 緑点灯</text>
+                <text x="117" y="130" font-size="10" fill="#1E293B" text-anchor="middle">光量余裕あり・超安定</text>
+
+                <rect x="216" y="60" width="172" height="86" rx="6" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.8"/>
+                <circle cx="278" cy="84" r="9" fill="#F97316"/>
+                <circle cx="324" cy="84" r="9" fill="#94A3B8"/>
+                <text x="302" y="112" font-size="11" font-weight="bold" fill="#DC2626" text-anchor="middle">橙点灯 ＋ 緑消灯！</text>
+                <text x="302" y="130" font-size="10" font-weight="bold" fill="#DC2626" text-anchor="middle">汚れ・光軸ズレ警報！</text>
+
+                <rect x="16" y="172" width="388" height="148" rx="8" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.8"/>
+                <text x="28" y="192" font-size="11.5" font-weight="bold" fill="#DC2626">② 現場LED点灯 ＆ PLC入力LED消灯 ＝ 途中経路の断線</text>
+
+                <rect x="32" y="208" width="96" height="60" rx="6" fill="#009FA8"/>
+                <circle cx="80" cy="226" r="6" fill="#FACC15"/>
+                <text x="80" y="246" font-size="10.5" font-weight="bold" fill="#FFFFFF" text-anchor="middle">現場センサ</text>
+                <text x="80" y="261" font-size="9.5" fill="#E6F6F7" text-anchor="middle">LED点灯(正常)</text>
+
+                <line x1="128" y1="238" x2="196" y2="238" stroke="#1E293B" stroke-width="3.5"/>
+                <line x1="220" y1="238" x2="290" y2="238" stroke="#1E293B" stroke-width="3.5"/>
+                <text x="208" y="244" font-size="16" font-weight="bold" fill="#DC2626" text-anchor="middle">⚡</text>
+                <text x="208" y="266" font-size="10" font-weight="bold" fill="#DC2626" text-anchor="middle">内部断線・緩み</text>
+
+                <rect x="290" y="208" width="98" height="60" rx="6" fill="#475569"/>
+                <circle cx="339" cy="226" r="6" fill="#94A3B8"/>
+                <text x="339" y="246" font-size="10.5" font-weight="bold" fill="#FFFFFF" text-anchor="middle">PLC入力</text>
+                <text x="339" y="261" font-size="9.5" fill="#FCA5A5" text-anchor="middle">LED消灯(届かず)</text>
+
+                <text x="210" y="290" font-size="10.5" font-weight="bold" fill="#1E293B" text-anchor="middle">確認順：①コネクタ緩み ➔ ②ケーブルベア可動部断線 ➔ ③端子台</text>
+                <text x="210" y="308" font-size="10" fill="#DC2626" font-weight="bold" text-anchor="middle">※ケーブルを揺らして一瞬点けば「半断線」確定！</text>
+              </svg>
+            </div>
+            <div class="photo-slot" data-slide="13" data-filename="14_sensor_2color_led_cable.jpg" data-caption="光電センサの橙・緑LED点灯部またはケーブルベア屈曲部の写真">
+              <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+              <div class="photo-slot-desc">光電センサの橙・緑LED点灯部またはケーブルベア屈曲部の写真</div>
+              <div class="photo-slot-sub">推奨ファイル：14_sensor_2color_led_cable.jpg（クリックで画像挿入可）</div>
+            </div>
+          </div>
+        </div>
+        <footer class="slide-footer">
+          <span>第1回 PLC・制御盤入門セミナー（第4章：触覚・目）</span>
+          <span>14 / 15</span>
+        </footer>
+      </section>
+    </div>
+
+    <!-- =========================================================
+         スライド 15：【トラブル②】現場で頻発するセンサ誤動作ワースト5
+    ========================================================= -->
+    <div class="slide-scaler" data-index="14">
+      <section class="slide">
+        <header class="slide-header">
+          <div class="slide-header-left">
+            <span class="chapter-badge">第4章 ｜ トラブル②：誤動作ワースト5と章まとめ</span>
+            <h2 class="slide-title">【トラブル②】現場で頻発するセンサ誤動作ワースト5</h2>
+          </div>
+          <span class="slide-num-badge">15 / 15</span>
+        </header>
+        <div class="slide-body">
+          <div class="content-left">
+            <ul class="step-list" style="gap: 6px;">
+              <li style="padding: 7px 11px;">
+                <span class="step-num" style="width: 23px; height: 23px; font-size: 12px;">1</span>
+                <div>
+                  <strong>相互干渉（隣り合うセンサのケンカ）：</strong>
+                  <span class="sub-note">同じ機種の光電・近接センサを近づけすぎて互いの光・磁界を拾い誤動作（異周波タイプ選定・投受光器を互い違いに配置して防止）。</span>
+                </div>
+              </li>
+              <li style="padding: 7px 11px;">
+                <span class="step-num" style="width: 23px; height: 23px; font-size: 12px;">2</span>
+                <div>
+                  <strong>外乱光・ワーク材質変更による誤検知：</strong>
+                  <span class="sub-note">西日・高輝度LED照明・溶接の閃光で誤反応、または設計変更で鉄からアルミに変わり検出距離が1/3に激減するトラブル。</span>
+                </div>
+              </li>
+              <li style="padding: 7px 11px;">
+                <span class="step-num" style="width: 23px; height: 23px; font-size: 12px;">3</span>
+                <div>
+                  <strong>オートSW位置ズレ・短ストローク2点同時ON：</strong>
+                  <span class="sub-note">振動によるバンド緩みや、ストロークの短いシリンダで前進端と後退端の磁界が重なり両方ONになって異常停止する現象。</span>
+                </div>
+              </li>
+              <li style="padding: 7px 11px;">
+                <span class="step-num" style="width: 23px; height: 23px; font-size: 12px;">4</span>
+                <div>
+                  <strong>物理スイッチ固着・安全ドアの建て付けズレ：</strong>
+                  <span class="sub-note">リミットSWへの切り粉噛み込み、および安全扉のヒンジ垂れ下がりでキーがスイッチ穴に真っ直ぐ刺さらずエラーになるトラブル。</span>
+                </div>
+              </li>
+              <li style="padding: 7px 11px;">
+                <span class="step-num" style="width: 23px; height: 23px; font-size: 12px;">5</span>
+                <div>
+                  <strong>チャタリング（ワーク振動による二重カウント）：</strong>
+                  <span class="sub-note">コンベア上のワークがガタついて1回の通過で「ON/OFFが高速で数回入った」と誤カウントされる現象（ヒステリシス設定等で対策）。</span>
+                </div>
+              </li>
+            </ul>
+          </div>
+          <div class="visual-right-col">
+            <div class="diagram-box">
+              <svg viewBox="0 0 420 330" width="100%" height="100%">
+                <text x="210" y="18" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">第4章：外注レビュー ＆ 現場保全チェックまとめ</text>
+
+                <rect x="16" y="28" width="388" height="168" rx="8" fill="#F2FBFB" stroke="#009FA8" stroke-width="2"/>
+                <text x="210" y="48" font-size="12" font-weight="bold" fill="#007A82" text-anchor="middle">【外注図面・仕様レビュー 5大チェック】</text>
+
+                <text x="30" y="70" font-size="11" font-weight="bold" fill="#1E293B">☑ 1. フェイルセーフ：正常確認系は「正常時ON（NC）」か？</text>
+                <text x="30" y="92" font-size="11" font-weight="bold" fill="#1E293B">☑ 2. 光電方式：拡散反射に頼らず「透過・回帰」優先か？</text>
+                <text x="30" y="114" font-size="11" font-weight="bold" fill="#1E293B">☑ 3. 近接センサ：金属埋め込みは「シールド型」か？</text>
+                <text x="30" y="136" font-size="11" font-weight="bold" fill="#1E293B">☑ 4. 耐環境・配線：切削油部はIP67G、2線式漏れ電流OK？</text>
+                <text x="30" y="158" font-size="11" font-weight="bold" fill="#DC2626">☑ 5. 安全センサ：一般センサを安全回路に流用していないか？</text>
+                <text x="210" y="182" font-size="10" fill="#475569" text-anchor="middle">この5点を図面段階で潰せば立ち上げトラブルが激減！</text>
+
+                <rect x="16" y="206" width="388" height="114" rx="8" fill="#FFFBEB" stroke="#D97706" stroke-width="1.8"/>
+                <text x="210" y="226" font-size="12" font-weight="bold" fill="#D97706" text-anchor="middle">【現場立ち上げ・トラブル初動 3大チェック】</text>
+
+                <text x="30" y="248" font-size="11" font-weight="bold" fill="#1E293B">▶ 1. ファイバ・光電は「2点ティーチング中間値」＋緑LED点灯</text>
+                <text x="30" y="270" font-size="11" font-weight="bold" fill="#1E293B">▶ 2. オートSWは端ではなく「動作範囲のど真ん中」固定</text>
+                <text x="30" y="292" font-size="11" font-weight="bold" fill="#1E293B">▶ 3. 現場LED点灯＋PLC消灯なら即「断線・緩み」を疑う</text>
+              </svg>
+            </div>
+            <div class="photo-slot" data-slide="14" data-filename="15_sensor_trouble_example.jpg" data-caption="現場で実際に起きたセンサ汚れ・光軸ズレ・断線トラブルの事例写真">
+              <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+              <div class="photo-slot-desc">現場で実際に起きたセンサ汚れ・光軸ズレ・断線トラブルの事例写真</div>
+              <div class="photo-slot-sub">推奨ファイル：15_sensor_trouble_example.jpg（クリックで画像挿入可）</div>
+            </div>
+          </div>
+        </div>
+        <footer class="slide-footer">
+          <span>第1回 PLC・制御盤入門セミナー（第4章：触覚・目）</span>
+          <span>15 / 15</span>
+        </footer>
+      </section>
+    </div>
+
+  </main>
+
+  <!-- 発表者ノート（講師トーク台本パネル） -->
+  <aside class="notes-panel visible" id="notesPanel">
+    <div class="notes-header">🎙 発表者ノート（詳細解説・講師トーク台本）</div>
+    <div class="notes-text" id="notesText"></div>
+  </aside>
+
+  <!-- 下部ナビゲーション -->
+  <nav class="bottom-nav">
+    <button class="btn" onclick="prevSlide()">← 前へ</button>
+    <span class="page-indicator" id="pageIndicator">1 / 15</span>
+    <button class="btn" onclick="nextSlide()">次へ →</button>
+  </nav>
+
+  <!-- 生成進捗モーダル -->
+  <div class="modal-backdrop" id="exportModal" role="dialog" aria-modal="true" aria-labelledby="exportModalTitle">
+    <div class="modal-card">
+      <div class="modal-title" id="exportModalTitle">ファイルを生成しています... (1 / 15)</div>
+      <div class="modal-desc" id="exportModalDesc">全15ページを書き出しています。そのままお待ちください。</div>
+      <div class="progress-bar-bg">
+        <div class="progress-bar-fill" id="exportProgressFill"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- トースト通知 -->
+  <div class="toast" id="toastMsg"></div>
+
+  <script>
+    const speakerNotes = [
+      "【スライド1：第4章の全体像】\nここからは設備の五感にあたる『触覚・目（スイッチ・センサ類）』の解説に入ります。\n実は、工場の生産設備で起きるトラブル（チョコ停や異常停止）の約7〜8割は、PLC本体ではなく最前線で働いているこのセンサ・スイッチ類で発生しています。なぜなら、制御盤の中と違って、現場のセンサは切削油・切り粉・振動・熱・人の接触といった過酷な環境に直接晒されているからです。\n\nセンサ類は大きく4つのグループに整理できます。\n①人が操作する『操作スイッチ・非常停止』、②物理接触や磁力で検知する『リミットスイッチ・オートスイッチ』、③触れずに検知する『近接センサ・光電センサ』、そして④圧力や高さの連続値を測る『圧力・変位センサ』と、人の命を守る『安全ライトカーテン・安全ドアスイッチ』です。これらすべての情報がDC24Vの信号となってPLCの入力ユニット（X番地）に集まってきます。",
+      "【スライド2：操作スイッチ・表示灯（作業者と設備の窓口）】\n操作盤や現場の操作ボックスに並んでいる押しボタンスイッチには、動き方の違いで2種類あります。\n1つ目の『モーメンタリ（自動復帰型）』は、指で押している間だけONになり、指を離すと内蔵バネの力で元に戻るタイプで、起動ボタンやリセットボタン、手動寸動（JOG）ボタンなど設備の基本操作に使います。\n2つ目の『オルタネイト（保持型）』は、1回押すとカチッとロックしてONのまま保持され、もう一度押すと戻るタイプで、盤内照明などに使います。またツマミを回して『手動／自動』などを切り替えるのがセレクタスイッチです。\n\nそして絶対に押さえておきたいのが『非常停止スイッチ』です。赤いキノコ型のボタンに黄色い背景がついていますが、中身に『直接開路動作機構（強制引き剥がし構造）』という特殊な安全機構が入っています。万が一内部の接点が軽く溶着（固着）していても、人間がボタンを叩き込む力そのもので接点を物理的に引きちぎって電気を遮断します。さらに一度押すとロックされ、右にひねるまで解除できず、必ず断線しても安全側に止まる『B接点（NC）』で使います。",
+      "【スライド3：リミットスイッチ（機械的に触れて検知する）】\n現場のコンベアやリフタの端に取り付けられている、頑丈なアルミダイカスト製の箱にローラー付きのレバーが飛び出している部品が『リミットスイッチ』です。\n\n動く台車やカムがローラーレバーに物理的に当たって押し倒すことで、内部のスイッチが切り替わります。最大のメリットは、電源配線が不要な『無電圧接点（単なるスイッチの開閉）』であるため電気ノイズで誤作動しないこと、そして強い衝撃や切削油・切り粉・高温環境でもビクともしない頑丈さです。\n\n一方でデメリットは、物理的に接触するため『機械寿命（数百万回）』があること、そして軽い樹脂部品や傷つけたくない外観部品、高速通過ワークの検知には使えない点です。なお設計・取付の際は、移動体（カム）を直角にぶつけるとレバーが折れるため、必ず30度以下の緩やかな傾斜（スロープ）をつけて滑らかに押し倒す設計にします。",
+      "【スライド4：近接センサ（金属を触れずに検知する）】\n工場で最もよく使われるセンサの1つが『近接センサ』です。金属の筒状（ネジ径M8/M12/M18等）で、先端が樹脂キャップになっています。先端のコイルから高周波磁界を出しており、金属が近づくと金属表面に『渦電流』が発生して発振が弱まるのを検知します。\n\n検出距離は数mm〜十数mmと短いですが、最大の強みは『水・油・ホコリ・プラスチックを完全に透過して金属だけを検知できる』ことです。そのため切削油が飛び散る工作機械の治具確認やパレット検知に最強です。\n\nただし設計レビューで絶対に忘れてはいけない落とし穴があります。カタログに書いてある検出距離は『鉄（SS400）』を100%とした基準値であるため、ステンレスは約60%、アルミや真鍮・銅は約30%（1/3以下）まで検出距離が激減します！定格4.0mm機種でもアルミだと約1.2mmまで近づけないと反応しないため、設計変更でワークや治具の材質が変わる際は必ず検出距離を再計算してください。",
+      "【スライド5：光電センサ・ファイバセンサ（3つの検出方式）】\n赤色LEDや赤外線の『光』を使って遠くからワークを検知するのが光電センサです（狭い隙間向けに極細のファイバケーブルの先端だけを入れ、デジタル表示器＝アンプを別置きにするタイプが『ファイバセンサ』です）。検出方式は3つあります。\n\n①『透過型』は、光を出す投光器と、光を受ける受光器の2個を向かい合わせに設置します。検出距離が数m〜十数mと一番長く、ワークの色やツヤ・材質に一切左右されない最も信頼性の高い方式です。\n②『回帰反射型』は、本体から出た光を向かい側の反射板（ミラー）で跳ね返して受け取ります。配線が片側だけで済み、偏光フィルタ付き機種を選べば透明なペットボトルやガラス瓶も確実に検知できます。\n③『拡散反射型』は、反射板すら使わずワーク自身に当たって跳ね返る光を検知します。設置は一番簡単ですが、黒色ワーク（光を吸収して戻らない）は検知しづらく、ワークの奥にある金属フレームに誤反応する『背景影響』を受けやすいため注意が必要です。",
+      "【スライド6：ファイバ・光電センサの「しきい値設定」基準】\n現場の立ち上げやチョコ停対応で、生産技術・保全担当者が最もよく触るのがファイバアンプの感度（しきい値）調整です。\n\nデジタル表示の受光量（例：0〜4000）がついている場合、勘で適当な数字を入れるのではなく、必ず『2点ティーチング（ど真ん中設定）』を行ってください。まずワークがない状態（入光）の数値（例：3200）と、ワークがある状態（遮光）の数値（例：400）を確認し、そのちょうど真ん中（1800）にしきい値を設定します。\n\nこのとき生技としてチェックすべきなのが『余裕度（マージン）』です。ON時とOFF時の数値に1.5〜2倍以上の開きがあれば合格ですが、もし『ワークあり1000、ワークなし1200』のように差が小さい場合、しきい値を1100にしても翌日にレンズが少し汚れただけで設備が止まります。差が小さいときは調整で誤魔化さず、光軸のズレ直しやレンズ清掃、あるいは拡散反射型から透過型への変更を検討してください。\n\nなお例外として、透明ガラスや極小部品は遮光しても受光量が3200→2800と1割程度しか落ちないため、この場合は中間値ではなく基準値（ワークなし 3200）のすぐ下（例：2950）にしきい値を寄せます。",
+      "【スライド7：オートスイッチ（エアシリンダの位置検知）】\nエアシリンダのアルミの胴体の溝に、バンドや金具で取り付けられている小さなセンサが『オートスイッチ』です。\n\nなぜアルミの筒の外側から中のピストン位置がわかるかというと、アルミは磁力を通す性質があるためです。シリンダ内部のピストンに『永久磁石』が内蔵されており、その磁力がアルミチューブを突き抜けて外に漏れてくるのをオートスイッチが感知しています（※そのためシリンダ発注時は必ず『磁石内蔵タイプ』を指定する必要があります）。\n\n方式には2種類あり、現在は半導体で磁力を検知する『無接点方式（2色LED付き）』が主流です。可動部がなく半永久寿命で調整もしやすいため、特別な理由がない限り無接点を選びます。有接点方式（リードスイッチ）は極小ガラス管内の物理接点であり機械寿命があるため、AC100V直接開閉用など特殊な用途に限られます。",
+      "【スライド8：シリンダセンサの「正しい調整位置」】\n現場で非常に多いチョコ停の原因が、シリンダのオートスイッチの『調整位置のミス』です。\n\nよくやってしまいがちなNG調整は、シリンダを前進端に突き当てた状態でスイッチをスライドさせ、LEDがパッと光った瞬間の『ギリギリ端っこ』でネジを締めてしまうことです。実はオートスイッチには約8〜10mmほどの感知幅（応差幅）があり、端っこギリギリで固定すると、工場のエア元圧が少し変動したり、シリンダ内部のクッションゴムが摩耗してストロークが0.5mm伸びただけでLEDが消えて設備が止まってしまいます。\n\nプロの正しい調整手順は3ステップです。\n①シリンダを前進端に当てた状態でスイッチを動かし、LEDが点灯し始めた位置（ON点）に印をつけます。\n②そのまま同じ方向へさらに奥へ動かし、磁力範囲を抜けてLEDが消灯した位置（OFF点）に印をつけます。\n③ON点とOFF点の『ちょうどど真ん中（中央値）』に戻して固定します。2色LEDタイプであれば、赤色点灯（不安定）から緑色点灯（安定）に変わる真ん中で固定してください。",
+      "【スライド9：数値を測るセンサと「2大判定モード」】\n真空吸着の確認に使うデジタル圧力センサや、部品の厚みや段差を測るレーザ変位センサでは、連続した数値に対してしきい値を設定してON/OFF信号を出します。代表的な2つの判定モードを覚えましょう。\n\n1つ目は『ヒステリシスモード』です。例えば真空圧力が-60kPaになったら吸着ONとしたいとき、ONする値（-60kPa）とOFFする値（-50kPa）に意図的な遊び幅（不感帯）を作ります。こうすることで、しきい値付近で圧力が細かくふらついても出力がバタつく（チャタリングする）のを防げます。\n\n2つ目は『ウインドコンパレータモード』です。上限値（例：10.2mm）と下限値（例：9.8mm）の2つのしきい値（窓＝ウインド）を設定し、その範囲内に収まっている時だけON（合格）にします。厚すぎても薄すぎてもNGとして弾くことができるため、部品の公差判定や適正圧力範囲の監視に大活躍します。",
+      "【スライド10：命を守る安全センサ（ライトカーテン・安全ドア）】\n作業者が稼働中の危険エリアに手や体を入れた瞬間に機械を緊急停止させる『安全センサ』は、一般の光電センサや近接センサとは全くの別物です。\n\n一般のセンサは内部の半導体が故障したとき『ONしっぱなし』になる可能性があります。もし安全扉に一般の近接センサを使っていると、扉を開けて作業者が中に入ったのにセンサがONしっぱなしで機械が動き出す死亡事故に繋がります。そのため安全用途には、内部回路を二重化し、常に自分自身が壊れていないか自己診断しながら2本の信号線（OSSD1/OSSD2）を出す専用安全センサを使います。\n\n代表的なのが、開口部に赤外線の光幕を張る『セーフティライトカーテン』と、安全柵の扉につける『電磁ロック付き安全ドアスイッチ』です。電磁ロック付きは、停止ボタンを押しても慣性で回り続ける大型ファンやスピンドルなどが『完全に回転停止するまで扉のロックを物理的に解除しない』という極めて重要な役割を果たします。また専用アクチュエータキー構造により、ガムテープや磁石による現場の安全無効化も防止します。",
+      "【スライド11：「NO」か「NC」か？（フェイルセーフ設計）】\nセンサを設計・設定する上で最も重要な考え方が『フェイルセーフ（もし故障や断線が起きたとき、機械が安全な側へ止まるように作る）』です。\n\n例えば、治具の上にワークが浮き上がらずに正しくセットされているか確認する『ワーク浮き検知センサ』を考えてみましょう。初心者がやりがちなミスは、『ワークが浮いたらセンサがONする（NO設定）』ように作ってしまうことです。もしこの設定で、センサのケーブルが断線したりコネクタが抜けていたらどうなるでしょうか？ワークが斜めに浮き上がっているのに、断線しているためセンサ信号はずっとOFFのままです。するとPLCは『浮きなし（正常）！』と勘違いしてプレス機を下降させ、金型を破壊する大事故になります。\n\n正解は『正常に密着していればON（NC設定）』にすることです。こうしておけば、ワークが浮いたときはもちろん、ケーブルが断線した瞬間に信号がOFFになり、『異常発生！』として機械が安全に自動停止してくれます。『正常確認センサは、正常なときにONにする』と覚えておいてください。",
+      "【スライド12：センサの「2線式」と「3線式」の違い】\nセンサのカタログや図面を見ると『3線式』と『2線式』という表記が出てきます。この違いを知らないと立ち上げ時に原因不明の誤動作に悩まされます。\n\n『3線式』は、茶色（+24V）、青色（0V）、黒色（信号出力）の3本の線があり、センサが動くための電源と信号線が独立しています。OFFのときは信号線に一切電気を流さない（0mA）ため、動作が極めて安定しておりPLC入力の標準です。\n\n一方、シリンダのオートスイッチなどでよく使われる『2線式』は、茶色と青色の2本しかありません。配線が1本少なくて済む反面、センサ自身が動くための電気を信号線から拝借しているため、2つのクセがあります。①『OFFのときでもわずかな漏れ電流（約0.5〜1mA）が流れ続ける』こと、②『ONのときもセンサ内部で電圧を食うため電圧が3〜5V下がる（残留電圧）』ことです。\n\nもしPLCの入力ユニットが2線式非対応（漏れ電流許容値が低いタイプ）だと、センサがOFFなのに漏れ電流のせいでPLCが『ONしっぱなし』と誤認識します。また2線式センサを直列に2個以上繋ぐと残留電圧が足し算されてPLCがONと認識できなくなるため、直列接続は原則NGです。",
+      "【スライド13：光電・近接センサの選定ミス防止4視点】\n外注メーカーから提出された部品表や図面をレビューする際、センサの選定ミスを見抜く4つの急所です。\n\n1つ目は、光電センサの方式です。安易に設置が楽な『拡散反射型』ばかり使われていないかチェックし、ワークの色や背景の影響を受けない『透過型』や『回帰反射型』を優先させます。\n2つ目は、ペットボトルやガラスなどの透明体・光沢ワークには必ず『透明体検出用（同軸光学系）』などの専用機種を指定すること。\n3つ目は、近接センサの『シールド型』と『非シールド型』の区別です。金属の治具やブラケットにツライチで埋め込んで取り付ける場合は、磁界が真正面だけに飛ぶ『シールド型』を指定してください。周囲にも磁界が広がる『非シールド型』を金属に埋め込むと、自分の取付金具に反応して常にONしっぱなしになります。\n4つ目は環境耐性です。切削油やクーラントがかかる工作機械周辺では、通常の防水（IP67）だと油で樹脂が溶けて割れるため、必ず耐油規格『IP67G』と耐油ケーブルを指定してください。",
+      "【スライド14：センサLEDの読み方 ＆ 断線一発切り分け術】\n保全・立ち上げ現場で今すぐ使える2つの実践テクニックです。\n\n1つ目は、光電・ファイバセンサについている『2色LED（橙色と緑色）』の読み方です。橙色のランプは『今ワークを検知している（動作灯）』、緑色のランプは『十分な光の余裕を持って検知している（安定表示灯）』を意味します。もし『橙色は点いているのに、緑色が消えている（または点滅している）』状態を見つけたら、それは『今はギリギリ動いているが、レンズの油汚れや光軸ズレで明日止まる寸前！』という危険サインです。設備が止まる前にレンズを拭くだけでチョコ停を未然に防げます。\n\n2つ目は、トラブル時の初動切り分けです。『現場のセンサのLEDは光っているのに、制御盤内のPLC入力ランプが点かない』という場合、プログラムの中を見ても絶対に直りません。原因の99%は、コネクタの緩みか、ケーブルベアなど何度も曲がる可動部で『外側の黒い被覆は綺麗なのに中の銅線だけが金属疲労で切れている（内部断線）』状態です。ケーブルを手で揺らしたときにPLCのランプが一瞬チカチカ点けば内部断線確定です。",
+      "【スライド15：現場で頻発するセンサ誤動作ワースト5】\n最後に、現場で非常によく起きるセンサ誤動作のワースト5をまとめました。\n①同じ機種の光電・近接センサを近づけすぎて互いの光や磁界を拾う『相互干渉』（異周波タイプ選定や互い違い配置で防止）、\n②西日やスポット照明、溶接の閃光が入る『外乱光』や、設計変更で鉄からアルミに変わって検出距離が1/3になるトラブル、\n③振動によるオートスイッチの位置ズレや短ストロークシリンダでの2点同時ON、\n④リミットスイッチへの切り粉噛み込みや安全ドアのヒンジ歪みによるキー不一致、\n⑤ワークの振動で1回の通過に数回カウントしてしまうチャタリングです。\n\n右側の図にある『外注レビュー5大チェック』と『現場初動3大チェック』を手元に置いておけば、センサ周りのトラブル対応と仕様レビューは万全です。これで第4章を終わります！"
+    ];
+
+    // ユーザーがブラウザ上で差し込んだ実写画像（DataURL）を保持する配列
+    const uploadedPhotos = new Array(15).fill(null);
+    let targetPhotoSlideIdx = -1;
+
+    let currentSlide = 0;
+    let showNotes = true;
+
+    const scalers = document.querySelectorAll('.slide-scaler');
+    const slides = document.querySelectorAll('.slide');
+    const totalSlides = slides.length;
+    const stageWrapper = document.getElementById('stageWrapper');
+    const notesPanel = document.getElementById('notesPanel');
+    const notesText = document.getElementById('notesText');
+    const pageIndicator = document.getElementById('pageIndicator');
+    const topPageBadge = document.getElementById('topPageBadge');
+    const tocSelect = document.getElementById('tocSelect');
+    const hiddenPhotoInput = document.getElementById('hiddenPhotoInput');
+
+    function showToast(message) {
+      const toast = document.getElementById('toastMsg');
+      toast.textContent = message;
+      toast.classList.add('show');
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => {
+        toast.classList.remove('show');
+      }, 4500);
+    }
+
+    // 実写画像差し込み枠のクリック＆ドラッグ＆ドロップ初期化
+    document.querySelectorAll('.photo-slot').forEach(slot => {
+      const idx = parseInt(slot.dataset.slide, 10);
+
+      slot.addEventListener('click', (e) => {
+        if (e.target.classList.contains('photo-clear-btn')) return;
+        targetPhotoSlideIdx = idx;
+        hiddenPhotoInput.value = '';
+        hiddenPhotoInput.click();
+      });
+
+      slot.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        slot.style.background = '#E6F6F7';
+      });
+
+      slot.addEventListener('dragleave', () => {
+        slot.style.background = '';
+      });
+
+      slot.addEventListener('drop', (e) => {
+        e.preventDefault();
+        slot.style.background = '';
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+          loadPhotoIntoSlot(idx, e.dataTransfer.files[0]);
+        }
+      });
+    });
+
+    hiddenPhotoInput.addEventListener('change', (e) => {
+      if (e.target.files && e.target.files[0] && targetPhotoSlideIdx >= 0) {
+        loadPhotoIntoSlot(targetPhotoSlideIdx, e.target.files[0]);
+      }
+    });
+
+    function loadPhotoIntoSlot(slideIdx, file) {
+      if (!file.type.startsWith('image/')) {
+        showToast('画像ファイル（JPG / PNG等）を選択してください');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        uploadedPhotos[slideIdx] = ev.target.result;
+        renderPhotoSlot(slideIdx);
+        showToast(`スライド ${slideIdx + 1} に画像を差し込みました（PPTX・PDF出力にも反映されます）`);
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearPhotoSlot(slideIdx) {
+      uploadedPhotos[slideIdx] = null;
+      renderPhotoSlot(slideIdx);
+      showToast(`スライド ${slideIdx + 1} の画像をクリアしました`);
+    }
+
+    function renderPhotoSlot(slideIdx) {
+      const slot = document.querySelector(`.photo-slot[data-slide="${slideIdx}"]`);
+      if (!slot) return;
+      const dataUrl = uploadedPhotos[slideIdx];
+      const filename = slot.dataset.filename || '';
+      const caption = slot.dataset.caption || '';
+
+      if (dataUrl) {
+        slot.classList.add('has-image');
+        slot.innerHTML = `
+          <img src="${dataUrl}" class="uploaded-photo" alt="${caption}" />
+          <button type="button" class="photo-clear-btn" onclick="clearPhotoSlot(${slideIdx})">✕ 削除</button>
+        `;
+      } else {
+        slot.classList.remove('has-image');
+        slot.innerHTML = `
+          <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+          <div class="photo-slot-desc">${caption}</div>
+          <div class="photo-slot-sub">推奨ファイル：${filename}（クリックまたはドロップで画像挿入）</div>
+        `;
+      }
+    }
+
+    function updateSlide() {
+      scalers.forEach((sc, idx) => {
+        sc.style.display = idx === currentSlide ? 'block' : 'none';
+        slides[idx].classList.toggle('active', idx === currentSlide);
+      });
+
+      const pageText = `${currentSlide + 1} / ${totalSlides}`;
+      pageIndicator.textContent = pageText;
+      topPageBadge.textContent = pageText;
+      tocSelect.value = String(currentSlide);
+      notesText.textContent = speakerNotes[currentSlide] || '';
+      notesPanel.scrollTop = 0;
+      scaleCurrentSlide();
+    }
+
+    function scaleCurrentSlide() {
+      const activeScaler = scalers[currentSlide];
+      if (!activeScaler) return;
+      const availW = stageWrapper.clientWidth - 24;
+      const availH = stageWrapper.clientHeight - 20;
+      const scale = Math.min(availW / 1280, availH / 720, 1);
+      activeScaler.style.transform = `scale(${scale})`;
+    }
+
+    function jumpToSlide(val) {
+      const idx = parseInt(val, 10);
+      if (!isNaN(idx) && idx >= 0 && idx < totalSlides) {
+        currentSlide = idx;
+        updateSlide();
+      }
+    }
+
+    function nextSlide() {
+      if (currentSlide < totalSlides - 1) {
+        currentSlide++;
+        updateSlide();
+      }
+    }
+
+    function prevSlide() {
+      if (currentSlide > 0) {
+        currentSlide--;
+        updateSlide();
+      }
+    }
+
+    function toggleNotes() {
+      showNotes = !showNotes;
+      notesPanel.classList.toggle('visible', showNotes);
+      const btn = document.getElementById('btnNotes');
+      btn.classList.toggle('active', showNotes);
+      btn.textContent = `発表者ノート: ${showNotes ? 'ON' : 'OFF'}`;
+      setTimeout(scaleCurrentSlide, 10);
+    }
+
+    // SVG要素を高解像度PNG DataURLに変換（PPTX埋め込み用）
+    function svgToPngDataUrl(svgElement, outWidth, outHeight) {
+      return new Promise((resolve, reject) => {
+        try {
+          const cloneSvg = svgElement.cloneNode(true);
+          cloneSvg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+          cloneSvg.setAttribute('width', outWidth);
+          cloneSvg.setAttribute('height', outHeight);
+
+          const svgString = new XMLSerializer().serializeToString(cloneSvg);
+          const svgBlob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
+          const url = URL.createObjectURL(svgBlob);
+
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            canvas.width = outWidth * 2;
+            canvas.height = outHeight * 2;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            URL.revokeObjectURL(url);
+            resolve(canvas.toDataURL('image/png'));
+          };
+          img.onerror = (err) => {
+            URL.revokeObjectURL(url);
+            reject(err);
+          };
+          img.src = url;
+        } catch (err) {
+          reject(err);
+        }
+      });
+    }
+
+    // PowerPoint (.pptx) ファイル生成・ダウンロード
+    async function exportToPPTX() {
+      const btnPptx = document.getElementById('btnPptx');
+      const btnPdf = document.getElementById('btnPdf');
+      const modal = document.getElementById('exportModal');
+      const modalTitle = document.getElementById('exportModalTitle');
+      const modalDesc = document.getElementById('exportModalDesc');
+      const progressFill = document.getElementById('exportProgressFill');
+
+      if (typeof window.PptxGenJS !== 'function') {
+        showToast('PowerPoint生成ライブラリの読み込みに失敗しました。通信環境をご確認ください');
+        return;
+      }
+
+      btnPptx.disabled = true;
+      btnPdf.disabled = true;
+      modal.classList.add('active');
+      progressFill.style.width = '0%';
+      modalTitle.textContent = `PowerPoint (.pptx) を生成中... (1 / ${totalSlides})`;
+      modalDesc.textContent = '編集可能なテキスト・図解・画像差し込み枠・発表者ノートを書き出しています。';
+
+      try {
+        const pptx = new window.PptxGenJS();
+        pptx.layout = 'LAYOUT_WIDE'; // 13.333 x 7.5 inches (16:9)
+        pptx.title = '第1回 PLC勉強会【第4章：触覚・目（スイッチ・センサ類）】';
+        pptx.subject = '生産技術・設備保全向け PLC・制御盤入門セミナー';
+
+        for (let i = 0; i < totalSlides; i++) {
+          modalTitle.textContent = `PowerPoint (.pptx) を生成中... (${i + 1} / ${totalSlides})`;
+          progressFill.style.width = `${Math.round(((i + 1) / totalSlides) * 100)}%`;
+          await new Promise(resolve => setTimeout(resolve, 20));
+
+          const domSlide = slides[i];
+          const slide = pptx.addSlide();
+          slide.background = { color: 'FFFFFF' };
+
+          // 1. 最上部アクセントバー
+          slide.addShape(pptx.ShapeType.rect, {
+            x: 0, y: 0, w: 13.333, h: 0.08,
+            fill: { color: '009FA8' },
+            line: { color: '009FA8', width: 0 }
+          });
+
+          // 2. ヘッダー（章バッジ・タイトル・ページ番号）
+          const badgeText = domSlide.querySelector('.chapter-badge')?.textContent.trim() || '';
+          const titleText = domSlide.querySelector('.slide-title')?.textContent.trim() || '';
+
+          slide.addShape(pptx.ShapeType.roundRect, {
+            x: 0.45, y: 0.22, w: 5.2, h: 0.28,
+            rectRadius: 0.05,
+            fill: { color: 'E6F6F7' },
+            line: { color: '009FA8', width: 0.75 }
+          });
+          slide.addText(badgeText, {
+            x: 0.52, y: 0.22, w: 5.06, h: 0.28,
+            fontSize: 10.5, bold: true, color: '007A82',
+            fontFace: 'Meiryo', valign: 'middle'
+          });
+
+          slide.addText(titleText, {
+            x: 0.45, y: 0.54, w: 11.4, h: 0.48,
+            fontSize: 19.5, bold: true, color: '1E293B',
+            fontFace: 'Meiryo', valign: 'middle'
+          });
+
+          slide.addText(`${i + 1} / ${totalSlides}`, {
+            x: 11.95, y: 0.58, w: 0.95, h: 0.36,
+            fontSize: 11, bold: true, color: '64748B',
+            fontFace: 'Meiryo', align: 'right', valign: 'middle'
+          });
+
+          // ヘッダー下線
+          slide.addShape(pptx.ShapeType.line, {
+            x: 0.45, y: 1.08, w: 12.43, h: 0,
+            line: { color: 'E2E8F0', width: 1.5 }
+          });
+
+          // 3. 左側テキストコンテンツの構造化抽出・配置
+          const contentLeft = domSlide.querySelector('.content-left');
+          let curY = 1.22;
+          const leftX = 0.45;
+          const leftW = 7.45;
+
+          if (contentLeft) {
+            Array.from(contentLeft.children).forEach(child => {
+              if (child.classList.contains('key-box')) {
+                const isDanger = child.classList.contains('danger-box');
+                const isWarn = child.classList.contains('warn-box');
+                const bgCol = isDanger ? 'FEF2F2' : (isWarn ? 'FFFBEB' : 'F2FBFB');
+                const barCol = isDanger ? 'DC2626' : (isWarn ? 'D97706' : '009FA8');
+
+                const kbTitle = child.querySelector('.key-box-title')?.textContent.trim() || '';
+                const kbText = child.querySelector('.key-box-text')?.textContent.trim() || '';
+                const linesEst = Math.max(2, Math.ceil(kbText.length / 36));
+                const boxH = 0.34 + linesEst * 0.25;
+
+                slide.addShape(pptx.ShapeType.rect, {
+                  x: leftX, y: curY, w: leftW, h: boxH,
+                  fill: { color: bgCol },
+                  line: { color: bgCol, width: 0 }
+                });
+                slide.addShape(pptx.ShapeType.rect, {
+                  x: leftX, y: curY, w: 0.07, h: boxH,
+                  fill: { color: barCol },
+                  line: { color: barCol, width: 0 }
+                });
+                slide.addText([
+                  { text: kbTitle + '\n', options: { fontSize: 11, bold: true, color: barCol } },
+                  { text: kbText, options: { fontSize: 12, bold: true, color: '1E293B' } }
+                ], {
+                  x: leftX + 0.14, y: curY + 0.04, w: leftW - 0.22, h: boxH - 0.08,
+                  fontFace: 'Meiryo', valign: 'middle', lineSpacingMultiple: 1.2
+                });
+                curY += boxH + 0.12;
+
+              } else if (child.tagName === 'P') {
+                const pText = child.textContent.trim();
+                const linesEst = Math.max(1, Math.ceil(pText.length / 40));
+                const pH = linesEst * 0.26 + 0.08;
+                slide.addText(pText, {
+                  x: leftX, y: curY, w: leftW, h: pH,
+                  fontSize: 12.5, bold: true, color: '1E293B',
+                  fontFace: 'Meiryo', valign: 'top', lineSpacingMultiple: 1.2
+                });
+                curY += pH + 0.08;
+
+              } else if (child.classList.contains('section-group')) {
+                const heading = child.querySelector('.group-heading')?.textContent.trim() || '';
+                slide.addText('▌ ' + heading, {
+                  x: leftX, y: curY, w: leftW, h: 0.30,
+                  fontSize: 13.5, bold: true, color: '007A82',
+                  fontFace: 'Meiryo', valign: 'middle'
+                });
+                curY += 0.32;
+
+                const listEl = child.querySelector('ul');
+                if (listEl) {
+                  curY = renderListToPptx(pptx, slide, listEl, leftX, curY, leftW);
+                }
+
+              } else if (child.tagName === 'UL') {
+                curY = renderListToPptx(pptx, slide, child, leftX, curY, leftW);
+
+              } else if (child.classList.contains('detail-card')) {
+                const cLabel = child.querySelector('.card-label')?.textContent.trim() || '';
+                const fullTxt = child.textContent.trim();
+                const bodyTxt = fullTxt.replace(cLabel, '').trim();
+                const linesEst = Math.max(2, Math.ceil(bodyTxt.length / 42));
+                const cardH = 0.28 + linesEst * 0.22;
+
+                slide.addShape(pptx.ShapeType.roundRect, {
+                  x: leftX, y: curY, w: leftW, h: cardH,
+                  rectRadius: 0.06,
+                  fill: { color: 'F8FAFC' },
+                  line: { color: 'CBD5E1', width: 1 }
+                });
+                slide.addText([
+                  { text: cLabel + '\n', options: { fontSize: 11, bold: true, color: '007A82' } },
+                  { text: bodyTxt, options: { fontSize: 11, color: '1E293B' } }
+                ], {
+                  x: leftX + 0.12, y: curY + 0.04, w: leftW - 0.24, h: cardH - 0.08,
+                  fontFace: 'Meiryo', valign: 'middle', lineSpacingMultiple: 1.18
+                });
+                curY += cardH + 0.10;
+              }
+            });
+          }
+
+          // 4. 右上：SVG図解を高解像度PNG化して配置
+          const svgEl = domSlide.querySelector('.diagram-box svg');
+          if (svgEl) {
+            const svgPng = await svgToPngDataUrl(svgEl, 840, 660);
+            slide.addShape(pptx.ShapeType.roundRect, {
+              x: 8.10, y: 1.22, w: 4.78, h: 3.75,
+              rectRadius: 0.08,
+              fill: { color: 'FFFFFF' },
+              line: { color: 'E2E8F0', width: 1 }
+            });
+            slide.addImage({
+              data: svgPng,
+              x: 8.15, y: 1.26, w: 4.68, h: 3.67
+            });
+          }
+
+          // 5. 右下：実写画像差し込みスペース（アップロード済なら画像、未挿入なら編集用プレースホルダー枠）
+          const photoSlot = domSlide.querySelector('.photo-slot');
+          const userPhotoData = uploadedPhotos[i];
+          const pFilename = photoSlot?.dataset.filename || '';
+          const pCaption = photoSlot?.dataset.caption || '実写写真差し込みスペース';
+
+          if (userPhotoData) {
+            slide.addImage({
+              data: userPhotoData,
+              x: 8.10, y: 5.08, w: 4.78, h: 1.88,
+              sizing: { type: 'contain', w: 4.78, h: 1.88 }
+            });
+          } else {
+            slide.addShape(pptx.ShapeType.roundRect, {
+              x: 8.10, y: 5.08, w: 4.78, h: 1.88,
+              rectRadius: 0.08,
+              fill: { color: 'F8FAFC' },
+              line: { color: '009FA8', width: 1.75, dashType: 'dash' }
+            });
+            slide.addText([
+              { text: '📷 【実写写真 差し込みスペース】\n', options: { fontSize: 11, bold: true, color: '007A82' } },
+              { text: pCaption + '\n', options: { fontSize: 10.5, bold: true, color: '1E293B' } },
+              { text: `推奨画像：${pFilename}（この枠を削除して写真を挿入）`, options: { fontSize: 9, color: '64748B' } }
+            ], {
+              x: 8.20, y: 5.14, w: 4.58, h: 1.76,
+              fontFace: 'Meiryo', align: 'center', valign: 'middle', lineSpacingMultiple: 1.25
+            });
+          }
+
+          // 6. フッター
+          slide.addText('第1回 PLC・制御盤入門セミナー（第4章：触覚・目）', {
+            x: 0.45, y: 7.12, w: 8.0, h: 0.25,
+            fontSize: 9.5, color: '64748B', fontFace: 'Meiryo'
+          });
+          slide.addText(`${i + 1} / ${totalSlides}`, {
+            x: 11.5, y: 7.12, w: 1.38, h: 0.25,
+            fontSize: 9.5, color: '64748B', fontFace: 'Meiryo', align: 'right'
+          });
+
+          // 7. 発表者ノート（Speaker Notes）
+          if (speakerNotes[i]) {
+            slide.addNotes(speakerNotes[i]);
+          }
+        }
+
+        await pptx.writeFile({ fileName: 'PLC_Seminar_Vol1_Ch4_Switches_Sensors.pptx' });
+        showToast('PowerPoint (.pptx) のダウンロードを開始しました！');
+      } catch (err) {
+        console.error('PPTX generation failed:', err);
+        showToast('PowerPoint生成中にエラーが発生しました');
+      } finally {
+        modal.classList.remove('active');
+        btnPptx.disabled = false;
+        btnPdf.disabled = false;
+      }
+    }
+
+    function renderListToPptx(pptx, slide, ulEl, leftX, startY, leftW) {
+      let curY = startY;
+      const isStepList = ulEl.classList.contains('step-list');
+      const items = Array.from(ulEl.children);
+
+      items.forEach((li, idx) => {
+        const subNote = li.querySelector('.sub-note');
+        const subText = subNote ? subNote.textContent.trim() : '';
+        let mainText = li.textContent.trim();
+        if (subText) {
+          mainText = mainText.replace(subText, '').trim();
+        }
+        // ステップ番号の重複先頭文字を整理
+        if (isStepList) {
+          const numSpan = li.querySelector('.step-num');
+          if (numSpan) {
+            const nTxt = numSpan.textContent.trim();
+            if (mainText.startsWith(nTxt)) {
+              mainText = mainText.slice(nTxt.length).trim();
+            }
+          }
+        }
+
+        const totalChars = mainText.length + subText.length;
+        const linesEst = Math.max(2, Math.ceil(totalChars / 40));
+        const itemH = Math.min(1.25, linesEst * 0.22 + 0.12);
+
+        if (isStepList) {
+          const isHighlight = li.classList.contains('highlight-step');
+          slide.addShape(pptx.ShapeType.roundRect, {
+            x: leftX, y: curY, w: leftW, h: itemH,
+            rectRadius: 0.06,
+            fill: { color: isHighlight ? 'F2FBFB' : 'F8FAFC' },
+            line: { color: isHighlight ? '009FA8' : 'E2E8F0', width: 1 }
+          });
+
+          const runs = [
+            { text: `${idx + 1}. ${mainText}`, options: { fontSize: 11.5, bold: true, color: '1E293B' } }
+          ];
+          if (subText) {
+            runs.push({ text: '\n' + subText, options: { fontSize: 10.5, bold: false, color: '475569' } });
+          }
+
+          slide.addText(runs, {
+            x: leftX + 0.12, y: curY + 0.03, w: leftW - 0.24, h: itemH - 0.06,
+            fontFace: 'Meiryo', valign: 'middle', lineSpacingMultiple: 1.15
+          });
+          curY += itemH + 0.07;
+        } else {
+          const runs = [
+            { text: '● ' + mainText, options: { fontSize: 12, bold: true, color: '1E293B' } }
+          ];
+          if (subText) {
+            runs.push({ text: '\n   ' + subText, options: { fontSize: 10.8, bold: false, color: '475569' } });
+          }
+          slide.addText(runs, {
+            x: leftX, y: curY, w: leftW, h: itemH,
+            fontFace: 'Meiryo', valign: 'top', lineSpacingMultiple: 1.18
+          });
+          curY += itemH + 0.06;
+        }
+      });
+
+      return curY;
+    }
+
+    // PDF直接生成・ダウンロード
+    async function exportToPDF() {
+      const btnPdf = document.getElementById('btnPdf');
+      const btnPptx = document.getElementById('btnPptx');
+      const modal = document.getElementById('exportModal');
+      const modalTitle = document.getElementById('exportModalTitle');
+      const modalDesc = document.getElementById('exportModalDesc');
+      const progressFill = document.getElementById('exportProgressFill');
+
+      if (typeof window.html2canvas !== 'function' || !window.jspdf || !window.jspdf.jsPDF) {
+        showToast('PDFライブラリの読み込みに失敗しました。印刷画面を起動します（Ctrl+P / Cmd+P でPDF保存も可能です）');
+        setTimeout(() => {
+          try { window.print(); } catch (e) {}
+        }, 400);
+        return;
+      }
+
+      btnPdf.disabled = true;
+      btnPptx.disabled = true;
+      modal.classList.add('active');
+      progressFill.style.width = '0%';
+      modalTitle.textContent = `PDFを生成しています... (1 / ${totalSlides})`;
+      modalDesc.textContent = '全15ページを高画質レイアウトで書き出しています。そのままお待ちください。';
+
+      const sandbox = document.createElement('div');
+      sandbox.style.position = 'fixed';
+      sandbox.style.left = '-9999px';
+      sandbox.style.top = '0';
+      sandbox.style.width = '1280px';
+      sandbox.style.height = '720px';
+      sandbox.style.overflow = 'hidden';
+      sandbox.style.background = '#FFFFFF';
+      sandbox.style.zIndex = '-1';
+      document.body.appendChild(sandbox);
+
+      try {
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF({
+          orientation: 'landscape',
+          unit: 'px',
+          format: [1280, 720],
+          compress: true
+        });
+
+        for (let i = 0; i < totalSlides; i++) {
+          modalTitle.textContent = `PDFを生成しています... (${i + 1} / ${totalSlides})`;
+          progressFill.style.width = `${Math.round(((i + 1) / totalSlides) * 100)}%`;
+
+          await new Promise(resolve => setTimeout(resolve, 25));
+
+          sandbox.innerHTML = '';
+          const clone = slides[i].cloneNode(true);
+          clone.style.display = 'flex';
+          clone.style.transform = 'none';
+          clone.style.width = '1280px';
+          clone.style.height = '720px';
+          clone.querySelectorAll('.photo-clear-btn').forEach(el => {
+            el.style.display = 'none';
+          });
+          sandbox.appendChild(clone);
+
+          const canvas = await window.html2canvas(clone, {
+            scale: 2,
+            useCORS: true,
+            backgroundColor: '#FFFFFF',
+            width: 1280,
+            height: 720,
+            windowWidth: 1280,
+            windowHeight: 720,
+            logging: false
+          });
+
+          const imgData = canvas.toDataURL('image/jpeg', 0.94);
+          if (i > 0) {
+            pdf.addPage([1280, 720], 'landscape');
+          }
+          pdf.addImage(imgData, 'JPEG', 0, 0, 1280, 720);
+        }
+
+        pdf.save('PLC_Seminar_Vol1_Ch4_Switches_Sensors.pdf');
+        showToast('PDFのダウンロードを開始しました（PLC_Seminar_Vol1_Ch4_Switches_Sensors.pdf）');
+      } catch (err) {
+        console.error('PDF generation failed:', err);
+        showToast('PDF生成中にエラーが発生しました。Ctrl+P / Cmd+P でPDF保存も可能です');
+        try { window.print(); } catch (e) {}
+      } finally {
+        if (sandbox.parentNode) {
+          sandbox.parentNode.removeChild(sandbox);
+        }
+        modal.classList.remove('active');
+        btnPdf.disabled = false;
+        btnPptx.disabled = false;
+      }
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (document.activeElement === tocSelect) return;
+      if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+        e.preventDefault();
+        nextSlide();
+      } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+        e.preventDefault();
+        prevSlide();
+      }
+    });
+
+    window.addEventListener('resize', scaleCurrentSlide);
+
+    // 初期化
+    updateSlide();
+  </script>
+</body>
+</html>

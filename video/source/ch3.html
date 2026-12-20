@@ -1,0 +1,3192 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>第1回 PLC勉強会【第3章：神経・動力スイッチ（リレー・コンタクタ・サーマル）】</title>
+  <!-- Google Fonts: Noto Sans JP -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <!-- PDF直接生成用ライブラリ (html2canvas & jsPDF) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <!-- PowerPoint (.pptx) 直接生成用ライブラリ (PptxGenJS) -->
+  <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
+  <!-- 3Dリレーモーション用ライブラリ (Three.js) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    :root {
+      --bg-stage: #F1F5F9;
+      --bg-slide: #FFFFFF;
+      --text-main: #1E293B;
+      --text-sub: #475569;
+      --text-muted: #64748B;
+      --accent: #009FA8;
+      --accent-dark: #007A82;
+      --accent-light: #E6F6F7;
+      --accent-tint: #F2FBFB;
+      --border-light: #CBD5E1;
+      --border-subtle: #E2E8F0;
+      --danger: #DC2626;
+      --danger-light: #FEF2F2;
+      --warn: #D97706;
+      --warn-light: #FFFBEB;
+      --success: #16A34A;
+      --success-light: #F0FDF4;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', 'Meiryo', sans-serif;
+      background-color: var(--bg-stage);
+      color: var(--text-main);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* 上部ナビゲーションバー */
+    .toolbar {
+      min-height: 56px;
+      background: #FFFFFF;
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 8px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      z-index: 100;
+      flex-shrink: 0;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+    }
+
+    .toolbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .toolbar-badge {
+      background: var(--accent);
+      color: #FFFFFF;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 6px;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+
+    .toolbar-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .toolbar-right {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .toc-select {
+      background: #FFFFFF;
+      border: 1.5px solid var(--border-light);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 6px;
+      max-width: 310px;
+      cursor: pointer;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .toc-select:hover,
+    .toc-select:focus {
+      border-color: var(--accent);
+    }
+
+    .btn {
+      background: #FFFFFF;
+      border: 1.5px solid var(--border-light);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 6px 11px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-tint);
+    }
+
+    .btn.active {
+      background: var(--accent-light);
+      border-color: var(--accent);
+      color: var(--accent-dark);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+      box-shadow: 0 2px 6px rgba(0, 159, 168, 0.25);
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-dark);
+      border-color: var(--accent-dark);
+      color: #FFFFFF;
+    }
+
+    .btn-pptx {
+      background: #D97706;
+      border-color: #D97706;
+      color: #FFFFFF;
+      box-shadow: 0 2px 6px rgba(217, 119, 6, 0.25);
+    }
+
+    .btn-pptx:hover {
+      background: #B45309;
+      border-color: #B45309;
+      color: #FFFFFF;
+    }
+
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .page-counter-pill {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent-dark);
+      background: var(--accent-light);
+      padding: 6px 10px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    /* メインステージ */
+    .stage-wrapper {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .slide-scaler {
+      width: 1280px;
+      height: 720px;
+      transform-origin: center center;
+      box-shadow: 0 14px 40px rgba(15, 23, 42, 0.12);
+      background: var(--bg-slide);
+      border-radius: 8px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    /* 個別スライド共通レイアウト (1280x720 = 16:9) */
+    .slide {
+      width: 1280px;
+      height: 720px;
+      background: #FFFFFF;
+      position: relative;
+      display: none;
+      flex-direction: column;
+      padding: 28px 42px 20px 42px;
+    }
+
+    .slide.active {
+      display: flex;
+    }
+
+    .slide::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 8px;
+      background: var(--accent);
+    }
+
+    /* スライドヘッダー */
+    .slide-header {
+      margin-bottom: 14px;
+      border-bottom: 2px solid var(--border-subtle);
+      padding-bottom: 8px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      flex-shrink: 0;
+    }
+
+    .slide-header-left {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .chapter-badge {
+      display: inline-block;
+      background: var(--accent-light);
+      color: var(--accent-dark);
+      border: 1px solid rgba(0, 159, 168, 0.3);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 2px 10px;
+      border-radius: 5px;
+      width: fit-content;
+      letter-spacing: 0.03em;
+    }
+
+    .slide-title {
+      font-size: 25.5px;
+      font-weight: 800;
+      color: var(--text-main);
+      line-height: 1.25;
+      letter-spacing: -0.01em;
+    }
+
+    .slide-num-badge {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-muted);
+      background: #F8FAFC;
+      border: 1px solid var(--border-subtle);
+      padding: 4px 12px;
+      border-radius: 20px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* メインコンテンツ2カラム */
+    .slide-body {
+      flex: 1;
+      display: flex;
+      align-items: stretch;
+      justify-content: space-between;
+      gap: 26px;
+      min-height: 0;
+    }
+
+    /* 左側：具体的解説テキストエリア */
+    .content-left {
+      width: 58%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      height: 100%;
+    }
+
+    /* 右側：図解（上段）＋ 実写画像差し込み枠（下段） */
+    .visual-right-col {
+      width: 40%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      height: 100%;
+      flex-shrink: 0;
+    }
+
+    .diagram-box {
+      width: 100%;
+      height: 368px;
+      background: #FFFFFF;
+      border: 1.5px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* 実写画像 差し込みスペース */
+    .photo-slot {
+      width: 100%;
+      height: 174px;
+      background: #F8FAFC;
+      border: 2px dashed #009FA8;
+      border-radius: 10px;
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 5px;
+      cursor: pointer;
+      position: relative;
+      transition: all 0.15s ease;
+      overflow: hidden;
+    }
+
+    .photo-slot:hover {
+      background: var(--accent-tint);
+      border-color: var(--accent-dark);
+    }
+
+    .photo-slot.has-image {
+      border-style: solid;
+      border-color: var(--border-subtle);
+      padding: 0;
+      background: #0F172A;
+    }
+
+    .photo-slot img.uploaded-photo {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .photo-slot-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--accent);
+      color: #FFFFFF;
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 4px;
+      letter-spacing: 0.03em;
+    }
+
+    .photo-slot-desc {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-main);
+      line-height: 1.35;
+    }
+
+    .photo-slot-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .photo-clear-btn {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      background: rgba(15, 23, 42, 0.78);
+      color: #FFFFFF;
+      border: none;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 4px;
+      cursor: pointer;
+      z-index: 10;
+    }
+
+    .photo-clear-btn:hover {
+      background: var(--danger);
+    }
+
+    /* テキスト強調・カードコンポーネント */
+    .accent {
+      color: var(--accent-dark);
+      font-weight: 800;
+    }
+
+    .danger {
+      color: var(--danger);
+      font-weight: 800;
+    }
+
+    .warn {
+      color: var(--warn);
+      font-weight: 800;
+    }
+
+    .key-box {
+      background: var(--accent-tint);
+      border-left: 5px solid var(--accent);
+      padding: 10px 15px;
+      border-radius: 0 8px 8px 0;
+    }
+
+    .key-box.danger-box {
+      background: var(--danger-light);
+      border-left-color: var(--danger);
+    }
+
+    .key-box.warn-box {
+      background: var(--warn-light);
+      border-left-color: var(--warn);
+    }
+
+    .key-box-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--accent-dark);
+      margin-bottom: 3px;
+    }
+
+    .key-box.danger-box .key-box-title {
+      color: var(--danger);
+    }
+
+    .key-box.warn-box .key-box-title {
+      color: var(--warn);
+    }
+
+    .key-box-text {
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--text-main);
+      line-height: 1.48;
+    }
+
+    .bullet-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .bullet-list li {
+      position: relative;
+      padding-left: 20px;
+      font-size: 16.5px;
+      line-height: 1.45;
+      color: var(--text-main);
+    }
+
+    .bullet-list li::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 8px;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    .bullet-list.danger-list li::before {
+      background: var(--danger);
+    }
+
+    .sub-note {
+      display: block;
+      font-size: 14.5px;
+      color: var(--text-sub);
+      margin-top: 2px;
+      line-height: 1.45;
+    }
+
+    .section-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .group-heading {
+      font-size: 17.5px;
+      font-weight: 800;
+      color: var(--accent-dark);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .group-heading::before {
+      content: "";
+      display: inline-block;
+      width: 4px;
+      height: 18px;
+      background: var(--accent);
+      border-radius: 2px;
+    }
+
+    .step-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .step-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      font-size: 15.5px;
+      line-height: 1.42;
+      padding: 8px 12px;
+      background: #F8FAFC;
+      border: 1.5px solid var(--border-subtle);
+      border-radius: 8px;
+    }
+
+    .step-list li.highlight-step {
+      background: var(--accent-tint);
+      border-color: var(--accent);
+    }
+
+    .step-num {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #FFFFFF;
+      font-size: 13px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .detail-card {
+      background: #F8FAFC;
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 9px 13px;
+      font-size: 14.5px;
+      line-height: 1.45;
+      color: var(--text-main);
+    }
+
+    .detail-card strong.card-label {
+      display: block;
+      font-size: 14.5px;
+      color: var(--accent-dark);
+      margin-bottom: 2px;
+    }
+
+    /* フッター */
+    .slide-footer {
+      height: 20px;
+      margin-top: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    /* 発表者ノート（講師トーク台本パネル） */
+    .notes-panel {
+      width: 100%;
+      max-width: 1280px;
+      background: #FFFFFF;
+      border-top: 3px solid var(--accent);
+      padding: 10px 24px;
+      box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.06);
+      flex-shrink: 0;
+      display: none;
+      max-height: 145px;
+      overflow-y: auto;
+    }
+
+    .notes-panel.visible {
+      display: block;
+    }
+
+    .notes-header {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--accent-dark);
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .notes-text {
+      font-size: 15px;
+      line-height: 1.58;
+      color: var(--text-main);
+      white-space: pre-line;
+    }
+
+    /* 下部ナビゲーション */
+    .bottom-nav {
+      height: 42px;
+      background: #FFFFFF;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      flex-shrink: 0;
+    }
+
+    .page-indicator {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-main);
+      min-width: 80px;
+      text-align: center;
+    }
+
+    /* 生成進捗モーダル */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.6);
+      backdrop-filter: blur(2px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+    }
+
+    .modal-backdrop.active {
+      display: flex;
+    }
+
+    .modal-card {
+      background: #FFFFFF;
+      border-radius: 12px;
+      padding: 28px 36px;
+      width: 430px;
+      max-width: 90vw;
+      box-shadow: 0 20px 45px rgba(15, 23, 42, 0.25);
+      text-align: center;
+      border-top: 6px solid var(--accent);
+    }
+
+    .modal-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--text-main);
+      margin-bottom: 10px;
+    }
+
+    .modal-desc {
+      font-size: 14.5px;
+      color: var(--text-sub);
+      margin-bottom: 18px;
+    }
+
+    .progress-bar-bg {
+      width: 100%;
+      height: 12px;
+      background: #E2E8F0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.15s ease;
+    }
+
+    /* トースト通知 */
+    .toast {
+      position: fixed;
+      bottom: 60px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #1E293B;
+      color: #FFFFFF;
+      padding: 12px 22px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.25);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 10000;
+      border-left: 4px solid var(--accent);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* スライド5用：AC vs DC アーク放電＆溶着アニメーション */
+    @keyframes acBladeMove {
+      0%, 20% { transform: rotate(0deg); }
+      35%, 85% { transform: rotate(-28deg); }
+      100% { transform: rotate(0deg); }
+    }
+
+    @keyframes acSparkFlash {
+      0%, 22% { opacity: 0; transform: scale(0.5); }
+      28% { opacity: 1; transform: scale(1.2); }
+      36%, 100% { opacity: 0; transform: scale(0.2); }
+    }
+
+    @keyframes dcBladeWeld {
+      0%, 15% { transform: rotate(0deg); }
+      30%, 55% { transform: rotate(-22deg); }
+      70%, 100% { transform: rotate(-3deg); }
+    }
+
+    @keyframes dcArcStretch {
+      0%, 18% { opacity: 0; stroke-width: 1; }
+      25%, 65% { opacity: 1; stroke-width: 6; }
+      72%, 100% { opacity: 0; }
+    }
+
+    @keyframes dcWeldGlow {
+      0%, 62% { opacity: 0; transform: scale(0.6); }
+      70%, 95% { opacity: 1; transform: scale(1.1); }
+      100% { opacity: 0; }
+    }
+
+    .anim-ac-blade {
+      transform-origin: 95px 88px;
+      animation: acBladeMove 4.5s infinite ease-in-out;
+    }
+
+    .anim-ac-spark {
+      transform-origin: 152px 88px;
+      animation: acSparkFlash 4.5s infinite ease-out;
+    }
+
+    .anim-dc-blade {
+      transform-origin: 95px 218px;
+      animation: dcBladeWeld 4.5s infinite ease-in-out;
+    }
+
+    .anim-dc-arc {
+      animation: dcArcStretch 4.5s infinite ease-in-out;
+    }
+
+    .anim-dc-weld {
+      transform-origin: 152px 218px;
+      animation: dcWeldGlow 4.5s infinite ease-in-out;
+    }
+
+    .replay-pill-btn {
+      position: absolute;
+      bottom: 6px;
+      right: 8px;
+      background: #009FA8;
+      color: #FFFFFF;
+      border: none;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 5px;
+      cursor: pointer;
+      box-shadow: 0 2px 5px rgba(0, 159, 168, 0.3);
+      z-index: 6;
+    }
+
+    .replay-pill-btn:hover {
+      background: #007A82;
+    }
+
+    /* スライド2用：3Dリレーモーションビューア */
+    .relay-3d-wrapper {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      border-radius: 8px;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 35%, #F8FAFC 0%, #E2E8F0 100%);
+      cursor: grab;
+      user-select: none;
+    }
+
+    .relay-3d-wrapper:active {
+      cursor: grabbing;
+    }
+
+    .relay-3d-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .relay-3d-header {
+      position: absolute;
+      top: 6px;
+      left: 8px;
+      right: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    .relay-3d-title {
+      background: rgba(255, 255, 255, 0.9);
+      color: #1E293B;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 5px;
+      border: 1px solid #CBD5E1;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+    }
+
+    .relay-3d-status {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 5px;
+      color: #FFFFFF;
+      background: #64748B;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.15);
+      transition: background 0.2s ease;
+    }
+
+    .relay-3d-status.is-on {
+      background: #009FA8;
+    }
+
+    .relay-3d-controls {
+      position: absolute;
+      bottom: 6px;
+      left: 8px;
+      right: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 5px;
+      z-index: 6;
+    }
+
+    .relay-3d-btn-group {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .relay-3d-btn {
+      background: rgba(255, 255, 255, 0.94);
+      border: 1.5px solid #CBD5E1;
+      color: #1E293B;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 4px 9px;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.1);
+    }
+
+    .relay-3d-btn:hover {
+      border-color: #009FA8;
+      color: #007A82;
+    }
+
+    .relay-3d-btn.active {
+      background: #009FA8;
+      border-color: #009FA8;
+      color: #FFFFFF;
+    }
+
+    .relay-3d-btn.coil-on {
+      background: #D97706;
+      border-color: #D97706;
+      color: #FFFFFF;
+    }
+
+    .relay-3d-hint {
+      font-size: 10px;
+      font-weight: 700;
+      color: #475569;
+      background: rgba(255, 255, 255, 0.85);
+      padding: 2px 7px;
+      border-radius: 4px;
+      pointer-events: none;
+    }
+
+    @media print {
+      body {
+        background: #FFFFFF;
+        height: auto;
+        overflow: visible;
+        display: block;
+      }
+      .toolbar, .bottom-nav, .notes-panel, .modal-backdrop, .toast, .photo-clear-btn, .replay-pill-btn, .relay-3d-controls {
+        display: none !important;
+      }
+      .stage-wrapper {
+        padding: 0;
+        display: block;
+      }
+      .slide-scaler {
+        width: 1280px !important;
+        height: 720px !important;
+        transform: none !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        page-break-after: always;
+        break-after: page;
+        display: block !important;
+      }
+      .slide {
+        display: flex !important;
+      }
+      @page {
+        size: 1280px 720px;
+        margin: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 画像選択用インプット（非表示） -->
+  <input type="file" id="hiddenPhotoInput" accept="image/*" style="display: none;" />
+
+  <!-- 上部ツールバー -->
+  <header class="toolbar">
+    <div class="toolbar-left">
+      <span class="toolbar-badge">第1回勉強会・第3章</span>
+      <span class="toolbar-title">神経・動力スイッチ（リレー・コンタクタ・サーマル）機器別・縦串構成版</span>
+    </div>
+    <div class="toolbar-right">
+      <span class="page-counter-pill" id="topPageBadge">1 / 13</span>
+      <select class="toc-select" id="tocSelect" aria-label="スライド目次" onchange="jumpToSlide(this.value)">
+        <option value="0">1. 【第3章】全体像：神経・動力スイッチの役割と流れ</option>
+        <option value="1">2. 【機器①-1 基本】そもそも「リレー（電磁継電器）」とは何か？</option>
+        <option value="2">3. 【機器①-2 基本】図面と現場の共通言語「A接点・B接点・C接点」</option>
+        <option value="3">4. 【機器①-3 基本】さまざまなリレーの用途と使い分け（全6種類）</option>
+        <option value="4">5. 【機器①-4 詳細】ACとDCの接点容量違い（アーク動画）</option>
+        <option value="5">6. 【機器①-5 詳細】サージキラー・微小負荷選定と「溶着・黒焦げ」</option>
+        <option value="6">7. 【機器② 基本➔詳細】「メカニカルリレー」と「SSR」の使い分け</option>
+        <option value="7">8. 【機器③-1 基本】そもそも「コンタクタ（電磁接触器）」とは何か？</option>
+        <option value="8">9. 【機器③-2 基本】そもそも「サーマルリレー（熱動継電器）」とは何か？</option>
+        <option value="9">10. 【機器③-3 詳細】主接点荒れ ＆ サーマルトリップの正しい復旧手順</option>
+        <option value="10">11. 【機器④-1 基本】安全回路の守護神「セーフティリレー」とは何か？</option>
+        <option value="11">12. 【機器④-2 応用】コンタクタは「安全リレー」として使えるのか？</option>
+        <option value="12">13. 【第3章まとめ】外注レビュー＆現場保全チェックリスト</option>
+      </select>
+      <button class="btn active" id="btnNotes" onclick="toggleNotes()">発表者ノート: ON</button>
+      <button class="btn btn-pptx" id="btnPptx" onclick="exportToPPTX()">PPTX保存</button>
+      <button class="btn btn-primary" id="btnPdf" onclick="exportToPDF()">PDF保存</button>
+    </div>
+  </header>
+
+  <!-- メインステージ -->
+  <main class="stage-wrapper" id="stageWrapper">
+
+    <!-- =========================================================
+         スライド 1：【第3章】全体像
+    ========================================================= -->
+    <div class="slide-scaler" data-index="0">
+      <section class="slide active">
+        <header class="slide-header">
+          <div class="slide-header-left">
+            <span class="chapter-badge">第3章 ｜ 神経・動力スイッチ 全体像</span>
+            <h2 class="slide-title">【第3章】神経・動力スイッチの役割と電気の流れ</h2>
+          </div>
+          <span class="slide-num-badge">1 / 13</span>
+        </header>
+        <div class="slide-body">
+          <div class="content-left">
+            <div class="key-box">
+              <div class="key-box-title">第3章の進め方：4つの機器群を「基本 ➔ 詳細・故障」まで一気に完結！</div>
+              <div class="key-box-text">PLC（脳）は<span class="danger">「DC24V・0.1〜0.5A」</span>の微弱な指令しか出せない非力な司令塔。大きな機械を動かす<span class="accent">4つのスイッチ機器群</span>を、<strong>1機器ずつ「基本原理 ➔ 選定基準・故障対応」まで一気に</strong>解説します。</div>
+            </div>
+            <ul class="step-list" style="gap: 6px;">
+              <li class="highlight-step" style="padding: 7px 11px;">
+                <span class="step-num" style="width: 23px; height: 23px; font-size: 12px;">1</span>
+                <div>
+                  <strong>機器① 制御リレー（電磁継電器）：</strong>（スライド 2〜6）
+                  <span class="sub-note">仕組み・3目的 ➔ A/B/C接点 ➔ 6種類 ➔ AC/DCアーク違い ➔ サージ・微小負荷・黒焦げ故障。</span>
+                </div>
+              </li>
+              <li style="padding: 7px 11px;">
+                <span class="step-num" style="width: 23px; height: 23px; font-size: 12px;">2</span>
+                <div>
+                  <strong>機器② ソリッドステートリレー（SSR）：</strong>（スライド 7）
+                  <span class="sub-note">有接点vs無接点の使い分け ➔ 放熱スペース・短絡故障対策（過昇温防止器併用）。</span>
+                </div>
+              </li>
+              <li class="highlight-step" style="padding: 7px 11px;">
+                <span class="step-num" style="width: 23px; height: 23px; font-size: 12px;">3</span>
+                <div>
+                  <strong>機器③ コンタクタ ＋ サーマルリレー：</strong>（スライド 8〜10）
+                  <span class="sub-note">コンタクタ消弧機構 ➔ サーマル熱保護 ➔ 主接点荒れ(欠相)と正しい3ステップ復旧手順。</span>
+                </div>
+              </li>
+              <li style="padding: 7px 11px;">
+                <span class="step-num" style="width: 23px; height: 23px; font-size: 12px;">4</span>
+                <div>
+                  <strong>機器④ セーフティリレー ＆ 安全遮断：</strong>（スライド 11〜12）
+                  <span class="sub-note">黄色/赤色(OMRON)の見分け方・二重化自己監視 ➔ コンタクタ2台直列＋ミラー接点監視。</span>
+                </div>
+              </li>
+            </ul>
+          </div>
+          <div class="visual-right-col">
+            <div class="diagram-box">
+              <svg viewBox="0 0 420 330" width="100%" height="100%">
+                <text x="210" y="18" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">弱い指令で大きな機械を操る「4機器群マップ」</text>
+
+                <rect x="16" y="108" width="84" height="114" rx="8" fill="#009FA8"/>
+                <text x="58" y="154" font-size="13.5" font-weight="bold" fill="#FFFFFF" text-anchor="middle">PLC</text>
+                <text x="58" y="172" font-size="10.5" fill="#E6F6F7" text-anchor="middle">出力ユニット</text>
+                <text x="58" y="192" font-size="10" font-weight="bold" fill="#FDE047" text-anchor="middle">DC24V・0.1A</text>
+
+                <path d="M 100 165 L 126 165 M 126 68 L 126 266 M 126 68 L 144 68 M 126 165 L 144 165 M 126 266 L 144 266" stroke="#009FA8" stroke-width="2.5" fill="none"/>
+
+                <rect x="146" y="34" width="122" height="68" rx="6" fill="#F2FBFB" stroke="#009FA8" stroke-width="2"/>
+                <text x="207" y="59" font-size="11.5" font-weight="bold" fill="#007A82" text-anchor="middle">機器①② リレー・SSR</text>
+                <text x="207" y="77" font-size="9.5" fill="#475569" text-anchor="middle">［P.2〜7］信号・温調</text>
+                <line x1="268" y1="68" x2="290" y2="68" stroke="#009FA8" stroke-width="2.5"/>
+                <rect x="290" y="40" width="112" height="56" rx="6" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+                <text x="346" y="64" font-size="11" font-weight="bold" fill="#1E293B" text-anchor="middle">電磁弁・ヒーター</text>
+                <text x="346" y="81" font-size="9.5" fill="#475569" text-anchor="middle">(DC24V / AC100V)</text>
+
+                <rect x="146" y="126" width="122" height="78" rx="6" fill="#FFFBEB" stroke="#D97706" stroke-width="2"/>
+                <text x="207" y="150" font-size="11.5" font-weight="bold" fill="#D97706" text-anchor="middle">機器③ コンタクタ</text>
+                <text x="207" y="167" font-size="11" font-weight="bold" fill="#1E293B" text-anchor="middle">＋サーマル</text>
+                <text x="207" y="185" font-size="9.5" fill="#475569" text-anchor="middle">［P.8〜10］動力開閉</text>
+                <line x1="268" y1="165" x2="290" y2="165" stroke="#D97706" stroke-width="3"/>
+                <rect x="290" y="135" width="112" height="60" rx="6" fill="#FFFFFF" stroke="#D97706" stroke-width="1.5"/>
+                <text x="346" y="162" font-size="11.5" font-weight="bold" fill="#1E293B" text-anchor="middle">三相モータ</text>
+                <text x="346" y="179" font-size="10" font-weight="bold" fill="#DC2626" text-anchor="middle">(AC200V大電流)</text>
+
+                <rect x="146" y="230" width="122" height="72" rx="6" fill="#FEF9C3" stroke="#CA8A04" stroke-width="2"/>
+                <text x="207" y="254" font-size="11.5" font-weight="bold" fill="#854D0E" text-anchor="middle">機器④ セーフティ</text>
+                <text x="207" y="270" font-size="11.5" font-weight="bold" fill="#854D0E" text-anchor="middle">リレー</text>
+                <text x="207" y="288" font-size="9.5" fill="#475569" text-anchor="middle">［P.11〜12］二重監視</text>
+                <line x1="268" y1="266" x2="290" y2="266" stroke="#CA8A04" stroke-width="2.5"/>
+                <rect x="290" y="238" width="112" height="56" rx="6" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.5"/>
+                <text x="346" y="263" font-size="11" font-weight="bold" fill="#DC2626" text-anchor="middle">安全動力遮断</text>
+                <text x="346" y="280" font-size="9.5" fill="#475569" text-anchor="middle">非常停止・安全扉</text>
+              </svg>
+            </div>
+            <div class="photo-slot" data-slide="0" data-filename="01_relays_contactors_overview.jpg" data-caption="制御盤中央のI/Oリレー列と動力用マグネットスイッチ群の全景写真">
+              <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+              <div class="photo-slot-desc">制御盤中央のI/Oリレー列と動力用マグネットスイッチ群の全景写真</div>
+              <div class="photo-slot-sub">推奨ファイル：01_relays_contactors_overview.jpg（クリックで画像挿入可）</div>
+            </div>
+          </div>
+        </div>
+        <footer class="slide-footer">
+          <span>第1回 PLC・制御盤入門セミナー（第3章：神経・動力スイッチ）</span>
+          <span>1 / 13</span>
+        </footer>
+      </section>
+    </div>
+
+    <!-- =========================================================
+         スライド 2：【機器①-1 基本】そもそも「リレー（電磁継電器）」とは何か？
+    ========================================================= -->
+    <div class="slide-scaler" data-index="1">
+      <section class="slide">
+        <header class="slide-header">
+          <div class="slide-header-left">
+            <span class="chapter-badge">第3章 ｜ 機器① 制御リレー（1/5：仕組みと3つの目的）</span>
+            <h2 class="slide-title">【機器①-1 基本】そもそも「リレー（電磁継電器）」とは何か？</h2>
+          </div>
+          <span class="slide-num-badge">2 / 13</span>
+        </header>
+        <div class="slide-body">
+          <div class="content-left">
+            <div class="key-box">
+              <div class="key-box-title">見た目と正体（リモコン付きの電気スイッチ）</div>
+              <div class="key-box-text">制御盤の中央にズラッと並ぶ<span class="accent">透明カバーの小さな箱</span>。内部の「電磁石（コイル）」に弱い電気を流すと、磁石の力で別の金属スイッチがカチッと動く</div>
+            </div>
+            <div class="section-group">
+              <div class="group-heading">リレーを使う3つの目的</div>
+              <ul class="bullet-list">
+                <li>
+                  <strong>① 電力の増幅：</strong>
+                  <span class="sub-note">PLCの弱い電気（DC24V・0.1A）で、より大きな電気（5A〜10A等）を流す負荷を操ります。</span>
+                </li>
+                <li>
+                  <strong>② 電気の絶縁（防波堤）：</strong>
+                  <span class="sub-note">入力側（コイル）と出力側（接点）が物理的に離れているため、現場の激しいノイズや異常電圧がPLC（脳）へ逆流して壊れるのを防ぎます。</span>
+                </li>
+                <li>
+                  <strong>③ 異種電圧の変換：</strong>
+                  <span class="sub-note">DC24Vの指令で、AC100VやAC200Vのランプ・電磁弁・小型ファンを安全にON/OFFできます。</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+          <div class="visual-right-col">
+            <div class="diagram-box" style="padding: 4px;">
+              <div class="relay-3d-wrapper" id="relay3dWrapper">
+                <div class="relay-3d-header">
+                  <span class="relay-3d-title">3D動作モデル（電磁石＋可動鉄片＋接点）</span>
+                  <span class="relay-3d-status" id="relay3dStatus">コイル OFF（B接点側）</span>
+                </div>
+                <canvas id="relay3dCanvas" class="relay-3d-canvas"></canvas>
+                <div class="relay-3d-controls">
+                  <div class="relay-3d-btn-group">
+                    <button type="button" class="relay-3d-btn" id="btnRelayToggle" onclick="toggleRelay3DCoil()">⚡ コイル ON</button>
+                    <button type="button" class="relay-3d-btn active" id="btnRelayAuto" onclick="toggleRelay3DAuto()">▶ 自動動作: ON</button>
+                    <button type="button" class="relay-3d-btn" onclick="resetRelay3DCamera()">↺ 視点戻す</button>
+                  </div>
+                  <span class="relay-3d-hint">ドラッグで360°回転</span>
+                </div>
+              </div>
+            </div>
+            <div class="photo-slot" data-slide="1" data-filename="02_relay_socket_unit.jpg" data-caption="ソケットから抜き差しできる透明ケース入り汎用制御リレーの写真">
+              <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+              <div class="photo-slot-desc">ソケットから抜き差しできる透明ケース入り汎用制御リレーの写真</div>
+              <div class="photo-slot-sub">推奨ファイル：02_relay_socket_unit.jpg（クリックで画像挿入可）</div>
+            </div>
+          </div>
+        </div>
+        <footer class="slide-footer">
+          <span>第1回 PLC・制御盤入門セミナー（第3章：神経・動力スイッチ）</span>
+          <span>2 / 13</span>
+        </footer>
+      </section>
+    </div>
+
+    <!-- =========================================================
+         スライド 3：【機器①-2 基本】図面と現場の共通言語「A接点・B接点・C接点」
+    ========================================================= -->
+    <div class="slide-scaler" data-index="2">
+      <section class="slide">
+        <header class="slide-header">
+          <div class="slide-header-left">
+            <span class="chapter-badge">第3章 ｜ 機器① 制御リレー（2/5：A接点・B接点・C接点）</span>
+            <h2 class="slide-title">【機器①-2 基本】図面と現場の共通言語「A接点・B接点・C接点」</h2>
+          </div>
+          <span class="slide-num-badge">3 / 13</span>
+        </header>
+        <div class="slide-body">
+          <div class="content-left">
+            <ul class="bullet-list">
+              <li>
+                <span class="accent">A接点（メイク接点 / NO：Normally Open）：</span>
+                <span class="sub-note">普段（電気なし）は離れていて、動作した時に<strong>「くっつく（ONになる）」</strong>接点。スタートボタンや通常の動作指令に使います。</span>
+              </li>
+              <li>
+                <span class="danger">B接点（ブレイク接点 / NC：Normally Closed）：</span>
+                <span class="sub-note">普段はくっついていて、動作した時に<strong>「離れる（OFFになる）」</strong>接点。非常停止ボタンや安全扉など、<strong>断線した時にも異常検知して安全側へ止まる回路（フェイルセーフ）</strong>に必須です。</span>
+              </li>
+              <li>
+                <strong>C接点（トランスファ接点 / 切り替え）：</strong>
+                <span class="sub-note">A接点とB接点が1つの共通端子（COM）でセットになったシーソー構造（盤内リレーはC接点が2組入った「2c」や4組の「4c」が定番です）。</span>
+              </li>
+            </ul>
+            <div class="detail-card">
+              <strong class="card-label">💡 「A接点・B接点」の由来（ドイツ語頭文字）</strong>
+              <strong>A</strong>rbeit（動作：動いたらON）の頭文字がA接点、<strong>B</strong>reak（遮断：動いたらOFF）の頭文字がB接点です。
+            </div>
+          </div>
+          <div class="visual-right-col">
+            <div class="diagram-box">
+              <svg viewBox="0 0 420 330" width="100%" height="100%">
+                <text x="210" y="18" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">A接点・B接点・C接点の構造と用途</text>
+
+                <rect x="16" y="28" width="388" height="90" rx="8" fill="#F2FBFB" stroke="#009FA8" stroke-width="1.8"/>
+                <text x="28" y="48" font-size="12" font-weight="bold" fill="#007A82">① A接点（NO）：普段はOFF ➔ 動作でON</text>
+                <line x1="44" y1="84" x2="104" y2="84" stroke="#1E293B" stroke-width="3"/>
+                <line x1="104" y1="84" x2="148" y2="66" stroke="#009FA8" stroke-width="3.5"/>
+                <line x1="150" y1="84" x2="210" y2="84" stroke="#1E293B" stroke-width="3"/>
+                <text x="127" y="106" font-size="10" font-weight="bold" fill="#007A82" text-anchor="middle">普段は離れている</text>
+                <rect x="232" y="56" width="154" height="48" rx="6" fill="#FFFFFF" stroke="#009FA8" stroke-width="1.5"/>
+                <text x="309" y="76" font-size="11" font-weight="bold" fill="#1E293B" text-anchor="middle">用途：起動スイッチ</text>
+                <text x="309" y="93" font-size="10" fill="#475569" text-anchor="middle">通常動作の指令</text>
+
+                <rect x="16" y="126" width="388" height="90" rx="8" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.8"/>
+                <text x="28" y="146" font-size="12" font-weight="bold" fill="#DC2626">② B接点（NC）：普段はON ➔ 動作でOFF</text>
+                <line x1="44" y1="182" x2="104" y2="182" stroke="#1E293B" stroke-width="3"/>
+                <line x1="104" y1="185" x2="154" y2="174" stroke="#DC2626" stroke-width="3.5"/>
+                <line x1="150" y1="168" x2="150" y2="182" stroke="#1E293B" stroke-width="3"/>
+                <line x1="150" y1="182" x2="210" y2="182" stroke="#1E293B" stroke-width="3"/>
+                <text x="127" y="204" font-size="10" font-weight="bold" fill="#DC2626" text-anchor="middle">普段はくっついている</text>
+                <rect x="232" y="154" width="154" height="48" rx="6" fill="#FFFFFF" stroke="#DC2626" stroke-width="1.5"/>
+                <text x="309" y="174" font-size="11" font-weight="bold" fill="#DC2626" text-anchor="middle">用途：非常停止SW</text>
+                <text x="309" y="191" font-size="10" fill="#475569" text-anchor="middle">断線時も安全側へ停止</text>
+
+                <rect x="16" y="224" width="388" height="96" rx="8" fill="#F8FAFC" stroke="#475569" stroke-width="1.8"/>
+                <text x="28" y="244" font-size="12" font-weight="bold" fill="#1E293B">③ C接点（切り替え）：AとBが1セット</text>
+                <line x1="44" y1="280" x2="100" y2="280" stroke="#1E293B" stroke-width="3"/>
+                <text x="72" y="270" font-size="9.5" font-weight="bold" fill="#475569" text-anchor="middle">COM(共通)</text>
+                <line x1="100" y1="280" x2="154" y2="268" stroke="#009FA8" stroke-width="3.5"/>
+                <line x1="150" y1="262" x2="210" y2="262" stroke="#1E293B" stroke-width="2.5"/>
+                <text x="190" y="257" font-size="9.5" font-weight="bold" fill="#DC2626">B側</text>
+                <line x1="150" y1="296" x2="210" y2="296" stroke="#1E293B" stroke-width="2.5"/>
+                <text x="190" y="310" font-size="9.5" font-weight="bold" fill="#007A82">A側</text>
+                <rect x="232" y="254" width="154" height="52" rx="6" fill="#FFFFFF" stroke="#475569" stroke-width="1.5"/>
+                <text x="309" y="275" font-size="10.5" font-weight="bold" fill="#1E293B" text-anchor="middle">緑ランプ(停止中)と</text>
+                <text x="309" y="293" font-size="10.5" font-weight="bold" fill="#1E293B" text-anchor="middle">赤ランプ(稼働中)切替</text>
+              </svg>
+            </div>
+            <div class="photo-slot" data-slide="2" data-filename="03_relay_terminal_diagram.jpg" data-caption="リレーケース側面やソケットに印字された端子番号・接点回路図の写真">
+              <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+              <div class="photo-slot-desc">リレーケース側面やソケットに印字された端子番号・接点回路図の写真</div>
+              <div class="photo-slot-sub">推奨ファイル：03_relay_terminal_diagram.jpg（クリックで画像挿入可）</div>
+            </div>
+          </div>
+        </div>
+        <footer class="slide-footer">
+          <span>第1回 PLC・制御盤入門セミナー（第3章：神経・動力スイッチ）</span>
+          <span>3 / 13</span>
+        </footer>
+      </section>
+    </div>
+
+    <!-- =========================================================
+         スライド 4：【機器①-3 基本】さまざまなリレーの用途と使い分け（全6種類）
+    ========================================================= -->
+    <div class="slide-scaler" data-index="3">
+      <section class="slide">
+        <header class="slide-header">
+          <div class="slide-header-left">
+            <span class="chapter-badge">第3章 ｜ 機器① 制御リレー（3/5：用途ラインナップ全6種）</span>
+            <h2 class="slide-title">【機器①-3 基本】さまざまなリレーの用途と使い分け（全6種類）</h2>
+          </div>
+          <span class="slide-num-badge">4 / 13</span>
+        </header>
+        <div class="slide-body">
+          <div class="content-left">
+            <p style="font-size: 15.5px; color: var(--text-main); font-weight: 700;">
+              制御盤内には見た目も目的も異なる<span class="accent">6種類のリレー</span>が使い分けられています。
+            </p>
+            <ul class="bullet-list" style="gap: 7px;">
+              <li><strong>① 汎用制御リレー（MY/LY等）：</strong>標準の中継・異種電圧変換に使う透明角箱。</li>
+              <li><span class="accent">② スリムI/Oリレー（幅5〜6mm）：</span>PLC出力の横に何十個も密接して並べる超薄型・省スペース用。</li>
+              <li><strong>③ タイマリレー（限時継電器）：</strong>前面のダイヤル設定で「信号を受けて3秒後にON」等の時間差を作る。</li>
+              <li><strong>④ キープリレー（ラッチング）：</strong>停電・電源OFFになってもON/OFF状態を内蔵の永久磁石で記憶保持。</li>
+              <li><span class="accent">⑤ SSR（半導体リレー）：</span>銀色の放熱フィン付き。無音・超高速（ヒーター温度制御に必須：P.7詳述）。</li>
+              <li><span class="danger">⑥ セーフティリレー：</span>非常停止・安全扉専用の二重化自己監視リレー（P.11詳述）。</li>
+            </ul>
+          </div>
+          <div class="visual-right-col">
+            <div class="diagram-box">
+              <svg viewBox="0 0 420 330" width="100%" height="100%">
+                <text x="210" y="18" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">盤内で見かける6種類のリレー外観と用途</text>
+
+                <rect x="16" y="28" width="188" height="90" rx="8" fill="#F2FBFB" stroke="#009FA8" stroke-width="1.8"/>
+                <text x="110" y="46" font-size="11.5" font-weight="bold" fill="#007A82" text-anchor="middle">① 汎用制御リレー</text>
+                <rect x="88" y="52" width="44" height="32" rx="4" fill="#E0F2FE" stroke="#009FA8" stroke-width="1.5"/>
+                <text x="110" y="99" font-size="10" fill="#1E293B" text-anchor="middle">一番定番の透明角箱</text>
+                <text x="110" y="112" font-size="9.5" fill="#475569" text-anchor="middle">(オムロンMY、IDEC RU等)</text>
+
+                <rect x="216" y="28" width="188" height="90" rx="8" fill="#F2FBFB" stroke="#009FA8" stroke-width="1.8"/>
+                <text x="310" y="46" font-size="11.5" font-weight="bold" fill="#007A82" text-anchor="middle">② スリムI/Oリレー</text>
+                <rect x="292" y="52" width="8" height="32" rx="1" fill="#009FA8"/>
+                <rect x="302" y="52" width="8" height="32" rx="1" fill="#009FA8"/>
+                <rect x="312" y="52" width="8" height="32" rx="1" fill="#009FA8"/>
+                <rect x="322" y="52" width="8" height="32" rx="1" fill="#009FA8"/>
+                <text x="310" y="99" font-size="10" fill="#1E293B" text-anchor="middle">幅5mmの超薄型連結</text>
+                <text x="310" y="112" font-size="9.5" fill="#475569" text-anchor="middle">盤の省スペース化に貢献</text>
+
+                <rect x="16" y="126" width="188" height="90" rx="8" fill="#F8FAFC" stroke="#64748B" stroke-width="1.5"/>
+                <text x="110" y="144" font-size="11.5" font-weight="bold" fill="#1E293B" text-anchor="middle">③ タイマリレー</text>
+                <circle cx="110" cy="167" r="15" fill="#FFFFFF" stroke="#475569" stroke-width="2"/>
+                <line x1="110" y1="167" x2="119" y2="158" stroke="#DC2626" stroke-width="2.5"/>
+                <text x="110" y="197" font-size="10" fill="#1E293B" text-anchor="middle">前面に時間設定ダイヤル</text>
+                <text x="110" y="210" font-size="9.5" fill="#475569" text-anchor="middle">遅延動作・PLCなし制御</text>
+
+                <rect x="216" y="126" width="188" height="90" rx="8" fill="#F8FAFC" stroke="#64748B" stroke-width="1.5"/>
+                <text x="310" y="144" font-size="11.5" font-weight="bold" fill="#1E293B" text-anchor="middle">④ キープリレー</text>
+                <rect x="284" y="152" width="52" height="28" rx="4" fill="#475569"/>
+                <text x="310" y="170" font-size="9.5" font-weight="bold" fill="#FDE047" text-anchor="middle">SET/RESET</text>
+                <text x="310" y="197" font-size="10" fill="#1E293B" text-anchor="middle">停電時も状態を機械保持</text>
+                <text x="310" y="210" font-size="9.5" fill="#475569" text-anchor="middle">省エネ・状態記憶用途</text>
+
+                <rect x="16" y="224" width="188" height="96" rx="8" fill="#FFFBEB" stroke="#D97706" stroke-width="1.8"/>
+                <text x="110" y="242" font-size="11.5" font-weight="bold" fill="#D97706" text-anchor="middle">⑤ SSR（半導体リレー）</text>
+                <rect x="84" y="249" width="52" height="32" rx="3" fill="#CBD5E1" stroke="#475569" stroke-width="1.5"/>
+                <line x1="92" y1="249" x2="92" y2="281" stroke="#475569" stroke-width="2"/>
+                <line x1="102" y1="249" x2="102" y2="281" stroke="#475569" stroke-width="2"/>
+                <line x1="112" y1="249" x2="112" y2="281" stroke="#475569" stroke-width="2"/>
+                <line x1="122" y1="249" x2="122" y2="281" stroke="#475569" stroke-width="2"/>
+                <text x="110" y="297" font-size="10" font-weight="bold" fill="#1E293B" text-anchor="middle">銀色の放熱フィン付き</text>
+                <text x="110" y="311" font-size="9.5" fill="#D97706" text-anchor="middle">ヒーター高速PWM制御</text>
+
+                <rect x="216" y="224" width="188" height="96" rx="8" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.8"/>
+                <text x="310" y="242" font-size="11.5" font-weight="bold" fill="#DC2626" text-anchor="middle">⑥ セーフティリレー</text>
+                <rect x="278" y="249" width="28" height="32" rx="3" fill="#FACC15" stroke="#854D0E" stroke-width="1.5"/>
+                <rect x="314" y="249" width="28" height="32" rx="3" fill="#EF4444" stroke="#7F1D1D" stroke-width="1.5"/>
+                <text x="310" y="297" font-size="10" font-weight="bold" fill="#1E293B" text-anchor="middle">黄(一般) or 赤(OMRON)</text>
+                <text x="310" y="311" font-size="9.5" fill="#DC2626" text-anchor="middle">非常停止・安全扉専用</text>
+              </svg>
+            </div>
+            <div class="photo-slot" data-slide="3" data-filename="04_six_relay_types.jpg" data-caption="汎用リレー・スリムI/Oリレー・タイマリレー・SSRの実物比較写真">
+              <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+              <div class="photo-slot-desc">汎用リレー・スリムI/Oリレー・タイマリレー・SSRの実物比較写真</div>
+              <div class="photo-slot-sub">推奨ファイル：04_six_relay_types.jpg（クリックで画像挿入可）</div>
+            </div>
+          </div>
+        </div>
+        <footer class="slide-footer">
+          <span>第1回 PLC・制御盤入門セミナー（第3章：神経・動力スイッチ）</span>
+          <span>4 / 13</span>
+        </footer>
+      </section>
+    </div>
+
+    <!-- =========================================================
+         スライド 5：【機器①-4 詳細】ACとDCの接点容量違い（アーク動画）
+    ========================================================= -->
+    <div class="slide-scaler" data-index="4">
+      <section class="slide">
+        <header class="slide-header">
+          <div class="slide-header-left">
+            <span class="chapter-badge">第3章 ｜ 機器① 制御リレー（4/5：AC/DC接点容量とアーク放電）</span>
+            <h2 class="slide-title">【機器①-4 詳細】ACとDCの接点容量違い（アーク動画）</h2>
+          </div>
+          <span class="slide-num-badge">5 / 13</span>
+        </header>
+        <div class="slide-body">
+          <div class="content-left">
+            <ul class="bullet-list">
+              <li>
+                <strong>AC（交流）は火花が消えやすい（ゼロクロス点）：</strong>
+                <span class="sub-note">1秒間に100〜120回も電圧と電流がゼロになる瞬間があるため、接点を離した時の火花（アーク放電）が自然に消滅します。</span>
+              </li>
+              <li>
+                <span class="danger">DC（直流）は火花が糸を引いて溶着する：</span>
+                <span class="sub-note">常に一定電圧がかかり続けるため、<strong>接点を離しても赤いアーク放電が糸を引くように伸び続け、1,000℃以上の高熱で金属が溶けて焼き付きます（溶着）</strong>。</span>
+              </li>
+            </ul>
+            <div class="key-box warn-box">
+              <div class="key-box-title">カタログ・データシートの2つの見方（選定の落とし穴）</div>
+              <div class="key-box-text">
+                ① <strong>DC電圧が上がると流せる電流は激減：</strong>DC30V 10A流せるリレーも、DC100Vでは<strong>0.5A以下</strong>に激減します。<br>
+                ② <strong>「抵抗負荷」ではなく「誘導負荷（DC-13 / AC-15）」の欄を見る：</strong>電磁弁・モータ等の誘導負荷はカタログ印字の<strong>半分〜1/3以下</strong>しか流せません！
+              </div>
+            </div>
+          </div>
+          <div class="visual-right-col">
+            <div class="diagram-box">
+              <button class="replay-pill-btn" onclick="replayArcAnimation()">▶ 再再生</button>
+              <svg id="arcAnimSvg" viewBox="0 0 420 330" width="100%" height="100%">
+                <text x="210" y="18" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">【動画イメージ】AC消弧 vs DCアーク糸引き溶着</text>
+
+                <rect x="16" y="28" width="388" height="122" rx="8" fill="#F2FBFB" stroke="#009FA8" stroke-width="1.8"/>
+                <text x="28" y="47" font-size="12" font-weight="bold" fill="#007A82">① AC（交流）：ゼロクロス点で火花がパッと消える</text>
+
+                <line x1="42" y1="88" x2="95" y2="88" stroke="#1E293B" stroke-width="4"/>
+                <circle cx="95" cy="88" r="5" fill="#1E293B"/>
+                <line x1="95" y1="88" x2="152" y2="88" stroke="#009FA8" stroke-width="4.5" stroke-linecap="round" class="anim-ac-blade"/>
+                <circle cx="154" cy="88" r="6" fill="#475569"/>
+                <line x1="154" y1="88" x2="206" y2="88" stroke="#1E293B" stroke-width="4"/>
+
+                <polygon points="152,72 156,82 166,80 158,88 166,96 156,94 152,104 148,94 138,96 146,88 138,80 148,82" fill="#FACC15" stroke="#D97706" stroke-width="1" class="anim-ac-spark"/>
+
+                <rect x="220" y="56" width="170" height="82" rx="6" fill="#FFFFFF" stroke="#009FA8" stroke-width="1.5"/>
+                <text x="305" y="75" font-size="10.5" font-weight="bold" fill="#007A82" text-anchor="middle">電圧ゼロの瞬間あり</text>
+                <path d="M 234 98 Q 252 80 270 98 T 306 98 T 342 98 T 376 98" fill="none" stroke="#009FA8" stroke-width="2"/>
+                <circle cx="270" cy="98" r="3.5" fill="#DC2626"/>
+                <circle cx="306" cy="98" r="3.5" fill="#DC2626"/>
+                <text x="305" y="128" font-size="10" font-weight="bold" fill="#1E293B" text-anchor="middle">ゼロ点でアーク自然消滅！</text>
+
+                <rect x="16" y="158" width="388" height="142" rx="8" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.8"/>
+                <text x="28" y="177" font-size="12" font-weight="bold" fill="#DC2626">② DC（直流）：アークが糸を引き接点が溶けてくっつく！</text>
+
+                <line x1="42" y1="218" x2="95" y2="218" stroke="#1E293B" stroke-width="4"/>
+                <circle cx="95" cy="218" r="5" fill="#1E293B"/>
+                <line x1="95" y1="218" x2="152" y2="218" stroke="#DC2626" stroke-width="4.5" stroke-linecap="round" class="anim-dc-blade"/>
+                <circle cx="154" cy="218" r="6" fill="#475569"/>
+                <line x1="154" y1="218" x2="206" y2="218" stroke="#1E293B" stroke-width="4"/>
+
+                <path d="M 146 200 Q 162 208 154 218" fill="none" stroke="#EF4444" stroke-linecap="round" class="anim-dc-arc"/>
+                <path d="M 146 200 Q 142 210 154 218" fill="none" stroke="#FACC15" stroke-width="2.5" stroke-linecap="round" class="anim-dc-arc"/>
+
+                <circle cx="152" cy="217" r="11" fill="#DC2626" stroke="#FDE047" stroke-width="2" class="anim-dc-weld"/>
+
+                <rect x="220" y="186" width="170" height="102" rx="6" fill="#FFFFFF" stroke="#DC2626" stroke-width="1.5"/>
+                <text x="305" y="206" font-size="10.5" font-weight="bold" fill="#DC2626" text-anchor="middle">ゼロになる瞬間なし</text>
+                <line x1="234" y1="220" x2="376" y2="220" stroke="#DC2626" stroke-width="3"/>
+                <text x="305" y="242" font-size="10" fill="#1E293B" text-anchor="middle">1,000℃以上の火花が</text>
+                <text x="305" y="257" font-size="10" fill="#1E293B" text-anchor="middle">離れても糸を引き続け</text>
+                <text x="305" y="276" font-size="10.5" font-weight="bold" fill="#DC2626" text-anchor="middle">金属が溶けて固着(溶着)！</text>
+
+                <text x="210" y="318" font-size="10.5" font-weight="bold" fill="#1E293B" text-anchor="middle">カタログは必ず「DC開閉容量曲線」と「誘導負荷(L/R)」欄を確認！</text>
+              </svg>
+            </div>
+            <div class="photo-slot" data-slide="4" data-filename="05_relay_contact_rating.jpg" data-caption="リレー側面やカタログの定格負荷表記（AC抵抗負荷 vs DC誘導負荷）の写真">
+              <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+              <div class="photo-slot-desc">リレー側面やカタログの定格負荷表記（AC抵抗負荷 vs DC誘導負荷）の写真</div>
+              <div class="photo-slot-sub">推奨ファイル：05_relay_contact_rating.jpg（クリックで画像挿入可）</div>
+            </div>
+          </div>
+        </div>
+        <footer class="slide-footer">
+          <span>第1回 PLC・制御盤入門セミナー（第3章：神経・動力スイッチ）</span>
+          <span>5 / 13</span>
+        </footer>
+      </section>
+    </div>
+
+    <!-- =========================================================
+         スライド 6：【機器①-5 詳細】サージキラー・微小負荷選定と「溶着・黒焦げ」
+    ========================================================= -->
+    <div class="slide-scaler" data-index="5">
+      <section class="slide">
+        <header class="slide-header">
+          <div class="slide-header-left">
+            <span class="chapter-badge">第3章 ｜ 機器① 制御リレー（5/5：選定レビューと故障対応）</span>
+            <h2 class="slide-title">【機器①-5 詳細】サージキラー・微小負荷選定と「溶着・黒焦げ」</h2>
+          </div>
+          <span class="slide-num-badge">6 / 13</span>
+        </header>
+        <div class="slide-body">
+          <div class="content-left">
+            <ul class="bullet-list" style="gap: 7px;">
+              <li>
+                <span class="accent">① サージキラー（ダイオード）内蔵型の必須指定：</span>
+                <span class="sub-note">コイルOFFの瞬間に<strong>300〜500Vの高電圧（逆起電力）</strong>が逆流してPLC出力を破壊します。DCリレー・電磁弁は必ずダイオード内蔵型（末尾<code>D</code>/<code>S</code>）を指定します（※極性あり）。</span>
+              </li>
+              <li>
+                <span class="accent">② 微小負荷（信号用）へのパワーリレー流用禁止：</span>
+                <span class="sub-note">10A用リレーをPLC入力（5mA）に流用すると接点表面の酸化皮膜（サビ）を破れず接触不良になります。信号用は必ず<strong>「微小負荷用（金メッキ・ツイン接点）」</strong>を指定します。</span>
+              </li>
+              <li>
+                <span class="danger">③ 現場故障「接点溶着・黒焦げ」の症状と対応：</span>
+                <span class="sub-note">PLC出力もリレーLEDも消灯なのに電磁弁がONしっぱなしで、透明ケース内が黒く煤けています。ドライバーで叩いて離れても表面が荒れているため<strong>必ず新品交換</strong>します。</span>
+              </li>
+            </ul>
+          </div>
+          <div class="visual-right-col">
+            <div class="diagram-box">
+              <svg viewBox="0 0 420 330" width="100%" height="100%">
+                <text x="210" y="18" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">リレー設計レビュー2急所 ＆ 溶着黒焦げの見た目</text>
+
+                <rect x="16" y="28" width="388" height="90" rx="8" fill="#F2FBFB" stroke="#009FA8" stroke-width="1.8"/>
+                <text x="28" y="47" font-size="11.5" font-weight="bold" fill="#007A82">① サージキラー内蔵型（300〜500V逆流からPLCを保護）</text>
+                <rect x="34" y="58" width="90" height="46" rx="5" fill="#009FA8"/>
+                <text x="79" y="85" font-size="11" font-weight="bold" fill="#FFFFFF" text-anchor="middle">PLC出力安全</text>
+                <line x1="124" y1="81" x2="218" y2="81" stroke="#009FA8" stroke-width="2.5"/>
+                <text x="171" y="72" font-size="9.5" font-weight="bold" fill="#007A82" text-anchor="middle">逆流ゼロ</text>
+                <rect x="218" y="56" width="170" height="50" rx="5" fill="#FFFFFF" stroke="#009FA8" stroke-width="1.5"/>
+                <text x="303" y="76" font-size="10.5" font-weight="bold" fill="#1E293B" text-anchor="middle">ダイオード内蔵コイル</text>
+                <text x="303" y="94" font-size="9.5" fill="#15803D" font-weight="bold" text-anchor="middle">(内部循環でサージ吸収)</text>
+
+                <rect x="16" y="126" width="388" height="90" rx="8" fill="#FEFCE8" stroke="#CA8A04" stroke-width="1.8"/>
+                <text x="28" y="145" font-size="11.5" font-weight="bold" fill="#854D0E">② 信号用は「微小負荷用（金メッキ・ツイン接点）」指定</text>
+                <text x="34" y="169" font-size="10.5" fill="#DC2626" font-weight="bold">❌ パワーリレー流用 ➔ 酸化皮膜を破れずたまに不導通</text>
+                <text x="34" y="192" font-size="10.5" fill="#007A82" font-weight="bold">◎ 金(Au)メッキ＋二股ツイン接点 ➔ 5mAでも確実導通</text>
+
+                <rect x="16" y="224" width="388" height="96" rx="8" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.8"/>
+                <text x="28" y="243" font-size="11.5" font-weight="bold" fill="#DC2626">③ 故障「接点溶着・黒焦げ」：LED消灯なのに出力ON</text>
+                <rect x="36" y="252" width="76" height="54" rx="5" fill="#E2E8F0" stroke="#475569" stroke-width="1.5"/>
+                <ellipse cx="74" cy="276" rx="22" ry="13" fill="#1E293B" opacity="0.85"/>
+                <circle cx="74" cy="276" r="6" fill="#DC2626"/>
+                <text x="130" y="272" font-size="10.5" font-weight="bold" fill="#1E293B">透明ケース内側がアークで黒く煤ける</text>
+                <text x="130" y="294" font-size="10.5" font-weight="bold" fill="#DC2626">➔ ドライバーで叩かずソケットから即新品交換！</text>
+              </svg>
+            </div>
+            <div class="photo-slot" data-slide="5" data-filename="06_relay_burned_damage.jpg" data-caption="アーク放電で内部が黒焦げ・溶着した故障リレーの実写写真">
+              <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+              <div class="photo-slot-desc">アーク放電で内部が黒焦げ・溶着した故障リレーの実写写真</div>
+              <div class="photo-slot-sub">推奨ファイル：06_relay_burned_damage.jpg（クリックで画像挿入可）</div>
+            </div>
+          </div>
+        </div>
+        <footer class="slide-footer">
+          <span>第1回 PLC・制御盤入門セミナー（第3章：神経・動力スイッチ）</span>
+          <span>6 / 13</span>
+        </footer>
+      </section>
+    </div>
+
+    <!-- =========================================================
+         スライド 7：【機器② 基本➔詳細】「メカニカルリレー」と「SSR」の使い分け
+    ========================================================= -->
+    <div class="slide-scaler" data-index="6">
+      <section class="slide">
+        <header class="slide-header">
+          <div class="slide-header-left">
+            <span class="chapter-badge">第3章 ｜ 機器② ソリッドステートリレー（SSR：基本➔詳細）</span>
+            <h2 class="slide-title">【機器② 基本➔詳細】「メカニカルリレー」と「SSR」の使い分け</h2>
+          </div>
+          <span class="slide-num-badge">7 / 13</span>
+        </header>
+        <div class="slide-body">
+          <div class="content-left">
+            <ul class="bullet-list">
+              <li>
+                <strong>メカニカルリレー（有接点）：</strong>
+                <span class="sub-note">物理的に金属接点が動くタイプ。安価・多接点・万能ですが、<span class="danger">機械寿命（数十万回）があり、高速ON/OFFすると接点が焼き付きます</span>。</span>
+              </li>
+              <li>
+                <span class="accent">ソリッドステートリレー（SSR / 無接点）：</span>
+                <span class="sub-note">銀色の放熱フィン（ヒートシンク）が付いた箱。半導体の力で無音・超高速・半永久寿命でON/OFFします。<strong>ヒーターの温度制御（1秒間に何度もON/OFFするPID制御）</strong>には必須です。</span>
+              </li>
+            </ul>
+            <div class="key-box warn-box">
+              <div class="key-box-title">SSR選定時の2つの急所（放熱スペース ＆ 短絡故障モード）</div>
+              <div class="key-box-text">SSRは発熱が大きいため放熱フィンと盤内スペースが必要。また故障時は<strong>「ONしっぱなし（短絡故障）」</strong>になりやすいため、ヒーター暴走を防ぐ<strong>過昇温防止器（温度ヒューズ等）との併用</strong>が安全設計の基本です。</div>
+            </div>
+          </div>
+          <div class="visual-right-col">
+            <div class="diagram-box">
+              <svg viewBox="0 0 420 330" width="100%" height="100%">
+                <text x="210" y="18" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">メカニカルリレー vs SSR（半導体リレー）</text>
+
+                <rect x="16" y="28" width="388" height="138" rx="8" fill="#FFFBEB" stroke="#D97706" stroke-width="1.8"/>
+                <text x="28" y="48" font-size="12" font-weight="bold" fill="#D97706">① メカニカルリレー（有接点・物理開閉）</text>
+                <rect x="32" y="60" width="110" height="68" rx="6" fill="#FFFFFF" stroke="#D97706" stroke-width="1.5"/>
+                <line x1="48" y1="94" x2="74" y2="94" stroke="#1E293B" stroke-width="3"/>
+                <line x1="74" y1="94" x2="104" y2="76" stroke="#D97706" stroke-width="3"/>
+                <line x1="106" y1="94" x2="132" y2="94" stroke="#1E293B" stroke-width="3"/>
+                <text x="87" y="118" font-size="10" font-weight="bold" fill="#D97706" text-anchor="middle">カチッと物理開閉</text>
+
+                <text x="158" y="76" font-size="11.5" fill="#1E293B">・安価で1個に2〜4接点持てる</text>
+                <text x="158" y="96" font-size="11.5" fill="#1E293B">・AC/DCどちらの負荷もOK</text>
+                <text x="158" y="116" font-size="11.5" font-weight="bold" fill="#DC2626">・開閉寿命あり（高速開閉NG）</text>
+                <text x="210" y="152" font-size="10.5" font-weight="bold" fill="#D97706" text-anchor="middle">用途：シリンダ電磁弁、ランプ、一般的なシーケンス制御</text>
+
+                <rect x="16" y="176" width="388" height="144" rx="8" fill="#F2FBFB" stroke="#009FA8" stroke-width="2"/>
+                <text x="28" y="196" font-size="12" font-weight="bold" fill="#007A82">② ソリッドステートリレー（SSR・無接点）</text>
+                <rect x="32" y="208" width="110" height="72" rx="6" fill="#FFFFFF" stroke="#009FA8" stroke-width="1.5"/>
+                <circle cx="87" cy="238" r="18" fill="#E6F6F7" stroke="#009FA8" stroke-width="2"/>
+                <text x="87" y="243" font-size="11.5" font-weight="bold" fill="#007A82" text-anchor="middle">SSR</text>
+                <text x="87" y="270" font-size="10" font-weight="bold" fill="#007A82" text-anchor="middle">無音・超高速開閉</text>
+
+                <text x="158" y="224" font-size="11.5" font-weight="bold" fill="#007A82">・接点摩耗ゼロ（半永久寿命）</text>
+                <text x="158" y="244" font-size="11.5" font-weight="bold" fill="#007A82">・1秒間に数十回の高速ON/OFF可</text>
+                <text x="158" y="264" font-size="11.5" fill="#1E293B">・大型の放熱フィン（発熱対策）</text>
+                <text x="158" y="282" font-size="11.5" fill="#DC2626">・故障時ON固着 ➔ 過昇温防止器必須</text>
+                <text x="210" y="308" font-size="10.5" font-weight="bold" fill="#007A82" text-anchor="middle">用途：ヒーター精密温調（PID制御）、高頻度ワーク選別</text>
+              </svg>
+            </div>
+            <div class="photo-slot" data-slide="6" data-filename="07_ssr_heatsink.jpg" data-caption="アルミ製大型放熱フィン（ヒートシンク）に取り付けられたSSRの実写写真">
+              <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+              <div class="photo-slot-desc">アルミ製大型放熱フィン（ヒートシンク）に取り付けられたSSRの実写写真</div>
+              <div class="photo-slot-sub">推奨ファイル：07_ssr_heatsink.jpg（クリックで画像挿入可）</div>
+            </div>
+          </div>
+        </div>
+        <footer class="slide-footer">
+          <span>第1回 PLC・制御盤入門セミナー（第3章：神経・動力スイッチ）</span>
+          <span>7 / 13</span>
+        </footer>
+      </section>
+    </div>
+
+    <!-- =========================================================
+         スライド 8：【機器③-1 基本】そもそも「コンタクタ（電磁接触器）」とは何か？
+    ========================================================= -->
+    <div class="slide-scaler" data-index="7">
+      <section class="slide">
+        <header class="slide-header">
+          <div class="slide-header-left">
+            <span class="chapter-badge">第3章 ｜ 機器③ コンタクタ＋サーマル（1/3：コンタクタの仕組み）</span>
+            <h2 class="slide-title">【機器③-1 基本】そもそも「コンタクタ（電磁接触器）」とは何か？</h2>
+          </div>
+          <span class="slide-num-badge">8 / 13</span>
+        </header>
+        <div class="slide-body">
+          <div class="content-left">
+            <div class="key-box">
+              <div class="key-box-title">見た目と場所（動力用のゴツいスイッチ）</div>
+              <div class="key-box-text">リレーより一回り〜数回り大きく、<span class="danger">太い動力線（R・S・Tの3本）</span>が上下に刺さっているスイッチ。主に大型モータ（三相AC200V）や大型ヒーターのON/OFFに使います。</div>
+            </div>
+            <ul class="bullet-list">
+              <li>
+                <strong>リレーとの決定的な違い（アーク消弧機構）：</strong>
+                <span class="sub-note">電磁石でスイッチを入れる原理はリレーと同じですが、コンタクタは<span class="accent">三相AC200Vの大電流を切る際に発生する激しい雷のような火花（アーク放電）を内部の部屋（消弧グリッド）で分断して瞬時に消す構造</span>を持っています。</span>
+              </li>
+              <li>
+                <strong>主接点（3相一括）と補助接点（アンサーバック）：</strong>
+                <span class="sub-note">モータへ大電流を流す3本の太い「主接点」のほかに、PLCへ「今コンタクタが確実にONしましたよ」と知らせる小さな「補助接点」が付いています。</span>
+              </li>
+            </ul>
+          </div>
+          <div class="visual-right-col">
+            <div class="diagram-box">
+              <svg viewBox="0 0 420 330" width="100%" height="100%">
+                <text x="210" y="18" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">リレー（信号用）vs コンタクタ（動力用）</text>
+
+                <rect x="18" y="32" width="180" height="286" rx="8" fill="#F8FAFC" stroke="#64748B" stroke-width="1.8"/>
+                <text x="108" y="54" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">制御リレー</text>
+                <rect x="68" y="68" width="80" height="76" rx="6" fill="#E0F2FE" stroke="#009FA8" stroke-width="1.8"/>
+                <text x="108" y="110" font-size="11.5" font-weight="bold" fill="#007A82" text-anchor="middle">小型・透明</text>
+
+                <text x="108" y="172" font-size="11.5" font-weight="bold" fill="#1E293B" text-anchor="middle">電流：数Aまで</text>
+                <text x="108" y="192" font-size="10.5" fill="#475569" text-anchor="middle">電磁弁・ランプ・信号</text>
+                <rect x="32" y="212" width="152" height="88" rx="6" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+                <text x="108" y="238" font-size="11" font-weight="bold" fill="#DC2626" text-anchor="middle">火花消去室なし</text>
+                <text x="108" y="258" font-size="10.5" fill="#475569" text-anchor="middle">大型モータを繋ぐと</text>
+                <text x="108" y="276" font-size="10.5" fill="#475569" text-anchor="middle">激しい火花で一発焼損</text>
+
+                <rect x="210" y="32" width="192" height="286" rx="8" fill="#F2FBFB" stroke="#009FA8" stroke-width="2"/>
+                <text x="306" y="54" font-size="13" font-weight="bold" fill="#007A82" text-anchor="middle">コンタクタ（電磁接触器）</text>
+
+                <line x1="270" y1="64" x2="270" y2="82" stroke="#DC2626" stroke-width="4"/>
+                <line x1="306" y1="64" x2="306" y2="82" stroke="#1E293B" stroke-width="4"/>
+                <line x1="342" y1="64" x2="342" y2="82" stroke="#009FA8" stroke-width="4"/>
+
+                <rect x="246" y="82" width="120" height="74" rx="6" fill="#1E293B"/>
+                <text x="306" y="110" font-size="11.5" font-weight="bold" fill="#FFFFFF" text-anchor="middle">三相200V主接点</text>
+                <text x="306" y="128" font-size="10" font-weight="bold" fill="#5EEAD4" text-anchor="middle">アーク消弧室内蔵</text>
+                <text x="306" y="144" font-size="9.5" fill="#CBD5E1" text-anchor="middle">(R / S / T 3相一括開閉)</text>
+
+                <line x1="270" y1="156" x2="270" y2="174" stroke="#DC2626" stroke-width="4"/>
+                <line x1="306" y1="156" x2="306" y2="174" stroke="#1E293B" stroke-width="4"/>
+                <line x1="342" y1="156" x2="342" y2="174" stroke="#009FA8" stroke-width="4"/>
+
+                <text x="306" y="196" font-size="11.5" font-weight="bold" fill="#007A82" text-anchor="middle">電流：10A〜数百A</text>
+                <rect x="224" y="212" width="164" height="88" rx="6" fill="#FFFFFF" stroke="#009FA8" stroke-width="1.5"/>
+                <text x="306" y="238" font-size="11" font-weight="bold" fill="#007A82" text-anchor="middle">強力な消弧グリッド</text>
+                <text x="306" y="258" font-size="10.5" fill="#1E293B" text-anchor="middle">大電流遮断時のアークを</text>
+                <text x="306" y="276" font-size="10.5" fill="#1E293B" text-anchor="middle">細切れにして瞬時に消す！</text>
+              </svg>
+            </div>
+            <div class="photo-slot" data-slide="7" data-filename="08_contactor_3phase.jpg" data-caption="三相200V動力線（R/S/T）が接続された電磁接触器（コンタクタ）の写真">
+              <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+              <div class="photo-slot-desc">三相200V動力線（R/S/T）が接続された電磁接触器（コンタクタ）の写真</div>
+              <div class="photo-slot-sub">推奨ファイル：08_contactor_3phase.jpg（クリックで画像挿入可）</div>
+            </div>
+          </div>
+        </div>
+        <footer class="slide-footer">
+          <span>第1回 PLC・制御盤入門セミナー（第3章：神経・動力スイッチ）</span>
+          <span>8 / 13</span>
+        </footer>
+      </section>
+    </div>
+
+    <!-- =========================================================
+         スライド 9：【機器③-2 基本】そもそも「サーマルリレー（熱動継電器）」とは何か？
+    ========================================================= -->
+    <div class="slide-scaler" data-index="8">
+      <section class="slide">
+        <header class="slide-header">
+          <div class="slide-header-left">
+            <span class="chapter-badge">第3章 ｜ 機器③ コンタクタ＋サーマル（2/3：サーマルの仕組み）</span>
+            <h2 class="slide-title">【機器③-2 基本】そもそも「サーマルリレー（熱動継電器）」とは何か？</h2>
+          </div>
+          <span class="slide-num-badge">9 / 13</span>
+        </header>
+        <div class="slide-body">
+          <div class="content-left">
+            <div class="key-box">
+              <div class="key-box-title">見た目と場所（コンタクタの真下にドッキング）</div>
+              <div class="key-box-text">コンタクタの真下に直結される部品（合体品を<span class="accent">「マグネットスイッチ（電磁開閉器）」</span>と呼ぶ）。リセットボタンや電流値調整ダイヤルがついています。</div>
+            </div>
+            <ul class="bullet-list">
+              <li>
+                <strong>役割（モータの過負荷焼損防止）：</strong>
+                <span class="sub-note">ブレーカーは「瞬間のショート」は防げますが、コンベアの噛み込み等で定格の1.2〜1.5倍の過電流が数分間続くと、ブレーカーは落ちずに<span class="danger">モータ内部コイルが焼けて煙が出ます</span>。これを防ぐ専用センサーです。</span>
+              </li>
+              <li>
+                <strong>仕組み（バイメタルの熱湾曲）：</strong>
+                <span class="sub-note">過電流が流れ続けると内部の特殊な金属板（バイメタル）が<strong>熱で湾曲してトリップ</strong>し、コンタクタの操作電源を切ってモータを緊急停止させます。</span>
+              </li>
+            </ul>
+          </div>
+          <div class="visual-right-col">
+            <div class="diagram-box">
+              <svg viewBox="0 0 420 330" width="100%" height="100%">
+                <text x="210" y="18" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">マグネットスイッチ構成 ＆ バイメタル動作原理</text>
+
+                <rect x="18" y="30" width="180" height="288" rx="8" fill="#F8FAFC" stroke="#475569" stroke-width="1.8"/>
+                <text x="108" y="50" font-size="12" font-weight="bold" fill="#1E293B" text-anchor="middle">マグネットスイッチ</text>
+                <text x="108" y="65" font-size="10" fill="#475569" text-anchor="middle">(コンタクタ＋サーマル)</text>
+
+                <rect x="38" y="76" width="140" height="80" rx="6" fill="#1E293B"/>
+                <text x="108" y="112" font-size="12.5" font-weight="bold" fill="#FFFFFF" text-anchor="middle">コンタクタ</text>
+                <text x="108" y="130" font-size="10" fill="#5EEAD4" text-anchor="middle">電気をON/OFFする</text>
+
+                <rect x="78" y="156" width="60" height="14" fill="#94A3B8"/>
+                <text x="108" y="167" font-size="9.5" font-weight="bold" fill="#FFFFFF" text-anchor="middle">直結</text>
+
+                <rect x="38" y="170" width="140" height="96" rx="6" fill="#FFFBEB" stroke="#D97706" stroke-width="2"/>
+                <text x="108" y="194" font-size="12" font-weight="bold" fill="#D97706" text-anchor="middle">サーマルリレー</text>
+                <circle cx="76" cy="222" r="10" fill="#FFFFFF" stroke="#475569" stroke-width="1.5"/>
+                <text x="76" y="226" font-size="8.5" font-weight="bold" fill="#1E293B" text-anchor="middle">調整</text>
+                <rect x="106" y="212" width="44" height="20" rx="4" fill="#3B82F6"/>
+                <text x="128" y="226" font-size="9.5" font-weight="bold" fill="#FFFFFF" text-anchor="middle">RESET</text>
+                <text x="108" y="254" font-size="10" font-weight="bold" fill="#1E293B" text-anchor="middle">過負荷を熱で監視</text>
+
+                <line x1="108" y1="266" x2="108" y2="288" stroke="#DC2626" stroke-width="3.5"/>
+                <text x="108" y="306" font-size="11.5" font-weight="bold" fill="#1E293B" text-anchor="middle">➔ モータへ</text>
+
+                <rect x="210" y="30" width="192" height="288" rx="8" fill="#F2FBFB" stroke="#009FA8" stroke-width="1.8"/>
+                <text x="306" y="52" font-size="12.5" font-weight="bold" fill="#007A82" text-anchor="middle">バイメタルの熱変形</text>
+
+                <rect x="224" y="66" width="164" height="96" rx="6" fill="#FFFFFF" stroke="#009FA8" stroke-width="1.5"/>
+                <text x="306" y="86" font-size="11" font-weight="bold" fill="#007A82" text-anchor="middle">【正常時】真っ直ぐ</text>
+                <rect x="258" y="100" width="96" height="12" rx="2" fill="#94A3B8"/>
+                <text x="306" y="134" font-size="10" fill="#1E293B" text-anchor="middle">定格電流内なら</text>
+                <text x="306" y="150" font-size="10" fill="#1E293B" text-anchor="middle">金属板は曲がらない</text>
+
+                <rect x="224" y="174" width="164" height="132" rx="6" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.8"/>
+                <text x="306" y="194" font-size="11" font-weight="bold" fill="#DC2626" text-anchor="middle">【過負荷時】熱で湾曲！</text>
+                <path d="M 258 212 Q 306 240 354 212" fill="none" stroke="#DC2626" stroke-width="7" stroke-linecap="round"/>
+                <text x="306" y="250" font-size="10" font-weight="bold" fill="#DC2626" text-anchor="middle">じわじわ過電流で発熱</text>
+                <text x="306" y="268" font-size="10" fill="#1E293B" text-anchor="middle">金属板が曲がって</text>
+                <text x="306" y="284" font-size="10" font-weight="bold" fill="#1E293B" text-anchor="middle">トリップ機構を押し出し</text>
+                <text x="306" y="300" font-size="10" font-weight="bold" fill="#DC2626" text-anchor="middle">コンタクタを緊急遮断！</text>
+              </svg>
+            </div>
+            <div class="photo-slot" data-slide="8" data-filename="09_thermal_overload_relay.jpg" data-caption="コンタクタ下部に連結されたサーマルリレー（電流調整ダイヤル・リセットボタン）の写真">
+              <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+              <div class="photo-slot-desc">コンタクタ下部に連結されたサーマルリレー（電流調整ダイヤル・リセットボタン）の写真</div>
+              <div class="photo-slot-sub">推奨ファイル：09_thermal_overload_relay.jpg（クリックで画像挿入可）</div>
+            </div>
+          </div>
+        </div>
+        <footer class="slide-footer">
+          <span>第1回 PLC・制御盤入門セミナー（第3章：神経・動力スイッチ）</span>
+          <span>9 / 13</span>
+        </footer>
+      </section>
+    </div>
+
+    <!-- =========================================================
+         スライド 10：【機器③-3 詳細】主接点荒れ ＆ サーマルトリップの正しい復旧手順
+    ========================================================= -->
+    <div class="slide-scaler" data-index="9">
+      <section class="slide">
+        <header class="slide-header">
+          <div class="slide-header-left">
+            <span class="chapter-badge">第3章 ｜ 機器③ コンタクタ＋サーマル（3/3：現場故障と復旧手順）</span>
+            <h2 class="slide-title">【機器③-3 詳細】主接点荒れ ＆ サーマルトリップの正しい復旧手順</h2>
+          </div>
+          <span class="slide-num-badge">10 / 13</span>
+        </header>
+        <div class="slide-body">
+          <div class="content-left">
+            <ul class="bullet-list">
+              <li>
+                <span class="danger">① コンタクタ主接点荒れ（1相炭化による「欠相運転」）：</span>
+                <span class="sub-note">3本ある端子のうち1本だけがアークで炭化して電気が通らなくなり、モータが<strong>「ブーン」と低く唸って回らなくなります</strong>。そのまま通電するとモータが焼損します。</span>
+              </li>
+              <li>
+                <span class="danger">② サーマルトリップ（過負荷遮断）：RESETボタン連打は厳禁！</span>
+                <span class="sub-note">前面の黄色/赤色のピンが飛び出して停止を知らせます。原因を見ずにリセットを押すとモータ焼損や火災に繋がります。</span>
+              </li>
+            </ul>
+            <div class="key-box">
+              <div class="key-box-title">サーマルトリップ時の「正しい復旧3ステップ」</div>
+              <div class="key-box-text">
+                <strong>STEP 1：</strong>コンベアの噛み込み・軸のロックなど機械側の過負荷原因を除去する<br>
+                <strong>STEP 2：</strong>テスターで3相すべての電圧が来ているか（欠相なし）を確認する<br>
+                <strong>STEP 3：</strong>内部のバイメタルが冷えるのを数分待ってからRESETを押す
+              </div>
+            </div>
+          </div>
+          <div class="visual-right-col">
+            <div class="diagram-box">
+              <svg viewBox="0 0 420 330" width="100%" height="100%">
+                <text x="210" y="18" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">コンタクタ欠相故障 ＆ サーマルトリップ復旧手順</text>
+
+                <rect x="16" y="28" width="388" height="122" rx="8" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.8"/>
+                <text x="28" y="48" font-size="11.5" font-weight="bold" fill="#DC2626">① コンタクタ主接点荒れ（1相炭化 ➔ 欠相運転）</text>
+
+                <rect x="34" y="60" width="118" height="72" rx="6" fill="#334155"/>
+                <circle cx="62" cy="86" r="9" fill="#94A3B8"/>
+                <circle cx="93" cy="86" r="11" fill="#1E293B" stroke="#EF4444" stroke-width="2.5"/>
+                <circle cx="124" cy="86" r="9" fill="#94A3B8"/>
+                <text x="93" y="116" font-size="9.5" font-weight="bold" fill="#FCA5A5" text-anchor="middle">1相だけ炭化・不導通!</text>
+
+                <text x="274" y="80" font-size="11" font-weight="bold" fill="#1E293B" text-anchor="middle">3相のうち2相しか電気が行かず</text>
+                <text x="274" y="100" font-size="11.5" font-weight="bold" fill="#DC2626" text-anchor="middle">モータが唸って回らない！</text>
+                <text x="274" y="122" font-size="10" fill="#475569" text-anchor="middle">➔ 放置するとモータ焼損（コンタクタ交換）</text>
+
+                <rect x="16" y="160" width="388" height="160" rx="8" fill="#FFFBEB" stroke="#D97706" stroke-width="1.8"/>
+                <text x="210" y="180" font-size="12" font-weight="bold" fill="#D97706" text-anchor="middle">② サーマルリレーのトリップ表示と初動チェック手順</text>
+
+                <rect x="32" y="192" width="136" height="114" rx="6" fill="#FFFFFF" stroke="#D97706" stroke-width="1.5"/>
+                <text x="100" y="214" font-size="10.5" font-weight="bold" fill="#1E293B" text-anchor="middle">トリップ表示窓</text>
+                <rect x="78" y="226" width="44" height="24" rx="4" fill="#EF4444"/>
+                <text x="100" y="242" font-size="10" font-weight="bold" fill="#FFFFFF" text-anchor="middle">TRIP!</text>
+                <text x="100" y="272" font-size="9.5" fill="#475569" text-anchor="middle">黄色/赤のピンが</text>
+                <text x="100" y="288" font-size="9.5" font-weight="bold" fill="#DC2626" text-anchor="middle">飛び出して停止通知</text>
+
+                <text x="184" y="214" font-size="11" font-weight="bold" fill="#DC2626">❌ NG：理由も見ずにRESETボタン連打</text>
+                <text x="184" y="238" font-size="10.5" font-weight="bold" fill="#1E293B">◎ 正しい復旧3ステップ：</text>
+                <text x="184" y="258" font-size="10.5" fill="#1E293B">1. 機械の噛み込み・軸ロックを除去</text>
+                <text x="184" y="277" font-size="10.5" fill="#1E293B">2. テスターで3相の電圧（欠相）確認</text>
+                <text x="184" y="296" font-size="10.5" fill="#1E293B">3. 冷却を待ってからRESETを押す</text>
+              </svg>
+            </div>
+            <div class="photo-slot" data-slide="9" data-filename="10_thermal_trip_indicator.jpg" data-caption="過負荷トリップ表示ピンが飛び出したサーマルリレーとRESETボタンの写真">
+              <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+              <div class="photo-slot-desc">過負荷トリップ表示ピンが飛び出したサーマルリレーとRESETボタンの写真</div>
+              <div class="photo-slot-sub">推奨ファイル：10_thermal_trip_indicator.jpg（クリックで画像挿入可）</div>
+            </div>
+          </div>
+        </div>
+        <footer class="slide-footer">
+          <span>第1回 PLC・制御盤入門セミナー（第3章：神経・動力スイッチ）</span>
+          <span>10 / 13</span>
+        </footer>
+      </section>
+    </div>
+
+    <!-- =========================================================
+         スライド 11：【機器④-1 基本】安全回路の守護神「セーフティリレー」とは何か？
+    ========================================================= -->
+    <div class="slide-scaler" data-index="10">
+      <section class="slide">
+        <header class="slide-header">
+          <div class="slide-header-left">
+            <span class="chapter-badge">第3章 ｜ 機器④ セーフティリレー（1/2：基本と二重化自己監視）</span>
+            <h2 class="slide-title">【機器④-1 基本】安全回路の守護神「セーフティリレー」とは何か？</h2>
+          </div>
+          <span class="slide-num-badge">11 / 13</span>
+        </header>
+        <div class="slide-body">
+          <div class="content-left">
+            <div class="key-box warn-box">
+              <div class="key-box-title">見た目と色（基本は黄色ボディ、ただしOMRONは赤色！）</div>
+              <div class="key-box-text">制御盤内で目立つ<span class="warn">黄色（ピルツ・キーエンス・IDEC等）</span>または<span class="danger">赤色（オムロン製 G9SA等）</span>の専用ユニット。色だけでなく「Safety」表記や安全認証マークで判別します。</div>
+            </div>
+            <ul class="bullet-list">
+              <li>
+                <span class="danger">なぜ普通のリレーを安全回路に使ってはいけないのか？：</span>
+                <span class="sub-note">普通のリレーは火花で接点が<strong>「溶着（溶けてくっついたまま離れない故障）」</strong>することがあります。非常停止回路で溶着すると<strong>「非常停止ボタンを押しても機械が止まらない死亡事故」</strong>に繋がります。</span>
+              </li>
+              <li>
+                <span class="accent">セーフティリレーの仕組み（二重化＋自己監視）：</span>
+                <span class="sub-note">内部回路を<strong>二重化（冗長化）</strong>し、片方の接点が溶着したら内部で故障を検知して<strong>絶対に再起動させない（ロックアウト）</strong>強制ガイド機構を持っています。</span>
+              </li>
+            </ul>
+          </div>
+          <div class="visual-right-col">
+            <div class="diagram-box">
+              <svg viewBox="0 0 420 330" width="100%" height="100%">
+                <text x="210" y="18" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">普通リレーの溶着事故 vs セーフティリレーの自己監視</text>
+
+                <rect x="16" y="28" width="388" height="126" rx="8" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.8"/>
+                <text x="28" y="48" font-size="12" font-weight="bold" fill="#DC2626">❌ 普通のリレーを非常停止回路に使った場合</text>
+                <rect x="34" y="58" width="128" height="54" rx="6" fill="#FFFFFF" stroke="#DC2626" stroke-width="1.5"/>
+                <text x="98" y="80" font-size="11" font-weight="bold" fill="#1E293B" text-anchor="middle">接点が1個のみ</text>
+                <text x="98" y="99" font-size="10.5" font-weight="bold" fill="#DC2626" text-anchor="middle">火花で溶着(固着)!</text>
+
+                <text x="182" y="90" font-size="16" font-weight="bold" fill="#DC2626" text-anchor="middle">➔</text>
+
+                <rect x="202" y="58" width="184" height="54" rx="6" fill="#DC2626"/>
+                <text x="294" y="80" font-size="11.5" font-weight="bold" fill="#FFFFFF" text-anchor="middle">非常停止を押しても</text>
+                <text x="294" y="99" font-size="11.5" font-weight="bold" fill="#FDE047" text-anchor="middle">電気が切れず暴走！</text>
+                <text x="210" y="138" font-size="10.5" font-weight="bold" fill="#DC2626" text-anchor="middle">労働安全衛生法・ISO安全規格違反（重大労災リスク）</text>
+
+                <rect x="16" y="166" width="388" height="154" rx="8" fill="#FEFCE8" stroke="#CA8A04" stroke-width="2"/>
+                <text x="28" y="186" font-size="12" font-weight="bold" fill="#854D0E">◎ セーフティリレーユニット（黄色 or オムロン赤色）</text>
+
+                <rect x="34" y="198" width="46" height="62" rx="4" fill="#FACC15" stroke="#854D0E" stroke-width="1.5"/>
+                <text x="57" y="226" font-size="9.5" font-weight="bold" fill="#1E293B" text-anchor="middle">一般</text>
+                <text x="57" y="240" font-size="9.5" font-weight="bold" fill="#1E293B" text-anchor="middle">黄色</text>
+
+                <rect x="88" y="198" width="46" height="62" rx="4" fill="#EF4444" stroke="#7F1D1D" stroke-width="1.5"/>
+                <text x="111" y="226" font-size="9.5" font-weight="bold" fill="#FFFFFF" text-anchor="middle">OMRON</text>
+                <text x="111" y="240" font-size="9.5" font-weight="bold" fill="#FFFFFF" text-anchor="middle">赤色</text>
+
+                <rect x="148" y="198" width="240" height="62" rx="6" fill="#FFFFFF" stroke="#CA8A04" stroke-width="1.5"/>
+                <text x="268" y="217" font-size="11" font-weight="bold" fill="#1E293B" text-anchor="middle">① 内部回路の二重化（2重遮断）</text>
+                <text x="268" y="234" font-size="10" fill="#475569" text-anchor="middle">片方が溶着してももう片方が遮断</text>
+                <text x="268" y="252" font-size="10.5" font-weight="bold" fill="#DC2626" text-anchor="middle">② 故障検知時は再起動ロック！</text>
+
+                <text x="210" y="284" font-size="10.5" font-weight="bold" fill="#854D0E" text-anchor="middle">※オムロン製はコーポレートカラーの「赤色」なので注意！</text>
+                <text x="210" y="303" font-size="10" fill="#1E293B" text-anchor="middle">色だけで判断せず「Safety」表記や安全認証マークで判別</text>
+              </svg>
+            </div>
+            <div class="photo-slot" data-slide="10" data-filename="11_safety_relay_units.jpg" data-caption="制御盤内のセーフティリレーユニット（黄色ボディまたはオムロン赤色G9SA）の写真">
+              <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+              <div class="photo-slot-desc">制御盤内のセーフティリレーユニット（黄色ボディまたはオムロン赤色G9SA）の写真</div>
+              <div class="photo-slot-sub">推奨ファイル：11_safety_relay_units.jpg（クリックで画像挿入可）</div>
+            </div>
+          </div>
+        </div>
+        <footer class="slide-footer">
+          <span>第1回 PLC・制御盤入門セミナー（第3章：神経・動力スイッチ）</span>
+          <span>11 / 13</span>
+        </footer>
+      </section>
+    </div>
+
+    <!-- =========================================================
+         スライド 12：【機器④-2 応用・選定】コンタクタは「安全リレー」として使えるのか？
+    ========================================================= -->
+    <div class="slide-scaler" data-index="11">
+      <section class="slide">
+        <header class="slide-header">
+          <div class="slide-header-left">
+            <span class="chapter-badge">第3章 ｜ 機器④ セーフティリレー（2/2：現場の王道安全遮断回路）</span>
+            <h2 class="slide-title">【機器④-2 応用】コンタクタは「安全リレー」として使えるのか？</h2>
+          </div>
+          <span class="slide-num-badge">12 / 13</span>
+        </header>
+        <div class="slide-body">
+          <div class="content-left">
+            <div class="key-box">
+              <div class="key-box-title">結論：単体ではNGだが「セーフティリレー＋二重化監視」なら使える！</div>
+              <div class="key-box-text">セーフティリレー本体は小型接点しか持たず大型モータ（三相200V）を直接切れないため、<span class="accent">「頭脳（セーフティリレー）＋筋肉（コンタクタ2台直列）」</span>で安全遮断するのが現場の王道です。</div>
+            </div>
+            <ul class="step-list">
+              <li class="highlight-step">
+                <span class="step-num">1</span>
+                <div>
+                  <strong>直列二重化（2台直列）：</strong>
+                  <span class="sub-note">万が一1台のコンタクタが接点溶着しても、もう1台が確実に主電源を遮断します。</span>
+                </div>
+              </li>
+              <li class="highlight-step">
+                <span class="step-num">2</span>
+                <div>
+                  <strong>ミラー接点（強制ガイド機構）：</strong>
+                  <span class="sub-note">主接点（動力側）が溶着したら、連動する監視用B接点が物理的に絶対に閉じない安全構造（セーフティコンタクタ等）。</span>
+                </div>
+              </li>
+              <li class="highlight-step">
+                <span class="step-num">3</span>
+                <div>
+                  <strong>フィードバック監視（EDM）：</strong>
+                  <span class="sub-note">2台のB接点を直列でセーフティリレーへ戻し、両方とも確実にOFFへ戻ったことを確認してから次の起動を許可します。</span>
+                </div>
+              </li>
+            </ul>
+          </div>
+          <div class="visual-right-col">
+            <div class="diagram-box">
+              <svg viewBox="0 0 420 330" width="100%" height="100%">
+                <text x="210" y="18" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">安全カテゴリ3・4の王道「二重化＋ミラー接点監視」</text>
+
+                <rect x="22" y="30" width="116" height="32" rx="6" fill="#1E293B"/>
+                <text x="80" y="50" font-size="11" font-weight="bold" fill="#FFFFFF" text-anchor="middle">三相200V電源</text>
+
+                <line x1="80" y1="62" x2="80" y2="84" stroke="#DC2626" stroke-width="4"/>
+
+                <rect x="22" y="84" width="116" height="50" rx="6" fill="#F2FBFB" stroke="#009FA8" stroke-width="2"/>
+                <text x="80" y="105" font-size="11.5" font-weight="bold" fill="#007A82" text-anchor="middle">コンタクタ KM1</text>
+                <text x="80" y="123" font-size="10" fill="#1E293B" text-anchor="middle">(主接点＋ミラーB)</text>
+
+                <line x1="80" y1="134" x2="80" y2="158" stroke="#DC2626" stroke-width="4"/>
+
+                <rect x="22" y="158" width="116" height="50" rx="6" fill="#F2FBFB" stroke="#009FA8" stroke-width="2"/>
+                <text x="80" y="179" font-size="11.5" font-weight="bold" fill="#007A82" text-anchor="middle">コンタクタ KM2</text>
+                <text x="80" y="197" font-size="10" fill="#1E293B" text-anchor="middle">(主接点＋ミラーB)</text>
+
+                <line x1="80" y1="208" x2="80" y2="232" stroke="#DC2626" stroke-width="4"/>
+
+                <rect x="22" y="232" width="116" height="38" rx="19" fill="#E2E8F0" stroke="#475569" stroke-width="1.8"/>
+                <text x="80" y="255" font-size="12" font-weight="bold" fill="#1E293B" text-anchor="middle">大型モータ</text>
+
+                <rect x="222" y="72" width="174" height="156" rx="8" fill="#FEFCE8" stroke="#CA8A04" stroke-width="2"/>
+                <text x="309" y="94" font-size="12" font-weight="bold" fill="#854D0E" text-anchor="middle">セーフティリレー</text>
+                <text x="309" y="110" font-size="10" fill="#475569" text-anchor="middle">(非常停止・安全扉監視)</text>
+
+                <path d="M 222 109 L 144 109" stroke="#009FA8" stroke-width="2.5"/>
+                <polygon points="140,109 150,104 150,114" fill="#009FA8"/>
+                <path d="M 222 183 L 144 183" stroke="#009FA8" stroke-width="2.5"/>
+                <polygon points="140,183 150,178 150,188" fill="#009FA8"/>
+                <text x="180" y="100" font-size="9.5" font-weight="bold" fill="#007A82" text-anchor="middle">2台同時遮断</text>
+
+                <path d="M 138 122 L 166 122 L 166 198 L 138 198" stroke="#16A34A" stroke-width="2.2" fill="none"/>
+                <path d="M 166 150 L 216 150" stroke="#16A34A" stroke-width="2.2" stroke-dasharray="4,2"/>
+                <polygon points="220,150 210,145 210,155" fill="#16A34A"/>
+                <rect x="234" y="128" width="150" height="42" rx="4" fill="#F0FDF4" stroke="#16A34A" stroke-width="1.5"/>
+                <text x="309" y="146" font-size="10.5" font-weight="bold" fill="#15803D" text-anchor="middle">EDM監視入力</text>
+                <text x="309" y="161" font-size="9.5" fill="#1E293B" text-anchor="middle">KM1・KM2のB接点直列</text>
+
+                <text x="309" y="196" font-size="10" font-weight="bold" fill="#DC2626" text-anchor="middle">片方が溶着するとB接点が</text>
+                <text x="309" y="211" font-size="10" font-weight="bold" fill="#DC2626" text-anchor="middle">開いたままになり再起動不可!</text>
+
+                <rect x="18" y="282" width="384" height="36" rx="6" fill="#E6F6F7" stroke="#009FA8" stroke-width="1.5"/>
+                <text x="210" y="304" font-size="11" font-weight="bold" fill="#007A82" text-anchor="middle">レビュー急所：安全回路のコンタクタが「1台だけ」になっていないか？</text>
+              </svg>
+            </div>
+            <div class="photo-slot" data-slide="11" data-filename="12_dual_safety_contactors.jpg" data-caption="セーフティリレーと2台直列接続されたセーフティコンタクタ（KM1/KM2）の写真">
+              <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+              <div class="photo-slot-desc">セーフティリレーと2台直列接続されたセーフティコンタクタ（KM1/KM2）の写真</div>
+              <div class="photo-slot-sub">推奨ファイル：12_dual_safety_contactors.jpg（クリックで画像挿入可）</div>
+            </div>
+          </div>
+        </div>
+        <footer class="slide-footer">
+          <span>第1回 PLC・制御盤入門セミナー（第3章：神経・動力スイッチ）</span>
+          <span>12 / 13</span>
+        </footer>
+      </section>
+    </div>
+
+    <!-- =========================================================
+         スライド 13：【第3章まとめ】外注レビュー＆現場保全チェックリスト
+    ========================================================= -->
+    <div class="slide-scaler" data-index="12">
+      <section class="slide">
+        <header class="slide-header">
+          <div class="slide-header-left">
+            <span class="chapter-badge">第3章 ｜ まとめ：外注仕様レビューと現場保全の鉄則</span>
+            <h2 class="slide-title">【第3章まとめ】外注レビュー＆現場保全チェックリスト</h2>
+          </div>
+          <span class="slide-num-badge">13 / 13</span>
+        </header>
+        <div class="slide-body">
+          <div class="content-left">
+            <div class="section-group">
+              <div class="group-heading">外注仕様書・図面レビュー（5つの確認視点）</div>
+              <ul class="bullet-list" style="gap: 7px;">
+                <li><strong>① サージキラー内蔵：</strong>DCリレー・電磁弁はダイオード内蔵型（PLC破壊防止）か？</li>
+                <li><strong>② 微小負荷対応：</strong>PLC入力への信号中継は金メッキ・ツイン接点（パワーリレー流用禁止）か？</li>
+                <li><strong>③ AC/DC・誘導負荷選定：</strong>カタログの「DC開閉容量」と「誘導負荷(L/R)」欄で余裕を見たか？</li>
+                <li><strong>④ ヒーター制御のSSR化：</strong>高頻度ON/OFF箇所はSSR＋過昇温防止器併用になっているか？</li>
+                <li><strong>⑤ 安全回路の二重化：</strong>セーフティリレー＋コンタクタ2台直列＋ミラー接点EDM監視か？</li>
+              </ul>
+            </div>
+            <div class="key-box">
+              <div class="key-box-title">現場保全の2大鉄則（これだけは絶対実践！）</div>
+              <div class="key-box-text">1. リレーの黒焦げ・溶着は<strong>叩いて済まさず即新品交換</strong>（予備リレー常備）！<br>2. サーマルトリップ時は<strong>RESET連打せず「原因除去 ➔ 欠相確認 ➔ 冷却」</strong>の順で復旧！</div>
+            </div>
+          </div>
+          <div class="visual-right-col">
+            <div class="diagram-box">
+              <svg viewBox="0 0 420 330" width="100%" height="100%">
+                <text x="210" y="18" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">第3章「神経・動力スイッチ」4機器群総整理</text>
+
+                <rect x="16" y="28" width="388" height="66" rx="7" fill="#F2FBFB" stroke="#009FA8" stroke-width="1.8"/>
+                <text x="28" y="47" font-size="11.5" font-weight="bold" fill="#007A82">機器① 制御リレー（信号中継・絶縁・電圧変換）</text>
+                <text x="30" y="65" font-size="10" fill="#1E293B">・A/B/C接点、DCアーク溶着注意、サージ内蔵＆微小負荷金メッキ指定</text>
+                <text x="30" y="81" font-size="10" font-weight="bold" fill="#DC2626">・黒焦げ溶着は叩かず即新品交換</text>
+
+                <rect x="16" y="102" width="388" height="62" rx="7" fill="#FFFBEB" stroke="#D97706" stroke-width="1.5"/>
+                <text x="28" y="121" font-size="11.5" font-weight="bold" fill="#D97706">機器② SSR（無接点半導体リレー）</text>
+                <text x="30" y="139" font-size="10" fill="#1E293B">・無音・超高速（ヒーターPID必須）、放熱フィン＋過昇温防止器併用</text>
+
+                <rect x="16" y="172" width="388" height="72" rx="7" fill="#F8FAFC" stroke="#475569" stroke-width="1.8"/>
+                <text x="28" y="191" font-size="11.5" font-weight="bold" fill="#1E293B">機器③ コンタクタ ＋ サーマルリレー（動力開閉・保護）</text>
+                <text x="30" y="209" font-size="10" fill="#1E293B">・消弧室で大電流遮断、バイメタル熱湾曲でモータ過負荷焼損防止</text>
+                <text x="30" y="226" font-size="10" font-weight="bold" fill="#DC2626">・トリップ時は「原因除去 ➔ 3相欠相確認 ➔ 冷却後RESET」</text>
+
+                <rect x="16" y="252" width="388" height="68" rx="7" fill="#FEFCE8" stroke="#CA8A04" stroke-width="1.8"/>
+                <text x="28" y="271" font-size="11.5" font-weight="bold" fill="#854D0E">機器④ セーフティリレー ＆ 二重化安全遮断</text>
+                <text x="30" y="289" font-size="10" fill="#1E293B">・黄色(一般)／赤色(OMRON)、コンタクタ2台直列＋ミラー接点EDM監視</text>
+                <text x="30" y="306" font-size="10" font-weight="bold" fill="#007A82">・安全回路に普通リレーやコンタクタ単体を使わせない</text>
+              </svg>
+            </div>
+            <div class="photo-slot" data-slide="12" data-filename="13_ch3_panel_checklist.jpg" data-caption="制御盤内のリレー・SSR・コンタクタ・セーフティリレー配置全景写真">
+              <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+              <div class="photo-slot-desc">制御盤内のリレー・SSR・コンタクタ・セーフティリレー配置全景写真</div>
+              <div class="photo-slot-sub">推奨ファイル：13_ch3_panel_checklist.jpg（クリックで画像挿入可）</div>
+            </div>
+          </div>
+        </div>
+        <footer class="slide-footer">
+          <span>第1回 PLC・制御盤入門セミナー（第3章：神経・動力スイッチ）</span>
+          <span>13 / 13</span>
+        </footer>
+      </section>
+    </div>
+
+  </main>
+
+  <!-- 発表者ノート（講師トーク台本パネル） -->
+  <aside class="notes-panel visible" id="notesPanel">
+    <div class="notes-header">🎙 発表者ノート（詳細解説・講師トーク台本）</div>
+    <div class="notes-text" id="notesText"></div>
+  </aside>
+
+  <!-- 下部ナビゲーション -->
+  <nav class="bottom-nav">
+    <button class="btn" onclick="prevSlide()">← 前へ</button>
+    <span class="page-indicator" id="pageIndicator">1 / 13</span>
+    <button class="btn" onclick="nextSlide()">次へ →</button>
+  </nav>
+
+  <!-- 生成進捗モーダル -->
+  <div class="modal-backdrop" id="exportModal" role="dialog" aria-modal="true" aria-labelledby="exportModalTitle">
+    <div class="modal-card">
+      <div class="modal-title" id="exportModalTitle">ファイルを生成しています... (1 / 13)</div>
+      <div class="modal-desc" id="exportModalDesc">全13ページを書き出しています。そのままお待ちください。</div>
+      <div class="progress-bar-bg">
+        <div class="progress-bar-fill" id="exportProgressFill"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- トースト通知 -->
+  <div class="toast" id="toastMsg"></div>
+
+  <script>
+    const speakerNotes = [
+      "【スライド1：【第3章】全体像：神経・動力スイッチの役割と電気の流れ】\nここからは制御盤の『神経・動力スイッチ』にあたる、リレー・コンタクタ・サーマルの解説に入ります。\n第2章でお話しした通り、設備の脳みそであるPLCは『DC24V・0.1〜0.5A程度』の非常に微弱な電気しか流せない非力な司令塔です。工場にある三相AC200Vの大型モータや、異なる電圧の機器を直接PLCに繋ぐと、一瞬でPLCが焼き切れてしまいます。\n\nそこで登場するのが、PLCからの弱い指令を受け取って、代わりに大きなスイッチを入れたり切ったりする『中継役（筋肉スイッチ）』です。\nこの第3章でも、4つの機器群を1つずつ『基本原理 ➔ 詳細・選定基準・故障対応』まで一気に完結させながら進んでいきます。具体的には、①小〜中電流の中継・絶縁を担う『制御リレー』、②半導体で無音・超高速開閉する『SSR（ソリッドステートリレー）』、③大型モータの開閉と過負荷保護を担う『コンタクタ＋サーマルリレー』、そして④命を守る安全回路専用の『セーフティリレー』の順番で見ていきましょう。",
+      "【スライド2：【機器①-1 基本】そもそも「リレー（電磁継電器）」とは何か？】\n1番目の機器は、制御盤の中央付近に透明なプラスチックカバーの小さな箱が何十個もズラッと並んでいる『制御リレー（電磁継電器）』です。\n\n仕組みはとてもシンプルで、中に『電磁石（コイル）』が入っています。PLCから弱い電気（DC24V）をコイルに流すと、電磁石の力で隣の金属スイッチ（接点）をカチッと引き寄せてONにします。つまり『リモコン付きの電気スイッチ』です。\n\nリレーを使う目的は3つあります。\n①0.1Aの弱い電気で5Aなどの大きな電気を操る『電力の増幅』、\n②入力側（コイル）と出力側（接点）が物理的に離れているため、現場の激しいノイズや異常電圧がPLCに逆流するのを防ぐ『電気の絶縁（防波堤）』、\n③DC24Vの指令でAC100VやAC200Vのランプ・電磁弁・小型ファンを安全に動かす『異種電圧の変換』です。\nまたソケット式になっているため、故障しても工具なしで10秒で抜き差し交換できるのも現場保全上の大きなメリットです。",
+      "【スライド3：【機器①-2 基本】図面と現場の共通言語「A接点・B接点・C接点」】\nリレーやスイッチの図面を読む上で、絶対に避けて通れない3つの接点表記を整理します。由来はドイツ語の頭文字で、Arbeit（動作）がA接点、Break（遮断）がB接点です。\n\n①『A接点（NO：Normally Open）』は、普段（電気が来ていない時）はスイッチが離れていて、動作した時にくっつく（ONになる）接点です。スタートボタンや通常の動作指令に使います。\n②『B接点（NC：Normally Closed）』は逆で、普段はくっついていて電気を通しており、動作した時に離れて電気を切る（OFFになる）接点です。非常停止ボタンや安全扉のインターロックには必ずB接点を使います。なぜなら、万が一ネズミに噛まれたり振動で電線が断線したときでも、B接点なら『電気が切れた＝異常発生』として機械が安全側に止まってくれるからです（フェイルセーフ設計）。\n③『C接点（トランスファ接点）』は、1つの共通端子（COM）を軸にA接点とB接点がシーソーのように切り替わるセット構造です。盤内の汎用リレーでは、このC接点が2組入った『2c』や4組入った『4c』が定番として使われています。",
+      "【スライド4：【機器①-3 基本】さまざまなリレーの用途と使い分け（全6種類）】\n『リレー』と一口に言っても、制御盤の中には見た目も目的も異なる6種類のリレーが使い分けられています。\n\n①一番よく見る透明の角箱が『汎用制御リレー（オムロンMYやIDEC RU等）』で、一般的な信号中継や異種電圧変換に使います。\n②PLCのすぐ横に何十個も密接して並んでいる幅5〜6mmの超薄型リレーが『スリムI/Oリレー』です。制御盤を小型化したい時に重宝します。\n③前面に小さな時間設定ダイヤルがついているのが『タイマリレー（限時継電器）』です。電気を受けてから3秒後にONする（オンディレイ）など、PLCを使わずに時間差を作りたい時に使います。\n④『キープリレー（ラッチングリレー）』は、一度ONすると電気を切っても内蔵の永久磁石の力でON状態を記憶し続ける特殊なリレーで、停電しても状態を覚えておきたい箇所に使います。\n⑤銀色のゴツい放熱フィンが付いているのが『SSR（半導体リレー）』で、ヒーターの高速温調制御専用です（次の機器②で詳しく解説します）。\n⑥そして『セーフティリレー』が非常停止などの安全回路専用リレーです（機器④で詳しく解説します）。",
+      "【スライド5：【機器①-4 詳細】ACとDCの接点容量違い（アーク動画）】\nここからは制御リレーの詳細・選定基準に入ります。外注レビューや機器選定で非常に多いミスが、AC（交流）とDC（直流）の接点容量の勘違いです。右上のアニメーションをご覧ください。\n\n上段の『AC（交流）』は、1秒間に100回・120回と電圧と電流がゼロになる瞬間（ゼロクロス点）が必ず訪れます。そのため、接点を引き離した瞬間に火花（アーク放電）が出ても、ゼロクロス点を通過した瞬間に火花がパッと自然に消えてくれます。\n一方、下段の『DC（直流）』はゼロになる瞬間がなく常に一定の電圧がかかり続けるため、接点を離しても赤いアーク放電が糸を引くように伸び続け、1,000℃以上の高熱で金属接点がドロッと溶けてくっついてしまいます（接点溶着）。\n\nそのためカタログを見る際は2つの落とし穴に注意してください。①DCは電圧が上がるほど流せる電流が激減します（DC30Vで10A流せるリレーでも、DC100Vになると0.5A以下になります）。②リレー表面に印字されている定格は『抵抗負荷（ヒーター等）』の値なので、電磁弁やモータ等の『誘導負荷（カタログのDC-13やAC-15欄）』を繋ぐ場合は、記載の半分〜1/3以下の電流で選定する必要があります。",
+      "【スライド6：【機器①-5 詳細】サージキラー・微小負荷選定と「溶着・黒焦げ」】\n制御リレーの最後の急所として、設計レビューの2大チェックと現場故障の姿を押さえましょう。\n\n1つ目は『逆起電力（サージ）対策』です。リレーのコイルや電磁弁に流していた電気をOFFにした瞬間、コイルに溜まっていた磁気エネルギーが一気に放出され、『300V〜500Vもの高電圧』となってPLC側へ逆流し、PLC出力ユニットを一発で破壊します。DCリレーや電磁弁は必ず『サージキラー（ダイオード）内蔵型』（型式末尾にDやSがつくモデル）を選定させてください（※極性があるため＋・－の逆接続に注意）。\n\n2つ目は『微小負荷（信号用）へのパワーリレー流用禁止』です。10A流せる大きなパワーリレーをPLC入力（DC24V・5mA）の中継に流用すると、接点表面の目に見えない酸化皮膜（サビ）を微弱電流では焼き切れず、『たまに信号が伝わらない』幽霊故障になります。信号用は必ず酸化しない『微小負荷用（金メッキ・ツイン接点）』を指定します。\n\nそして現場でリレーが『接点溶着・黒焦げ』を起こすと、PLC出力もリレーLEDも消えているのに電磁弁がONしっぱなしになり、透明ケース内が黒く煤（すす）けています。ドライバーで叩いて一時的に離れても表面が荒れているため、必ず新品へ差し替え交換してください。",
+      "【スライド7：【機器② 基本➔詳細】「メカニカルリレー」と「SSR」の使い分け】\n続いて2番目の機器である『ソリッドステートリレー（SSR／無接点リレー）』を、基本から選定急所まで一気に押さえます。\n\n通常の『メカニカルリレー（有接点）』は物理的に金属接点が動くため『開閉寿命（数十万回）』があり、例えばヒーターの温度を一定に保つために1秒間に何度もON/OFFするPID制御に使うと、わずか数ヶ月で接点が焼き付いて壊れます。\nそれに対して『SSR（無接点）』は、半導体の力で電気をスイッチングするため可動部品がなく、無音・超高速で寿命も半永久的です。ヒーターの精密温調制御や高頻度ワーク選別には必ずSSRを選定します。\n\nただしSSR選定時の急所が2つあります。①発熱が大きいためアルミ製の大型放熱フィン（ヒートシンク）と盤内の放熱スペースが必須であること、②万が一SSRが故障したときは『ONしっぱなし（短絡故障）』になりやすいため、ヒーターが暴走して火災になるのを防ぐ『過昇温防止器（温度ヒューズや独立したサーモスタット）』を必ず併用することです。",
+      "【スライド8：【機器③-1 基本】そもそも「コンタクタ（電磁接触器）」とは何か？】\n続いて3番目の機器群である『コンタクタ（電磁接触器）』と『サーマルリレー』に入ります。\n\n制御盤の中で、リレーよりも一回り〜数回り大きく、太い電線（R・S・Tの3本）が上下に刺さっているゴツい部品が『コンタクタ（電磁接触器）』です。電磁石の力でスイッチを入れる基本原理はリレーと同じですが、決定的な違いは『三相AC200Vなどの大電流を安全に切る能力（アーク消弧機構）』にあります。\n\n大型モータに流れる数十アンペアもの大電流をスイッチで引き離すと、空気中で激しい雷のような火花（アーク放電）が発生し、普通のリレーなら一瞬で溶けて爆発します。コンタクタは内部に『アーク消弧室（消弧グリッド）』という特殊な部屋を持っており、発生した火花を細切れに分断して瞬時に消す構造になっています。また、モータへ大電流を流す3本の太い『主接点』のほかに、PLCへ『今コンタクタが確実にONしましたよ』とアンサーバック信号を送る小さな『補助接点』が付いています。",
+      "【スライド9：【機器③-2 基本】そもそも「サーマルリレー（熱動継電器）」とは何か？】\nコンタクタの真下にドッキング（直結）されている部品が『サーマルリレー（熱動継電器）』です（※コンタクタとサーマルを合体させた製品を現場では『マグネットスイッチ（電磁開閉器）』と呼びます）。\n\nなぜサーマルが必要なのでしょうか？ブレーカーは『瞬間のショート（大電流）』は防げますが、例えばコンベアにワークが噛み込んでモータがうなりながら回り続け、定格の1.2〜1.5倍くらいの『じわじわした過電流』が数分間続くと、ブレーカーは落ちずにモータ内部のコイルが焼けて煙を出します（モータ焼損）。\n\nサーマルリレーの内部には、熱を加えると曲がる特殊な金属板（バイメタル）が入っています。過電流が流れ続けるとバイメタルが熱で湾曲し、トリップ機構を押し出してコンタクタの操作電源を強制的に切り、高価なモータを焼損から守ってくれます。",
+      "【スライド10：【機器③-3 詳細】主接点荒れ ＆ サーマルトリップの正しい復旧手順】\nコンタクタとサーマルの現場トラブルと正しい復旧手順です。\n\nまずコンタクタの『主接点荒れ』では、3本ある端子のうち1本だけがアーク放電で炭化して電気が通らなくなる『欠相（3相のうち2相しか電気が行かない状態）』が起きることがあります。欠相状態になるとモータが『ブーン』と低く唸って回らなくなり、そのまま通電し続けるとモータが焼損します。\n\n次に『サーマルリレーのトリップ』が起きると、前面の黄色や赤色の表示ピン（TRIP表示）が飛び出して停止を知らせます。このとき現場で絶対にやってはいけないNG行動が『理由も確認せずにRESETボタンを連打すること』です。\n正しい復旧3ステップを守ってください。①まずコンベアの噛み込みや軸のロックなど機械側の過負荷原因を取り除く、②テスターで3相すべての電圧が来ているか（欠相していないか）を確認する、③内部のバイメタルが冷えるのを数分待ってからRESETボタンを押す。この手順を徹底してください。",
+      "【スライド11：【機器④-1 基本】安全回路の守護神「セーフティリレー」とは何か？】\n最後となる4番目の機器群が、非常停止ボタンや安全扉のインターロック回路専用の『セーフティリレーユニット』です。\n\n盤内での見分け方ですが、ピルツ（Pilz）やキーエンス、IDECなどの多くのメーカーは目立つ『黄色』のボディを採用していますが、国内シェアの高い『オムロン（OMRON）製はコーポレートカラーの赤色ボディ（G9SA等）』を採用しています！現場で『黄色じゃないから安全リレーじゃない』と勘違いしないよう、必ず『Safety』表記や安全認証マークで判別してください。\n\nなぜ普通のリレーを安全回路に使ってはいけないのかというと、普通のリレーは接点が溶けてくっつく『接点溶着』を起こすことがあり、もし非常停止回路で溶着が起きると『非常停止ボタンを押しても機械が止まらない』という死亡事故になるからです。セーフティリレーは内部回路を二重化し、片方が溶着したら故障を検知して絶対に再起動させない（ロックアウトする）自己監視機能を持っています。",
+      "【スライド12：【機器④-2 応用】コンタクタは「安全リレー」として使えるのか？】\n実務の図面レビューでよく質問されるのが『大型モータの安全遮断にコンタクタを使ってもいいのですか？』という点です。\n\n結論は、『普通のコンタクタ1個だけではNG』ですが、『セーフティリレーと組み合わせて【二重化＋ミラー接点監視】の回路にすれば使える（むしろ現場の王道）』です。黄色のセーフティリレー本体は小さな制御用接点しか持っていないため、大型モータの三相200Vを直接切ることができません。そこでセーフティリレー（頭脳）からの指令で、2台のコンタクタ（筋肉）を直列に繋いで同時に切る構成（安全カテゴリ3・4の標準回路）をとります。\n\nこの時の絶対条件は3つです。\n①万が一1台が溶着してももう1台が遮断する『2台直列（二重化）』、\n②主接点が溶着したら監視用のB接点が物理的に閉じない構造の『ミラー接点（強制ガイド機構）付きコンタクタ』を使うこと、\n③2台のB接点を直列にしてセーフティリレーに戻し、両方とも確実にOFFに戻ったことを確認してからでないと次の起動を許可しない『フィードバック監視（EDM）』を組むことです。図面レビューでは『安全回路のコンタクタが1台だけになっていないか？』を必ずチェックしてください。",
+      "【スライド13：【第3章まとめ】外注レビュー＆現場保全チェックリスト】\n第3章の総まとめです。今回学んだ4つの機器群（①制御リレー、②SSR、③コンタクタ・サーマル、④セーフティリレー）について、外注図面レビューの5大チェックと現場初動の3鉄則を整理しました。\n\n特に図面レビューでは『サージキラー内蔵型の徹底』『微小負荷へのパワーリレー流用禁止（金メッキ・ツイン接点指定）』『安全回路の二重化＋ミラー接点監視』の3つを押さえるだけで、立ち上げ後の幽霊故障や安全不備を劇的に減らすことができます。そして現場保全では『リレー溶着は叩かず即新品交換』『サーマルトリップはリセット連打せず原因除去・欠相確認・冷却後に復旧』を徹底してください。以上で第3章を終了します！"
+    ];
+
+    // ユーザーがブラウザ上で差し込んだ実写画像（DataURL）を保持する配列
+    const uploadedPhotos = new Array(13).fill(null);
+    let targetPhotoSlideIdx = -1;
+
+    let currentSlide = 0;
+    let showNotes = true;
+
+    const scalers = document.querySelectorAll('.slide-scaler');
+    const slides = document.querySelectorAll('.slide');
+    const totalSlides = slides.length;
+    const stageWrapper = document.getElementById('stageWrapper');
+    const notesPanel = document.getElementById('notesPanel');
+    const notesText = document.getElementById('notesText');
+    const pageIndicator = document.getElementById('pageIndicator');
+    const topPageBadge = document.getElementById('topPageBadge');
+    const tocSelect = document.getElementById('tocSelect');
+    const hiddenPhotoInput = document.getElementById('hiddenPhotoInput');
+
+    function showToast(message) {
+      const toast = document.getElementById('toastMsg');
+      toast.textContent = message;
+      toast.classList.add('show');
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => {
+        toast.classList.remove('show');
+      }, 4500);
+    }
+
+    function replayArcAnimation() {
+      const svg = document.getElementById('arcAnimSvg');
+      if (!svg) return;
+      const animatedEls = svg.querySelectorAll('.anim-ac-blade, .anim-ac-spark, .anim-dc-blade, .anim-dc-arc, .anim-dc-weld');
+      animatedEls.forEach(el => {
+        el.style.animation = 'none';
+        el.getBoundingClientRect();
+        el.style.animation = '';
+      });
+    }
+
+    // 実写画像差し込み枠のクリック＆ドラッグ＆ドロップ初期化
+    document.querySelectorAll('.photo-slot').forEach(slot => {
+      const idx = parseInt(slot.dataset.slide, 10);
+
+      slot.addEventListener('click', (e) => {
+        if (e.target.classList.contains('photo-clear-btn')) return;
+        targetPhotoSlideIdx = idx;
+        hiddenPhotoInput.value = '';
+        hiddenPhotoInput.click();
+      });
+
+      slot.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        slot.style.background = '#E6F6F7';
+      });
+
+      slot.addEventListener('dragleave', () => {
+        slot.style.background = '';
+      });
+
+      slot.addEventListener('drop', (e) => {
+        e.preventDefault();
+        slot.style.background = '';
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+          loadPhotoIntoSlot(idx, e.dataTransfer.files[0]);
+        }
+      });
+    });
+
+    hiddenPhotoInput.addEventListener('change', (e) => {
+      if (e.target.files && e.target.files[0] && targetPhotoSlideIdx >= 0) {
+        loadPhotoIntoSlot(targetPhotoSlideIdx, e.target.files[0]);
+      }
+    });
+
+    function loadPhotoIntoSlot(slideIdx, file) {
+      if (!file.type.startsWith('image/')) {
+        showToast('画像ファイル（JPG / PNG等）を選択してください');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        uploadedPhotos[slideIdx] = ev.target.result;
+        renderPhotoSlot(slideIdx);
+        showToast(`スライド ${slideIdx + 1} に画像を差し込みました（PPTX・PDF出力にも反映されます）`);
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearPhotoSlot(slideIdx) {
+      uploadedPhotos[slideIdx] = null;
+      renderPhotoSlot(slideIdx);
+      showToast(`スライド ${slideIdx + 1} の画像をクリアしました`);
+    }
+
+    function renderPhotoSlot(slideIdx) {
+      const slot = document.querySelector(`.photo-slot[data-slide="${slideIdx}"]`);
+      if (!slot) return;
+      const dataUrl = uploadedPhotos[slideIdx];
+      const filename = slot.dataset.filename || '';
+      const caption = slot.dataset.caption || '';
+
+      if (dataUrl) {
+        slot.classList.add('has-image');
+        slot.innerHTML = `
+          <img src="${dataUrl}" class="uploaded-photo" alt="${caption}" />
+          <button type="button" class="photo-clear-btn" onclick="clearPhotoSlot(${slideIdx})">✕ 削除</button>
+        `;
+      } else {
+        slot.classList.remove('has-image');
+        slot.innerHTML = `
+          <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+          <div class="photo-slot-desc">${caption}</div>
+          <div class="photo-slot-sub">推奨ファイル：${filename}（クリックまたはドロップで画像挿入）</div>
+        `;
+      }
+    }
+
+    function updateSlide() {
+      scalers.forEach((sc, idx) => {
+        sc.style.display = idx === currentSlide ? 'block' : 'none';
+        slides[idx].classList.toggle('active', idx === currentSlide);
+      });
+
+      if (currentSlide === 4) {
+        replayArcAnimation();
+      }
+      if (currentSlide === 1 && window.resizeRelay3D) {
+        setTimeout(window.resizeRelay3D, 30);
+      }
+
+      const pageText = `${currentSlide + 1} / ${totalSlides}`;
+      pageIndicator.textContent = pageText;
+      topPageBadge.textContent = pageText;
+      tocSelect.value = String(currentSlide);
+      notesText.textContent = speakerNotes[currentSlide] || '';
+      notesPanel.scrollTop = 0;
+      scaleCurrentSlide();
+    }
+
+    function scaleCurrentSlide() {
+      const activeScaler = scalers[currentSlide];
+      if (!activeScaler) return;
+      const availW = stageWrapper.clientWidth - 24;
+      const availH = stageWrapper.clientHeight - 20;
+      const scale = Math.min(availW / 1280, availH / 720, 1);
+      activeScaler.style.transform = `scale(${scale})`;
+    }
+
+    function jumpToSlide(val) {
+      const idx = parseInt(val, 10);
+      if (!isNaN(idx) && idx >= 0 && idx < totalSlides) {
+        currentSlide = idx;
+        updateSlide();
+      }
+    }
+
+    function nextSlide() {
+      if (currentSlide < totalSlides - 1) {
+        currentSlide++;
+        updateSlide();
+      }
+    }
+
+    function prevSlide() {
+      if (currentSlide > 0) {
+        currentSlide--;
+        updateSlide();
+      }
+    }
+
+    function toggleNotes() {
+      showNotes = !showNotes;
+      notesPanel.classList.toggle('visible', showNotes);
+      const btn = document.getElementById('btnNotes');
+      btn.classList.toggle('active', showNotes);
+      btn.textContent = `発表者ノート: ${showNotes ? 'ON' : 'OFF'}`;
+      setTimeout(scaleCurrentSlide, 10);
+    }
+
+    // SVG要素を高解像度PNG DataURLに変換（PPTX埋め込み用）
+    function svgToPngDataUrl(svgElement, outWidth, outHeight) {
+      return new Promise((resolve, reject) => {
+        try {
+          const cloneSvg = svgElement.cloneNode(true);
+          cloneSvg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+          cloneSvg.setAttribute('width', outWidth);
+          cloneSvg.setAttribute('height', outHeight);
+
+          const svgString = new XMLSerializer().serializeToString(cloneSvg);
+          const svgBlob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
+          const url = URL.createObjectURL(svgBlob);
+
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            canvas.width = outWidth * 2;
+            canvas.height = outHeight * 2;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            URL.revokeObjectURL(url);
+            resolve(canvas.toDataURL('image/png'));
+          };
+          img.onerror = (err) => {
+            URL.revokeObjectURL(url);
+            reject(err);
+          };
+          img.src = url;
+        } catch (err) {
+          reject(err);
+        }
+      });
+    }
+
+    // PowerPoint (.pptx) ファイル生成・ダウンロード
+    async function exportToPPTX() {
+      const btnPptx = document.getElementById('btnPptx');
+      const btnPdf = document.getElementById('btnPdf');
+      const modal = document.getElementById('exportModal');
+      const modalTitle = document.getElementById('exportModalTitle');
+      const modalDesc = document.getElementById('exportModalDesc');
+      const progressFill = document.getElementById('exportProgressFill');
+
+      if (typeof window.PptxGenJS !== 'function') {
+        showToast('PowerPoint生成ライブラリの読み込みに失敗しました。通信環境をご確認ください');
+        return;
+      }
+
+      btnPptx.disabled = true;
+      btnPdf.disabled = true;
+      modal.classList.add('active');
+      progressFill.style.width = '0%';
+      modalTitle.textContent = `PowerPoint (.pptx) を生成中... (1 / ${totalSlides})`;
+      modalDesc.textContent = '編集可能なテキスト・図解・画像差し込み枠・発表者ノートを書き出しています。';
+
+      try {
+        const pptx = new window.PptxGenJS();
+        pptx.layout = 'LAYOUT_WIDE'; // 13.333 x 7.5 inches (16:9)
+        pptx.title = '第1回 PLC勉強会【第3章：神経・動力スイッチ（リレー・コンタクタ・サーマル）】';
+        pptx.subject = '生産技術・設備保全向け PLC・制御盤入門セミナー';
+
+        for (let i = 0; i < totalSlides; i++) {
+          modalTitle.textContent = `PowerPoint (.pptx) を生成中... (${i + 1} / ${totalSlides})`;
+          progressFill.style.width = `${Math.round(((i + 1) / totalSlides) * 100)}%`;
+          await new Promise(resolve => setTimeout(resolve, 20));
+
+          const domSlide = slides[i];
+          const slide = pptx.addSlide();
+          slide.background = { color: 'FFFFFF' };
+
+          // 1. 最上部アクセントバー
+          slide.addShape(pptx.ShapeType.rect, {
+            x: 0, y: 0, w: 13.333, h: 0.08,
+            fill: { color: '009FA8' },
+            line: { color: '009FA8', width: 0 }
+          });
+
+          // 2. ヘッダー（章バッジ・タイトル・ページ番号）
+          const badgeText = domSlide.querySelector('.chapter-badge')?.textContent.trim() || '';
+          const titleText = domSlide.querySelector('.slide-title')?.textContent.trim() || '';
+
+          slide.addShape(pptx.ShapeType.roundRect, {
+            x: 0.45, y: 0.22, w: 5.8, h: 0.28,
+            rectRadius: 0.05,
+            fill: { color: 'E6F6F7' },
+            line: { color: '009FA8', width: 0.75 }
+          });
+          slide.addText(badgeText, {
+            x: 0.52, y: 0.22, w: 5.66, h: 0.28,
+            fontSize: 10.5, bold: true, color: '007A82',
+            fontFace: 'Meiryo', valign: 'middle'
+          });
+
+          slide.addText(titleText, {
+            x: 0.45, y: 0.54, w: 11.4, h: 0.48,
+            fontSize: 19.5, bold: true, color: '1E293B',
+            fontFace: 'Meiryo', valign: 'middle'
+          });
+
+          slide.addText(`${i + 1} / ${totalSlides}`, {
+            x: 11.95, y: 0.58, w: 0.95, h: 0.36,
+            fontSize: 11, bold: true, color: '64748B',
+            fontFace: 'Meiryo', align: 'right', valign: 'middle'
+          });
+
+          // ヘッダー下線
+          slide.addShape(pptx.ShapeType.line, {
+            x: 0.45, y: 1.08, w: 12.43, h: 0,
+            line: { color: 'E2E8F0', width: 1.5 }
+          });
+
+          // 3. 左側テキストコンテンツの構造化抽出・配置
+          const contentLeft = domSlide.querySelector('.content-left');
+          let curY = 1.22;
+          const leftX = 0.45;
+          const leftW = 7.45;
+
+          if (contentLeft) {
+            Array.from(contentLeft.children).forEach(child => {
+              if (child.classList.contains('key-box')) {
+                const isDanger = child.classList.contains('danger-box');
+                const isWarn = child.classList.contains('warn-box');
+                const bgCol = isDanger ? 'FEF2F2' : (isWarn ? 'FFFBEB' : 'F2FBFB');
+                const barCol = isDanger ? 'DC2626' : (isWarn ? 'D97706' : '009FA8');
+
+                const kbTitle = child.querySelector('.key-box-title')?.textContent.trim() || '';
+                const kbText = child.querySelector('.key-box-text')?.textContent.trim() || '';
+                const linesEst = Math.max(2, Math.ceil(kbText.length / 36));
+                const boxH = 0.34 + linesEst * 0.25;
+
+                slide.addShape(pptx.ShapeType.rect, {
+                  x: leftX, y: curY, w: leftW, h: boxH,
+                  fill: { color: bgCol },
+                  line: { color: bgCol, width: 0 }
+                });
+                slide.addShape(pptx.ShapeType.rect, {
+                  x: leftX, y: curY, w: 0.07, h: boxH,
+                  fill: { color: barCol },
+                  line: { color: barCol, width: 0 }
+                });
+                slide.addText([
+                  { text: kbTitle + '\n', options: { fontSize: 11, bold: true, color: barCol } },
+                  { text: kbText, options: { fontSize: 12, bold: true, color: '1E293B' } }
+                ], {
+                  x: leftX + 0.14, y: curY + 0.04, w: leftW - 0.22, h: boxH - 0.08,
+                  fontFace: 'Meiryo', valign: 'middle', lineSpacingMultiple: 1.2
+                });
+                curY += boxH + 0.12;
+
+              } else if (child.tagName === 'P') {
+                const pText = child.textContent.trim();
+                const linesEst = Math.max(1, Math.ceil(pText.length / 40));
+                const pH = linesEst * 0.26 + 0.08;
+                slide.addText(pText, {
+                  x: leftX, y: curY, w: leftW, h: pH,
+                  fontSize: 12.5, bold: true, color: '1E293B',
+                  fontFace: 'Meiryo', valign: 'top', lineSpacingMultiple: 1.2
+                });
+                curY += pH + 0.08;
+
+              } else if (child.classList.contains('section-group')) {
+                const heading = child.querySelector('.group-heading')?.textContent.trim() || '';
+                slide.addText('▌ ' + heading, {
+                  x: leftX, y: curY, w: leftW, h: 0.30,
+                  fontSize: 13.5, bold: true, color: '007A82',
+                  fontFace: 'Meiryo', valign: 'middle'
+                });
+                curY += 0.32;
+
+                const listEl = child.querySelector('ul');
+                if (listEl) {
+                  curY = renderListToPptx(pptx, slide, listEl, leftX, curY, leftW);
+                }
+
+              } else if (child.tagName === 'UL') {
+                curY = renderListToPptx(pptx, slide, child, leftX, curY, leftW);
+
+              } else if (child.classList.contains('detail-card')) {
+                const cLabel = child.querySelector('.card-label')?.textContent.trim() || '';
+                const fullTxt = child.textContent.trim();
+                const bodyTxt = fullTxt.replace(cLabel, '').trim();
+                const linesEst = Math.max(2, Math.ceil(bodyTxt.length / 42));
+                const cardH = 0.28 + linesEst * 0.22;
+
+                slide.addShape(pptx.ShapeType.roundRect, {
+                  x: leftX, y: curY, w: leftW, h: cardH,
+                  rectRadius: 0.06,
+                  fill: { color: 'F8FAFC' },
+                  line: { color: 'CBD5E1', width: 1 }
+                });
+                slide.addText([
+                  { text: cLabel + '\n', options: { fontSize: 11, bold: true, color: '007A82' } },
+                  { text: bodyTxt, options: { fontSize: 11, color: '1E293B' } }
+                ], {
+                  x: leftX + 0.12, y: curY + 0.04, w: leftW - 0.24, h: cardH - 0.08,
+                  fontFace: 'Meiryo', valign: 'middle', lineSpacingMultiple: 1.18
+                });
+                curY += cardH + 0.10;
+              }
+            });
+          }
+
+          // 4. 右上：SVG図解または3Dキャンバスを高解像度PNG化して配置
+          const svgEl = domSlide.querySelector('.diagram-box svg');
+          const canvas3dEl = domSlide.querySelector('.diagram-box canvas');
+          if (svgEl) {
+            const svgPng = await svgToPngDataUrl(svgEl, 840, 660);
+            slide.addShape(pptx.ShapeType.roundRect, {
+              x: 8.10, y: 1.22, w: 4.78, h: 3.75,
+              rectRadius: 0.08,
+              fill: { color: 'FFFFFF' },
+              line: { color: 'E2E8F0', width: 1 }
+            });
+            slide.addImage({
+              data: svgPng,
+              x: 8.15, y: 1.26, w: 4.68, h: 3.67
+            });
+          } else if (canvas3dEl) {
+            if (window.renderRelay3DOnce) window.renderRelay3DOnce();
+            const canvasPng = canvas3dEl.toDataURL('image/png');
+            slide.addShape(pptx.ShapeType.roundRect, {
+              x: 8.10, y: 1.22, w: 4.78, h: 3.75,
+              rectRadius: 0.08,
+              fill: { color: 'F8FAFC' },
+              line: { color: 'E2E8F0', width: 1 }
+            });
+            slide.addImage({
+              data: canvasPng,
+              x: 8.15, y: 1.26, w: 4.68, h: 3.67
+            });
+          }
+
+          // 5. 右下：実写画像差し込みスペース
+          const photoSlot = domSlide.querySelector('.photo-slot');
+          const userPhotoData = uploadedPhotos[i];
+          const pFilename = photoSlot?.dataset.filename || '';
+          const pCaption = photoSlot?.dataset.caption || '実写写真差し込みスペース';
+
+          if (userPhotoData) {
+            slide.addImage({
+              data: userPhotoData,
+              x: 8.10, y: 5.08, w: 4.78, h: 1.88,
+              sizing: { type: 'contain', w: 4.78, h: 1.88 }
+            });
+          } else {
+            slide.addShape(pptx.ShapeType.roundRect, {
+              x: 8.10, y: 5.08, w: 4.78, h: 1.88,
+              rectRadius: 0.08,
+              fill: { color: 'F8FAFC' },
+              line: { color: '009FA8', width: 1.75, dashType: 'dash' }
+            });
+            slide.addText([
+              { text: '📷 【実写写真 差し込みスペース】\n', options: { fontSize: 11, bold: true, color: '007A82' } },
+              { text: pCaption + '\n', options: { fontSize: 10.5, bold: true, color: '1E293B' } },
+              { text: `推奨画像：${pFilename}（この枠を削除して写真を挿入）`, options: { fontSize: 9, color: '64748B' } }
+            ], {
+              x: 8.20, y: 5.14, w: 4.58, h: 1.76,
+              fontFace: 'Meiryo', align: 'center', valign: 'middle', lineSpacingMultiple: 1.25
+            });
+          }
+
+          // 6. フッター
+          slide.addText('第1回 PLC・制御盤入門セミナー（第3章：神経・動力スイッチ）', {
+            x: 0.45, y: 7.12, w: 8.0, h: 0.25,
+            fontSize: 9.5, color: '64748B', fontFace: 'Meiryo'
+          });
+          slide.addText(`${i + 1} / ${totalSlides}`, {
+            x: 11.5, y: 7.12, w: 1.38, h: 0.25,
+            fontSize: 9.5, color: '64748B', fontFace: 'Meiryo', align: 'right'
+          });
+
+          // 7. 発表者ノート（Speaker Notes）
+          if (speakerNotes[i]) {
+            slide.addNotes(speakerNotes[i]);
+          }
+        }
+
+        await pptx.writeFile({ fileName: 'PLC_Seminar_Vol1_Ch3_Relays_Contactors.pptx' });
+        showToast('PowerPoint (.pptx) のダウンロードを開始しました！');
+      } catch (err) {
+        console.error('PPTX generation failed:', err);
+        showToast('PowerPoint生成中にエラーが発生しました');
+      } finally {
+        modal.classList.remove('active');
+        btnPptx.disabled = false;
+        btnPdf.disabled = false;
+      }
+    }
+
+    function renderListToPptx(pptx, slide, ulEl, leftX, startY, leftW) {
+      let curY = startY;
+      const isStepList = ulEl.classList.contains('step-list');
+      const items = Array.from(ulEl.children);
+
+      items.forEach((li, idx) => {
+        const subNote = li.querySelector('.sub-note');
+        const subText = subNote ? subNote.textContent.trim() : '';
+        let mainText = li.textContent.trim();
+        if (subText) {
+          mainText = mainText.replace(subText, '').trim();
+        }
+        if (isStepList) {
+          const numSpan = li.querySelector('.step-num');
+          if (numSpan) {
+            const nTxt = numSpan.textContent.trim();
+            if (mainText.startsWith(nTxt)) {
+              mainText = mainText.slice(nTxt.length).trim();
+            }
+          }
+        }
+
+        const totalChars = mainText.length + subText.length;
+        const linesEst = Math.max(2, Math.ceil(totalChars / 40));
+        const itemH = Math.min(1.25, linesEst * 0.22 + 0.12);
+
+        if (isStepList) {
+          const isHighlight = li.classList.contains('highlight-step');
+          slide.addShape(pptx.ShapeType.roundRect, {
+            x: leftX, y: curY, w: leftW, h: itemH,
+            rectRadius: 0.06,
+            fill: { color: isHighlight ? 'F2FBFB' : 'F8FAFC' },
+            line: { color: isHighlight ? '009FA8' : 'E2E8F0', width: 1 }
+          });
+
+          const runs = [
+            { text: `${idx + 1}. ${mainText}`, options: { fontSize: 11.5, bold: true, color: '1E293B' } }
+          ];
+          if (subText) {
+            runs.push({ text: '\n' + subText, options: { fontSize: 10.5, bold: false, color: '475569' } });
+          }
+
+          slide.addText(runs, {
+            x: leftX + 0.12, y: curY + 0.03, w: leftW - 0.24, h: itemH - 0.06,
+            fontFace: 'Meiryo', valign: 'middle', lineSpacingMultiple: 1.15
+          });
+          curY += itemH + 0.07;
+        } else {
+          const runs = [
+            { text: '● ' + mainText, options: { fontSize: 12, bold: true, color: '1E293B' } }
+          ];
+          if (subText) {
+            runs.push({ text: '\n   ' + subText, options: { fontSize: 10.8, bold: false, color: '475569' } });
+          }
+          slide.addText(runs, {
+            x: leftX, y: curY, w: leftW, h: itemH,
+            fontFace: 'Meiryo', valign: 'top', lineSpacingMultiple: 1.18
+          });
+          curY += itemH + 0.06;
+        }
+      });
+
+      return curY;
+    }
+
+    // PDF直接生成・ダウンロード
+    async function exportToPDF() {
+      const btnPdf = document.getElementById('btnPdf');
+      const btnPptx = document.getElementById('btnPptx');
+      const modal = document.getElementById('exportModal');
+      const modalTitle = document.getElementById('exportModalTitle');
+      const modalDesc = document.getElementById('exportModalDesc');
+      const progressFill = document.getElementById('exportProgressFill');
+
+      if (typeof window.html2canvas !== 'function' || !window.jspdf || !window.jspdf.jsPDF) {
+        showToast('PDFライブラリの読み込みに失敗しました。印刷画面を起動します（Ctrl+P / Cmd+P でPDF保存も可能です）');
+        setTimeout(() => {
+          try { window.print(); } catch (e) {}
+        }, 400);
+        return;
+      }
+
+      btnPdf.disabled = true;
+      btnPptx.disabled = true;
+      modal.classList.add('active');
+      progressFill.style.width = '0%';
+      modalTitle.textContent = `PDFを生成しています... (1 / ${totalSlides})`;
+      modalDesc.textContent = '全13ページを高画質レイアウトで書き出しています。そのままお待ちください。';
+
+      const sandbox = document.createElement('div');
+      sandbox.style.position = 'fixed';
+      sandbox.style.left = '-9999px';
+      sandbox.style.top = '0';
+      sandbox.style.width = '1280px';
+      sandbox.style.height = '720px';
+      sandbox.style.overflow = 'hidden';
+      sandbox.style.background = '#FFFFFF';
+      sandbox.style.zIndex = '-1';
+      document.body.appendChild(sandbox);
+
+      try {
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF({
+          orientation: 'landscape',
+          unit: 'px',
+          format: [1280, 720],
+          compress: true
+        });
+
+        for (let i = 0; i < totalSlides; i++) {
+          modalTitle.textContent = `PDFを生成しています... (${i + 1} / ${totalSlides})`;
+          progressFill.style.width = `${Math.round(((i + 1) / totalSlides) * 100)}%`;
+
+          await new Promise(resolve => setTimeout(resolve, 25));
+
+          sandbox.innerHTML = '';
+          const clone = slides[i].cloneNode(true);
+          clone.style.display = 'flex';
+          clone.style.transform = 'none';
+          clone.style.width = '1280px';
+          clone.style.height = '720px';
+          clone.querySelectorAll('.photo-clear-btn, .replay-pill-btn, .relay-3d-controls').forEach(el => {
+            el.style.display = 'none';
+          });
+          // WebGLキャンバスを静止画Imgに転写（html2canvas対応）
+          const origCanvas = slides[i].querySelector('.diagram-box canvas');
+          const cloneCanvas = clone.querySelector('.diagram-box canvas');
+          if (origCanvas && cloneCanvas) {
+            if (window.renderRelay3DOnce) window.renderRelay3DOnce();
+            const imgSnap = document.createElement('img');
+            imgSnap.src = origCanvas.toDataURL('image/png');
+            imgSnap.style.width = '100%';
+            imgSnap.style.height = '100%';
+            imgSnap.style.objectFit = 'contain';
+            cloneCanvas.parentNode.replaceChild(imgSnap, cloneCanvas);
+          }
+          sandbox.appendChild(clone);
+
+          const canvas = await window.html2canvas(clone, {
+            scale: 2,
+            useCORS: true,
+            backgroundColor: '#FFFFFF',
+            width: 1280,
+            height: 720,
+            windowWidth: 1280,
+            windowHeight: 720,
+            logging: false
+          });
+
+          const imgData = canvas.toDataURL('image/jpeg', 0.94);
+          if (i > 0) {
+            pdf.addPage([1280, 720], 'landscape');
+          }
+          pdf.addImage(imgData, 'JPEG', 0, 0, 1280, 720);
+        }
+
+        pdf.save('PLC_Seminar_Vol1_Ch3_Relays_Contactors.pdf');
+        showToast('PDFのダウンロードを開始しました（PLC_Seminar_Vol1_Ch3_Relays_Contactors.pdf）');
+      } catch (err) {
+        console.error('PDF generation failed:', err);
+        showToast('PDF生成中にエラーが発生しました。Ctrl+P / Cmd+P でPDF保存も可能です');
+        try { window.print(); } catch (e) {}
+      } finally {
+        if (sandbox.parentNode) {
+          sandbox.parentNode.removeChild(sandbox);
+        }
+        modal.classList.remove('active');
+        btnPdf.disabled = false;
+        btnPptx.disabled = false;
+      }
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (document.activeElement === tocSelect) return;
+      if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+        e.preventDefault();
+        nextSlide();
+      } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+        e.preventDefault();
+        prevSlide();
+      }
+    });
+
+    window.addEventListener('resize', scaleCurrentSlide);
+
+    // =========================================================
+    // スライド2用：Three.js 3Dリレー動作シミュレーション
+    // =========================================================
+    let relay3DCoilOn = false;
+    let relay3DAuto = true;
+    let relay3DAutoTimer = 0;
+    let relay3DAnimState = 0; // 0 = OFF, 1 = ON
+
+    let relayScene, relayCamera, relayRenderer;
+    let camTheta = 0.58;
+    let camPhi = 1.15;
+    let camRadius = 7.4;
+
+    function updateRelay3DUI() {
+      const statusEl = document.getElementById('relay3dStatus');
+      const toggleBtn = document.getElementById('btnRelayToggle');
+      const autoBtn = document.getElementById('btnRelayAuto');
+      if (statusEl) {
+        statusEl.textContent = relay3DCoilOn ? 'コイル ON（磁力吸引・A接点ON）' : 'コイル OFF（バネ復帰・B接点側）';
+        statusEl.classList.toggle('is-on', relay3DCoilOn);
+      }
+      if (toggleBtn) {
+        toggleBtn.textContent = relay3DCoilOn ? '⚡ コイル OFF' : '⚡ コイル ON';
+        toggleBtn.classList.toggle('coil-on', relay3DCoilOn);
+      }
+      if (autoBtn) {
+        autoBtn.textContent = relay3DAuto ? '▶ 自動動作: ON' : '⏸ 自動動作: OFF';
+        autoBtn.classList.toggle('active', relay3DAuto);
+      }
+    }
+
+    function toggleRelay3DCoil() {
+      relay3DAuto = false;
+      relay3DCoilOn = !relay3DCoilOn;
+      updateRelay3DUI();
+    }
+
+    function toggleRelay3DAuto() {
+      relay3DAuto = !relay3DAuto;
+      relay3DAutoTimer = 0;
+      updateRelay3DUI();
+    }
+
+    function resetRelay3DCamera() {
+      camTheta = 0.58;
+      camPhi = 1.15;
+      camRadius = 7.4;
+    }
+
+    function initRelay3D() {
+      const canvas = document.getElementById('relay3dCanvas');
+      const wrapper = document.getElementById('relay3dWrapper');
+      if (!canvas || !wrapper || typeof window.THREE === 'undefined') return;
+
+      try {
+        relayScene = new THREE.Scene();
+
+        relayCamera = new THREE.PerspectiveCamera(36, 460 / 356, 0.1, 100);
+        relayRenderer = new THREE.WebGLRenderer({
+          canvas: canvas,
+          antialias: true,
+          alpha: true,
+          preserveDrawingBuffer: true
+        });
+        relayRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        relayRenderer.setSize(460, 356, false);
+
+        // ライティング
+        const ambient = new THREE.AmbientLight(0xffffff, 0.72);
+        relayScene.add(ambient);
+
+        const dirLight = new THREE.DirectionalLight(0xffffff, 0.85);
+        dirLight.position.set(5, 9, 7);
+        relayScene.add(dirLight);
+
+        const backLight = new THREE.DirectionalLight(0x93c5fd, 0.4);
+        backLight.position.set(-6, 4, -5);
+        relayScene.add(backLight);
+
+        const root = new THREE.Group();
+        root.position.set(0, -0.35, 0);
+        relayScene.add(root);
+
+        // 1. リレーベース台座（ソケット部）
+        const baseMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6, metalness: 0.2 });
+        const baseMesh = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.42, 2.5), baseMat);
+        baseMesh.position.set(0, -0.8, 0);
+        root.add(baseMesh);
+
+        // 下部端子ピン
+        const pinMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.3, metalness: 0.85 });
+        [-1.6, -0.8, 0.4, 1.1, 1.7].forEach(px => {
+          const pin = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.45, 0.4), pinMat);
+          pin.position.set(px, -1.18, 0);
+          root.add(pin);
+        });
+
+        // 2. 電磁石（コイル＋鉄心）
+        const coilGroup = new THREE.Group();
+        coilGroup.position.set(-1.15, 0.25, 0);
+        root.add(coilGroup);
+
+        const coreMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.35, metalness: 0.8 });
+        const ironCore = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 1.9, 24), coreMat);
+        coilGroup.add(ironCore);
+
+        const bobbinMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5 });
+        const flangeTop = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.68, 0.1, 24), bobbinMat);
+        flangeTop.position.y = 0.72;
+        coilGroup.add(flangeTop);
+        const flangeBot = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.68, 0.1, 24), bobbinMat);
+        flangeBot.position.y = -0.72;
+        coilGroup.add(flangeBot);
+
+        // 銅線巻きコイル（通電時に発光）
+        const coilMat = new THREE.MeshStandardMaterial({
+          color: 0xd97706,
+          emissive: 0x009fa8,
+          emissiveIntensity: 0.0,
+          roughness: 0.32,
+          metalness: 0.65
+        });
+        const coilBody = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 1.35, 32), coilMat);
+        coilGroup.add(coilBody);
+
+        // 磁力線リング（コイルON時に可視化）
+        const magRings = [];
+        const magMat = new THREE.MeshBasicMaterial({ color: 0x009fa8, transparent: true, opacity: 0.0 });
+        [0.45, 0.85, 1.18].forEach((ry, idx) => {
+          const ring = new THREE.Mesh(new THREE.TorusGeometry(0.55 + idx * 0.16, 0.028, 10, 32), magMat);
+          ring.rotation.x = Math.PI / 2;
+          ring.position.y = ry;
+          coilGroup.add(ring);
+          magRings.push(ring);
+        });
+
+        // 3. L字型ヨーク（鉄心の支え）
+        const yokeVert = new THREE.Mesh(new THREE.BoxGeometry(0.2, 1.85, 0.9), coreMat);
+        yokeVert.position.set(-0.22, 0.2, 0);
+        root.add(yokeVert);
+        const yokeHoriz = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.18, 0.9), coreMat);
+        yokeHoriz.position.set(-0.7, -0.58, 0);
+        root.add(yokeHoriz);
+
+        // 4. 可動鉄片（アーマチュア）＋可動接点（ピボット回転）
+        const armaturePivot = new THREE.Group();
+        armaturePivot.position.set(-0.18, 1.12, 0);
+        root.add(armaturePivot);
+
+        const armMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.3, metalness: 0.85 });
+        // 鉄心の上に乗る水平鉄片
+        const armHoriz = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.14, 0.78), armMat);
+        armHoriz.position.set(-0.62, 0.08, 0);
+        armaturePivot.add(armHoriz);
+
+        // 接点側へ連動する絶縁カード（オレンジの連動バー）
+        const cardMat = new THREE.MeshStandardMaterial({ color: 0x009fa8, roughness: 0.4 });
+        const actuatorArm = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.12, 0.28), cardMat);
+        actuatorArm.position.set(0.56, 0.06, 0);
+        armaturePivot.add(actuatorArm);
+
+        // 5. 復帰バネ（スプリング）
+        const springMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.8, roughness: 0.3 });
+        const springGroup = new THREE.Group();
+        springGroup.position.set(0.18, 0.65, 0);
+        root.add(springGroup);
+        for (let s = 0; s < 5; s++) {
+          const coilRing = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.025, 8, 16), springMat);
+          coilRing.rotation.x = Math.PI / 2;
+          coilRing.position.y = (s - 2) * 0.14;
+          springGroup.add(coilRing);
+        }
+
+        // 6. 接点ユニット（COM可動バネ・NC固定・NO固定）
+        const contactBaseX = 1.15;
+
+        // COM端子（可動接点バネの支点）
+        const comPost = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.45, 0.55), pinMat);
+        comPost.position.set(contactBaseX, -0.4, 0);
+        root.add(comPost);
+
+        const movingBladePivot = new THREE.Group();
+        movingBladePivot.position.set(contactBaseX, -0.25, 0);
+        root.add(movingBladePivot);
+
+        const bladeMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.88, roughness: 0.2 });
+        const movingBlade = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.5, 0.44), bladeMat);
+        movingBlade.position.set(0, 0.75, 0);
+        movingBladePivot.add(movingBlade);
+
+        // 接点チップ（銀合金）
+        const silverMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.95, roughness: 0.15 });
+        const tipMoving = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.18, 16), silverMat);
+        tipMoving.rotation.z = Math.PI / 2;
+        tipMoving.position.set(0, 1.25, 0);
+        movingBladePivot.add(tipMoving);
+
+        // B接点（NC：左側の固定接点）
+        const ncMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.7, roughness: 0.35 });
+        const ncPost = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.45, 0.42), ncMat);
+        ncPost.position.set(contactBaseX - 0.36, 0.25, 0);
+        root.add(ncPost);
+        const ncTip = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.12, 16), silverMat);
+        ncTip.rotation.z = Math.PI / 2;
+        ncTip.position.set(contactBaseX - 0.26, 1.0, 0);
+        root.add(ncTip);
+
+        // A接点（NO：右側の固定接点）
+        const noMat = new THREE.MeshStandardMaterial({
+          color: 0xdc2626,
+          emissive: 0xdc2626,
+          emissiveIntensity: 0.0,
+          metalness: 0.5,
+          roughness: 0.3
+        });
+        const noPost = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.45, 0.42), noMat);
+        noPost.position.set(contactBaseX + 0.38, 0.25, 0);
+        root.add(noPost);
+        const noTip = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.12, 16), silverMat);
+        noTip.rotation.z = Math.PI / 2;
+        noTip.position.set(contactBaseX + 0.28, 1.0, 0);
+        root.add(noTip);
+
+        // 負荷側ランプ（A接点ONで明るく点灯するAC100V負荷イメージ）
+        const loadBulbMat = new THREE.MeshStandardMaterial({
+          color: 0xfef08a,
+          emissive: 0xf59e0b,
+          emissiveIntensity: 0.05,
+          roughness: 0.2
+        });
+        const loadBulb = new THREE.Mesh(new THREE.SphereGeometry(0.28, 20, 20), loadBulbMat);
+        loadBulb.position.set(1.85, 1.25, 0);
+        root.add(loadBulb);
+
+        // コイル動作LEDインジケータ（緑ランプ）
+        const ledMat = new THREE.MeshStandardMaterial({
+          color: 0x22c55e,
+          emissive: 0x22c55e,
+          emissiveIntensity: 0.05,
+          roughness: 0.2
+        });
+        const ledMesh = new THREE.Mesh(new THREE.SphereGeometry(0.13, 16, 16), ledMat);
+        ledMesh.position.set(-1.75, 1.25, 0.65);
+        root.add(ledMesh);
+
+        // 7. 透明プラスチックケース（汎用制御リレーのカバー表現）
+        const caseGeo = new THREE.BoxGeometry(4.44, 2.35, 2.54);
+        const caseMat = new THREE.MeshPhysicalMaterial({
+          color: 0xe0f2fe,
+          transparent: true,
+          opacity: 0.14,
+          roughness: 0.1,
+          metalness: 0.05,
+          depthWrite: false
+        });
+        const caseMesh = new THREE.Mesh(caseGeo, caseMat);
+        caseMesh.position.set(0, 0.52, 0);
+        root.add(caseMesh);
+
+        // ケースの輪郭エッジ線
+        const edgeGeo = new THREE.EdgesGeometry(caseGeo);
+        const edgeMat = new THREE.LineBasicMaterial({ color: 0x009fa8, transparent: true, opacity: 0.45 });
+        const edgeLines = new THREE.LineSegments(edgeGeo, edgeMat);
+        edgeLines.position.copy(caseMesh.position);
+        root.add(edgeLines);
+
+        // マウス・タッチドラッグによる360度カメラ回転
+        let isDragging = false;
+        let prevX = 0;
+        let prevY = 0;
+
+        const onPointerDown = (clientX, clientY) => {
+          isDragging = true;
+          prevX = clientX;
+          prevY = clientY;
+        };
+        const onPointerMove = (clientX, clientY) => {
+          if (!isDragging) return;
+          const dx = clientX - prevX;
+          const dy = clientY - prevY;
+          prevX = clientX;
+          prevY = clientY;
+          camTheta -= dx * 0.01;
+          camPhi = Math.max(0.35, Math.min(Math.PI / 2 - 0.05, camPhi - dy * 0.01));
+        };
+        const onPointerUp = () => { isDragging = false; };
+
+        wrapper.addEventListener('mousedown', (e) => {
+          if (e.target.tagName === 'BUTTON') return;
+          onPointerDown(e.clientX, e.clientY);
+        });
+        window.addEventListener('mousemove', (e) => onPointerMove(e.clientX, e.clientY));
+        window.addEventListener('mouseup', onPointerUp);
+
+        wrapper.addEventListener('touchstart', (e) => {
+          if (e.target.tagName === 'BUTTON' || !e.touches[0]) return;
+          onPointerDown(e.touches[0].clientX, e.touches[0].clientY);
+        }, { passive: true });
+        window.addEventListener('touchmove', (e) => {
+          if (isDragging && e.touches[0]) {
+            onPointerMove(e.touches[0].clientX, e.touches[0].clientY);
+          }
+        }, { passive: true });
+        window.addEventListener('touchend', onPointerUp);
+
+        window.resizeRelay3D = () => {
+          const w = wrapper.clientWidth || 460;
+          const h = wrapper.clientHeight || 356;
+          relayCamera.aspect = w / h;
+          relayCamera.updateProjectionMatrix();
+          relayRenderer.setSize(w, h, false);
+        };
+
+        window.renderRelay3DOnce = () => {
+          relayCamera.position.x = camRadius * Math.sin(camPhi) * Math.sin(camTheta);
+          relayCamera.position.y = camRadius * Math.cos(camPhi) + 0.35;
+          relayCamera.position.z = camRadius * Math.sin(camPhi) * Math.cos(camTheta);
+          relayCamera.lookAt(0.1, 0.25, 0);
+          relayRenderer.render(relayScene, relayCamera);
+        };
+
+        let lastTime = performance.now();
+        function animateRelay3D(now) {
+          requestAnimationFrame(animateRelay3D);
+          const dt = Math.min((now - lastTime) / 1000, 0.1);
+          lastTime = now;
+
+          // 自動ループ（2.2秒ごとにON/OFF切替）
+          if (relay3DAuto) {
+            relay3DAutoTimer += dt;
+            if (relay3DAutoTimer > 2.2) {
+              relay3DAutoTimer = 0;
+              relay3DCoilOn = !relay3DCoilOn;
+              updateRelay3DUI();
+            }
+          }
+
+          // カチッとした機械的応答補間
+          const target = relay3DCoilOn ? 1 : 0;
+          relay3DAnimState += (target - relay3DAnimState) * Math.min(1, dt * 16);
+
+          // アーマチュアの回転（OFF時は左上がりに傾き、ON時に水平吸着）
+          armaturePivot.rotation.z = -0.22 * (1 - relay3DAnimState);
+
+          // 復帰バネの伸縮
+          springGroup.scale.y = 1.0 - 0.18 * relay3DAnimState;
+
+          // 可動接点ブレードの切替（OFF時は左NC接触、ON時は右NO接触）
+          movingBladePivot.rotation.z = 0.13 * (1 - relay3DAnimState) - 0.15 * relay3DAnimState;
+
+          // コイルの発光と磁力線アニメーション
+          coilMat.emissiveIntensity = relay3DAnimState * 0.75;
+          magMat.opacity = relay3DAnimState * 0.55;
+          magRings.forEach((ring, idx) => {
+            const pulse = 1 + Math.sin(now * 0.008 + idx) * 0.06;
+            ring.scale.set(pulse, pulse, 1);
+          });
+
+          // A接点（NO）導通＆負荷ランプ・LED点灯
+          const isClosedNO = relay3DAnimState > 0.85;
+          noMat.emissiveIntensity = isClosedNO ? 0.65 : 0.0;
+          loadBulbMat.emissiveIntensity = isClosedNO ? 1.4 : 0.05;
+          ledMat.emissiveIntensity = relay3DAnimState > 0.5 ? 1.2 : 0.05;
+
+          window.renderRelay3DOnce();
+        }
+
+        updateRelay3DUI();
+        requestAnimationFrame(animateRelay3D);
+      } catch (err) {
+        console.error('3D Relay init failed:', err);
+      }
+    }
+
+    // 初期化
+    window.addEventListener('load', () => {
+      initRelay3D();
+      updateSlide();
+    });
+    updateSlide();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1403 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>第1回 PLC勉強会【第5章：手足（エアシリンダ・モータ・インバータ・サーボ）】</title>
+  <!-- Google Fonts: Noto Sans JP -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <!-- PDF直接生成用ライブラリ (html2canvas & jsPDF) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <!-- PowerPoint (.pptx) 直接生成用ライブラリ (PptxGenJS) -->
+  <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
+  <style>
+    :root {
+      --bg-stage: #F1F5F9;
+      --bg-slide: #FFFFFF;
+      --text-main: #1E293B;
+      --text-sub: #475569;
+      --text-muted: #64748B;
+      --accent: #009FA8;
+      --accent-dark: #007A82;
+      --accent-light: #E6F6F7;
+      --accent-tint: #F2FBFB;
+      --border-light: #CBD5E1;
+      --border-subtle: #E2E8F0;
+      --danger: #DC2626;
+      --danger-light: #FEF2F2;
+      --warn: #D97706;
+      --warn-light: #FFFBEB;
+      --success: #16A34A;
+      --success-light: #F0FDF4;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', 'Meiryo', sans-serif;
+      background-color: var(--bg-stage);
+      color: var(--text-main);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* 上部ナビゲーションバー */
+    .toolbar {
+      min-height: 56px;
+      background: #FFFFFF;
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 8px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      z-index: 100;
+      flex-shrink: 0;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+    }
+
+    .toolbar-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+
+    .toolbar-badge {
+      background: var(--accent);
+      color: #FFFFFF;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 6px;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+
+    .toolbar-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .toolbar-right { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+
+    .toc-select {
+      background: #FFFFFF;
+      border: 1.5px solid var(--border-light);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 6px;
+      max-width: 310px;
+      cursor: pointer;
+      outline: none;
+    }
+
+    .toc-select:hover, .toc-select:focus { border-color: var(--accent); }
+
+    .btn {
+      background: #FFFFFF;
+      border: 1.5px solid var(--border-light);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 6px 11px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-tint); }
+    .btn.active { background: var(--accent-light); border-color: var(--accent); color: var(--accent-dark); }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #FFFFFF; }
+    .btn-primary:hover { background: var(--accent-dark); border-color: var(--accent-dark); color: #FFFFFF; }
+    .btn-pptx { background: #D97706; border-color: #D97706; color: #FFFFFF; }
+    .btn-pptx:hover { background: #B45309; border-color: #B45309; color: #FFFFFF; }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .page-counter-pill {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent-dark);
+      background: var(--accent-light);
+      padding: 6px 10px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    /* メインステージ */
+    .stage-wrapper {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .slide-scaler {
+      width: 1280px;
+      height: 720px;
+      transform-origin: center center;
+      box-shadow: 0 14px 40px rgba(15, 23, 42, 0.12);
+      background: var(--bg-slide);
+      border-radius: 8px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .slide {
+      width: 1280px;
+      height: 720px;
+      background: #FFFFFF;
+      position: relative;
+      display: none;
+      flex-direction: column;
+      padding: 28px 42px 20px 42px;
+    }
+
+    .slide.active { display: flex; }
+
+    .slide::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 8px;
+      background: var(--accent);
+    }
+
+    .slide-header {
+      margin-bottom: 14px;
+      border-bottom: 2px solid var(--border-subtle);
+      padding-bottom: 8px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      flex-shrink: 0;
+    }
+
+    .slide-header-left { display: flex; flex-direction: column; gap: 4px; }
+
+    .chapter-badge {
+      display: inline-block;
+      background: var(--accent-light);
+      color: var(--accent-dark);
+      border: 1px solid rgba(0, 159, 168, 0.3);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 2px 10px;
+      border-radius: 5px;
+      width: fit-content;
+    }
+
+    .slide-title { font-size: 25.5px; font-weight: 800; color: var(--text-main); line-height: 1.25; }
+
+    .slide-num-badge {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-muted);
+      background: #F8FAFC;
+      border: 1px solid var(--border-subtle);
+      padding: 4px 12px;
+      border-radius: 20px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .slide-body {
+      flex: 1;
+      display: flex;
+      align-items: stretch;
+      justify-content: space-between;
+      gap: 26px;
+      min-height: 0;
+    }
+
+    .content-left {
+      width: 58%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      height: 100%;
+    }
+
+    .visual-right-col {
+      width: 40%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      height: 100%;
+      flex-shrink: 0;
+    }
+
+    .diagram-box {
+      width: 100%;
+      height: 368px;
+      background: #FFFFFF;
+      border: 1.5px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+      overflow: hidden;
+    }
+
+    .photo-slot {
+      width: 100%;
+      height: 174px;
+      background: #F8FAFC;
+      border: 2px dashed #009FA8;
+      border-radius: 10px;
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 5px;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .photo-slot:hover { background: var(--accent-tint); border-color: var(--accent-dark); }
+    .photo-slot.has-image { border-style: solid; border-color: var(--border-subtle); padding: 0; background: #0F172A; }
+    .photo-slot img.uploaded-photo { width: 100%; height: 100%; object-fit: contain; display: block; }
+
+    .photo-slot-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--accent);
+      color: #FFFFFF;
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 4px;
+    }
+
+    .photo-slot-desc { font-size: 13px; font-weight: 700; color: var(--text-main); line-height: 1.35; }
+    .photo-slot-sub { font-size: 11px; color: var(--text-muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+    .photo-clear-btn {
+      position: absolute; top: 6px; right: 6px;
+      background: rgba(15, 23, 42, 0.78); color: #FFFFFF;
+      border: none; font-size: 11px; font-weight: 700;
+      padding: 3px 8px; border-radius: 4px; cursor: pointer; z-index: 10;
+    }
+    .photo-clear-btn:hover { background: var(--danger); }
+
+    .accent { color: var(--accent-dark); font-weight: 800; }
+    .danger { color: var(--danger); font-weight: 800; }
+    .warn { color: var(--warn); font-weight: 800; }
+
+    .key-box {
+      background: var(--accent-tint);
+      border-left: 5px solid var(--accent);
+      padding: 10px 15px;
+      border-radius: 0 8px 8px 0;
+    }
+    .key-box.danger-box { background: var(--danger-light); border-left-color: var(--danger); }
+    .key-box.warn-box { background: var(--warn-light); border-left-color: var(--warn); }
+
+    .key-box-title { font-size: 14px; font-weight: 800; color: var(--accent-dark); margin-bottom: 3px; }
+    .key-box.danger-box .key-box-title { color: var(--danger); }
+    .key-box.warn-box .key-box-title { color: var(--warn); }
+    .key-box-text { font-size: 15.5px; font-weight: 700; color: var(--text-main); line-height: 1.48; }
+
+    .bullet-list { list-style: none; display: flex; flex-direction: column; gap: 9px; }
+    .bullet-list li { position: relative; padding-left: 20px; font-size: 16.5px; line-height: 1.45; color: var(--text-main); }
+    .bullet-list li::before {
+      content: ""; position: absolute; left: 0; top: 8px;
+      width: 9px; height: 9px; border-radius: 50%; background: var(--accent);
+    }
+    .bullet-list.danger-list li::before { background: var(--danger); }
+
+    .sub-note { display: block; font-size: 14.5px; color: var(--text-sub); margin-top: 2px; line-height: 1.45; }
+
+    .section-group { display: flex; flex-direction: column; gap: 6px; }
+    .group-heading { font-size: 17.5px; font-weight: 800; color: var(--accent-dark); display: flex; align-items: center; gap: 8px; }
+    .group-heading::before { content: ""; display: inline-block; width: 4px; height: 18px; background: var(--accent); border-radius: 2px; }
+
+    .step-list { list-style: none; display: flex; flex-direction: column; gap: 7px; }
+    .step-list li {
+      display: flex; align-items: flex-start; gap: 11px;
+      font-size: 15.5px; line-height: 1.42;
+      padding: 8px 12px; background: #F8FAFC;
+      border: 1.5px solid var(--border-subtle); border-radius: 8px;
+    }
+    .step-list li.highlight-step { background: var(--accent-tint); border-color: var(--accent); }
+
+    .step-num {
+      width: 24px; height: 24px; border-radius: 50%;
+      background: var(--accent); color: #FFFFFF;
+      font-size: 13px; font-weight: 800;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; margin-top: 1px;
+    }
+
+    .detail-card {
+      background: #F8FAFC; border: 1px solid var(--border-subtle);
+      border-radius: 8px; padding: 9px 13px;
+      font-size: 14.5px; line-height: 1.45; color: var(--text-main);
+    }
+    .detail-card strong.card-label { display: block; font-size: 14.5px; color: var(--accent-dark); margin-bottom: 2px; }
+
+    .slide-footer {
+      height: 20px; margin-top: 6px;
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 12.5px; font-weight: 600; color: var(--text-muted); flex-shrink: 0;
+    }
+
+    .notes-panel {
+      width: 100%; max-width: 1280px; background: #FFFFFF;
+      border-top: 3px solid var(--accent); padding: 10px 24px;
+      box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.06);
+      flex-shrink: 0; display: none; max-height: 145px; overflow-y: auto;
+    }
+    .notes-panel.visible { display: block; }
+    .notes-header { font-size: 13px; font-weight: 800; color: var(--accent-dark); margin-bottom: 4px; display: flex; align-items: center; gap: 6px; }
+    .notes-text { font-size: 15px; line-height: 1.58; color: var(--text-main); white-space: pre-line; }
+
+    .bottom-nav {
+      height: 42px; background: #FFFFFF; border-top: 1px solid var(--border-subtle);
+      display: flex; align-items: center; justify-content: center; gap: 20px; flex-shrink: 0;
+    }
+    .page-indicator { font-size: 15px; font-weight: 700; color: var(--text-main); min-width: 80px; text-align: center; }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6);
+      display: none; align-items: center; justify-content: center; z-index: 9999;
+    }
+    .modal-backdrop.active { display: flex; }
+    .modal-card {
+      background: #FFFFFF; border-radius: 12px; padding: 28px 36px;
+      width: 430px; max-width: 90vw; text-align: center; border-top: 6px solid var(--accent);
+    }
+    .modal-title { font-size: 18px; font-weight: 800; margin-bottom: 10px; }
+    .modal-desc { font-size: 14.5px; color: var(--text-sub); margin-bottom: 18px; }
+    .progress-bar-bg { width: 100%; height: 12px; background: #E2E8F0; border-radius: 999px; overflow: hidden; }
+    .progress-bar-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.15s ease; }
+
+    .toast {
+      position: fixed; bottom: 60px; left: 50%; transform: translateX(-50%) translateY(20px);
+      background: #1E293B; color: #FFFFFF; padding: 12px 22px; border-radius: 8px;
+      font-size: 14px; font-weight: 600; opacity: 0; pointer-events: none;
+      transition: all 0.25s ease; z-index: 10000; border-left: 4px solid var(--accent);
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media print {
+      body { background: #FFFFFF; height: auto; overflow: visible; display: block; }
+      .toolbar, .bottom-nav, .notes-panel, .modal-backdrop, .toast, .photo-clear-btn { display: none !important; }
+      .stage-wrapper { padding: 0; display: block; }
+      .slide-scaler {
+        width: 1280px !important; height: 720px !important;
+        transform: none !important; box-shadow: none !important;
+        page-break-after: always; display: block !important;
+      }
+      .slide { display: flex !important; }
+      @page { size: 1280px 720px; margin: 0; }
+    }
+  </style>
+</head>
+<body>
+
+  <input type="file" id="hiddenPhotoInput" accept="image/*" style="display: none;" />
+
+  <!-- 上部ツールバー -->
+  <header class="toolbar">
+    <div class="toolbar-left">
+      <span class="toolbar-badge">第1回勉強会・第5章</span>
+      <span class="toolbar-title">手足（エアシリンダ・モータ・インバータ・サーボ）</span>
+    </div>
+    <div class="toolbar-right">
+      <span class="page-counter-pill" id="topPageBadge">1 / 13</span>
+      <select class="toc-select" id="tocSelect" aria-label="スライド目次" onchange="jumpToSlide(this.value)">
+        <option value="0">1. 【第5章】全体像：手足（アクチュエータ）の役割と流れ</option>
+        <option value="1">2. 【機器①-1 基本】エアシリンダと電磁弁の基本構造</option>
+        <option value="2">3. 【機器①-2 選定】シングルソレノイド vs ダブルソレノイド</option>
+        <option value="3">4. 【機器①-3 トラブル】スピコン（メーターアウト）とエア漏れ</option>
+        <option value="4">5. 【機器② 基本】三相誘導モータ（力仕事の主役）</option>
+        <option value="5">6. 【機器③-1 基本】インバータ（速度を変える魔法の箱）</option>
+        <option value="6">7. 【機器③-2 トラブル】過電圧エラーと制動抵抗器・寿命</option>
+        <option value="7">8. 【機器④-1 基本】サーボモータ（ミクロン単位の位置決め）</option>
+        <option value="8">9. 【機器④-2 比較】ステッピングモータとの使い分け</option>
+        <option value="9">10. 【機器④-3 選定】原点復帰・落下防止ブレーキ・STO</option>
+        <option value="10">11. 【トラブル】モータ・アクチュエータの一次切り分け術</option>
+        <option value="11">12. 【レビュー】外注仕様書・図面レビューの5大チェック</option>
+        <option value="12">13. 【総まとめ】第1回 PLC・制御盤入門セミナー全体総括</option>
+      </select>
+      <button class="btn active" id="btnNotes" onclick="toggleNotes()">発表者ノート: ON</button>
+      <button class="btn btn-pptx" id="btnPptx" onclick="exportToPPTX()">PPTX保存</button>
+      <button class="btn btn-primary" id="btnPdf" onclick="exportToPDF()">PDF保存</button>
+    </div>
+  </header>
+
+  <!-- メインステージ -->
+  <main class="stage-wrapper" id="stageWrapper">
+
+    <!-- スライド 1 -->
+    <div class="slide-scaler" data-index="0">
+      <section class="slide active">
+        <header class="slide-header">
+          <div class="slide-header-left">
+            <span class="chapter-badge">第5章 ｜ 手足（アクチュエータ）全体像</span>
+            <h2 class="slide-title">【第5章】全体像：手足（アクチュエータ）の役割と流れ</h2>
+          </div>
+          <span class="slide-num-badge">1 / 13</span>
+        </header>
+        <div class="slide-body">
+          <div class="content-left">
+            <div class="key-box">
+              <div class="key-box-title">いよいよ最終章！脳（PLC）の指令を物理的な動きに変える部品群</div>
+              <div class="key-box-text">モノを押す・持ち上げる・回すといった<span class="accent">「物理的な仕事」</span>を行う4つのアクチュエータを、基本原理から選定基準・現場トラブルまで一気通貫で解説します。</div>
+            </div>
+            <ul class="step-list">
+              <li class="highlight-step"><span class="step-num">1</span><div><strong>エアシリンダと電磁弁（スライド 2〜4）：</strong><span class="sub-note">圧縮空気で直進運動。安価・頑丈だが精密な途中停止は苦手。</span></div></li>
+              <li><span class="step-num">2</span><div><strong>三相誘導モータ（スライド 5）：</strong><span class="sub-note">AC200Vで力強く一定速回転するコンベア・ファンの主役。</span></div></li>
+              <li class="highlight-step"><span class="step-num">3</span><div><strong>インバータ（スライド 6〜7）：</strong><span class="sub-note">三相モータの回転速度を自由に変え、省エネ・ショック軽減を実現。</span></div></li>
+              <li><span class="step-num">4</span><div><strong>サーボモータ／ステッピング（スライド 8〜10）：</strong><span class="sub-note">ミクロン単位の精密な位置決めと高速加減速を担う精密駆動。</span></div></li>
+            </ul>
+          </div>
+          <div class="visual-right-col">
+            <div class="diagram-box">
+              <svg viewBox="0 0 420 330" width="100%" height="100%">
+                <text x="210" y="20" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">脳（PLC）➔ 手足（4大アクチュエータ）全体マップ</text>
+                <rect x="16" y="106" width="84" height="118" rx="8" fill="#009FA8"/>
+                <text x="58" y="158" font-size="13.5" font-weight="bold" fill="#FFFFFF" text-anchor="middle">PLC</text>
+                <text x="58" y="178" font-size="10.5" fill="#E6F6F7" text-anchor="middle">動作指令</text>
+                <path d="M 100 165 L 130 165 M 130 62 L 130 272 M 130 62 L 154 62 M 130 130 L 154 130 M 130 202 L 154 202 M 130 272 L 154 272" stroke="#009FA8" stroke-width="2.5" fill="none"/>
+                <rect x="156" y="34" width="246" height="54" rx="8" fill="#F2FBFB" stroke="#009FA8" stroke-width="1.8"/>
+                <text x="279" y="57" font-size="12" font-weight="bold" fill="#007A82" text-anchor="middle">① エアシリンダ ＋ 電磁弁</text>
+                <text x="279" y="75" font-size="10.5" fill="#475569" text-anchor="middle">空気圧で直進運動（押し・持ち上げ）</text>
+                <rect x="156" y="102" width="246" height="54" rx="8" fill="#F8FAFC" stroke="#64748B" stroke-width="1.8"/>
+                <text x="279" y="125" font-size="12" font-weight="bold" fill="#1E293B" text-anchor="middle">② 三相誘導モータ</text>
+                <text x="279" y="143" font-size="10.5" fill="#475569" text-anchor="middle">AC200Vで一定速の回転駆動</text>
+                <rect x="156" y="174" width="246" height="54" rx="8" fill="#FFFBEB" stroke="#D97706" stroke-width="1.8"/>
+                <text x="279" y="197" font-size="12" font-weight="bold" fill="#D97706" text-anchor="middle">③ インバータ ＋ モータ</text>
+                <text x="279" y="215" font-size="10.5" fill="#475569" text-anchor="middle">速度を自在に変更・省エネ駆動</text>
+                <rect x="156" y="244" width="246" height="54" rx="8" fill="#E6F6F7" stroke="#009FA8" stroke-width="2"/>
+                <text x="279" y="267" font-size="12" font-weight="bold" fill="#007A82" text-anchor="middle">④ サーボモータ / ステッピング</text>
+                <text x="279" y="285" font-size="10.5" fill="#475569" text-anchor="middle">ミクロン単位の精密位置決め制御</text>
+              </svg>
+            </div>
+            <div class="photo-slot" data-slide="0" data-filename="01_actuators_overview.jpg" data-caption="エアシリンダ・コンベアモータ・サーボ軸が並ぶ自動機の駆動部写真">
+              <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+              <div class="photo-slot-desc">エアシリンダ・コンベアモータ・サーボ軸が並ぶ自動機の駆動部写真</div>
+              <div class="photo-slot-sub">推奨ファイル：01_actuators_overview.jpg（クリックで画像挿入可）</div>
+            </div>
+          </div>
+        </div>
+        <footer class="slide-footer"><span>第1回 PLC・制御盤入門セミナー（第5章：手足）</span><span>1 / 13</span></footer>
+      </section>
+    </div>
+
+    <!-- スライド 2 -->
+    <div class="slide-scaler" data-index="1">
+      <section class="slide">
+        <header class="slide-header">
+          <div class="slide-header-left">
+            <span class="chapter-badge">第5章 ｜ 機器① エアシリンダと電磁弁（1/3：基本構造）</span>
+            <h2 class="slide-title">【機器①-1 基本】エアシリンダと電磁弁の基本構造</h2>
+          </div>
+          <span class="slide-num-badge">2 / 13</span>
+        </header>
+        <div class="slide-body">
+          <div class="content-left">
+            <div class="key-box">
+              <div class="key-box-title">工場の自動機で最も多く使われる直進アクチュエータ</div>
+              <div class="key-box-text">PLCからの電気指令を受け、圧縮空気の通り道を切り替えるのが<span class="accent">電磁弁（ソレノイドバルブ）</span>。その空気を受けて伸び縮みするのが<span class="accent">エアシリンダ</span>です。</div>
+            </div>
+            <ul class="bullet-list">
+              <li><strong>最大の強み（シンプル・安価・高耐久）：</strong><span class="sub-note">構造が単純で安く、押し付ける力も出しやすい。ワークに突き当てて止まっても（ストッパ止め）モータのように過負荷で焼けて壊れません。</span></li>
+              <li><span class="danger">苦手なこと（精密な途中停止）：</span><span class="sub-note">空気は縮む性質（圧縮性）があるため、<strong>途中位置でピタッと止める精密な位置決め</strong>や、完全に一定速度で動かす制御には向いていません。</span></li>
+            </ul>
+          </div>
+          <div class="visual-right-col">
+            <div class="diagram-box">
+              <svg viewBox="0 0 420 330" width="100%" height="100%">
+                <text x="210" y="20" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">PLC ➔ 電磁弁 ➔ エアシリンダの動き</text>
+                <rect x="20" y="138" width="90" height="58" rx="8" fill="#009FA8"/>
+                <text x="65" y="164" font-size="12" font-weight="bold" fill="#FFFFFF" text-anchor="middle">電磁弁</text>
+                <text x="65" y="182" font-size="9.5" fill="#E6F6F7" text-anchor="middle">(ソレノイド)</text>
+                <text x="65" y="218" font-size="10.5" font-weight="bold" fill="#007A82" text-anchor="middle">圧縮空気供給</text>
+                <line x1="65" y1="202" x2="65" y2="196" stroke="#009FA8" stroke-width="4"/>
+                <path d="M 110 152 L 154 152 L 154 102 L 180 102" fill="none" stroke="#009FA8" stroke-width="3.5"/>
+                <path d="M 110 182 L 320 182 L 320 102" fill="none" stroke="#94A3B8" stroke-width="3" stroke-dasharray="5,3"/>
+                <rect x="180" y="54" width="150" height="60" rx="4" fill="#E2E8F0" stroke="#475569" stroke-width="2"/>
+                <rect x="202" y="58" width="22" height="52" fill="#009FA8"/>
+                <rect x="224" y="74" width="154" height="20" fill="#CBD5E1" stroke="#475569" stroke-width="1.5"/>
+                <polygon points="396,84 384,76 384,92" fill="#DC2626"/>
+                <text x="255" y="42" font-size="11.5" font-weight="bold" fill="#1E293B" text-anchor="middle">圧縮空気の力でピストンが前進！</text>
+                <rect x="20" y="242" width="184" height="72" rx="8" fill="#F2FBFB" stroke="#009FA8" stroke-width="1.5"/>
+                <text x="112" y="264" font-size="11.5" font-weight="bold" fill="#007A82" text-anchor="middle">◎ 強み</text>
+                <text x="112" y="284" font-size="10.5" fill="#1E293B" text-anchor="middle">安価・頑丈・押し付け力大</text>
+                <text x="112" y="302" font-size="10.5" fill="#1E293B" text-anchor="middle">突き当て停止でも壊れない</text>
+                <rect x="216" y="242" width="184" height="72" rx="8" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.5"/>
+                <text x="308" y="264" font-size="11.5" font-weight="bold" fill="#DC2626" text-anchor="middle">× 弱点</text>
+                <text x="308" y="284" font-size="10.5" fill="#1E293B" text-anchor="middle">空気が縮むため</text>
+                <text x="308" y="302" font-size="10.5" fill="#1E293B" text-anchor="middle">途中での精密停止は苦手</text>
+              </svg>
+            </div>
+            <div class="photo-slot" data-slide="1" data-filename="02_air_cylinder_valve.jpg" data-caption="電磁弁マニホールドとエアチューブで接続されたエアシリンダの写真">
+              <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+              <div class="photo-slot-desc">電磁弁マニホールドとエアチューブで接続されたエアシリンダの写真</div>
+              <div class="photo-slot-sub">推奨ファイル：02_air_cylinder_valve.jpg（クリックで画像挿入可）</div>
+            </div>
+          </div>
+        </div>
+        <footer class="slide-footer"><span>第1回 PLC・制御盤入門セミナー（第5章：手足）</span><span>2 / 13</span></footer>
+      </section>
+    </div>
+
+    <!-- スライド 3 -->
+    <div class="slide-scaler" data-index="2">
+      <section class="slide">
+        <header class="slide-header">
+          <div class="slide-header-left">
+            <span class="chapter-badge">第5章 ｜ 機器① エアシリンダと電磁弁（2/3：選定急所）</span>
+            <h2 class="slide-title">【機器①-2 選定】シングルソレノイド vs ダブルソレノイド</h2>
+          </div>
+          <span class="slide-num-badge">3 / 13</span>
+        </header>
+        <div class="slide-body">
+          <div class="content-left">
+            <p style="font-size: 15.5px; color: var(--text-main); font-weight: 700;">図面レビューで必ず確認すべきなのが、<span class="accent">停電や非常停止が起きたときにシリンダがどう動くか</span>を決める電磁弁の選定です。</p>
+            <ul class="bullet-list">
+              <li><span class="accent">シングルソレノイド（コイル1個・バネ復帰）：</span><span class="sub-note">電気をONしている間だけ前進し、<strong>OFFや停電になるとバネの力で元の位置へ自動復帰</strong>します。安全側へ戻したいクランプやストッパに最適です。</span></li>
+              <li><span class="warn">ダブルソレノイド（コイル2個・位置保持）：</span><span class="sub-note">前進用・後退用の2つのコイルを持ち、<strong>一度切り替わると電気が切れてもその位置を保持</strong>します。停電時にワークを落としたくない保持箇所で選びますが、再起動時に勝手に動き出さないよう安全設計とセットにします。</span></li>
+            </ul>
+          </div>
+          <div class="visual-right-col">
+            <div class="diagram-box">
+              <svg viewBox="0 0 420 330" width="100%" height="100%">
+                <text x="210" y="20" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">停電・非常停止時の動作の違い</text>
+                <rect x="16" y="34" width="388" height="132" rx="8" fill="#F2FBFB" stroke="#009FA8" stroke-width="1.8"/>
+                <text x="28" y="54" font-size="12" font-weight="bold" fill="#007A82">① シングルソレノイド（コイル1個）</text>
+                <rect x="44" y="68" width="94" height="44" rx="5" fill="#009FA8"/>
+                <text x="91" y="94" font-size="11" font-weight="bold" fill="#FFFFFF" text-anchor="middle">ON: 前進</text>
+                <text x="166" y="94" font-size="16" font-weight="bold" fill="#009FA8">➔</text>
+                <rect x="192" y="68" width="190" height="44" rx="5" fill="#FFFFFF" stroke="#009FA8" stroke-width="1.5"/>
+                <text x="287" y="88" font-size="11" font-weight="bold" fill="#007A82" text-anchor="middle">停電/OFF ➔ バネで自動復帰</text>
+                <text x="287" y="104" font-size="10" fill="#475569" text-anchor="middle">用途：ストッパ・退避機構など</text>
+                <text x="210" y="142" font-size="10.5" font-weight="bold" fill="#1E293B" text-anchor="middle">※PLC出力点数が1点で済むためコストも安い</text>
+
+                <rect x="16" y="180" width="388" height="136" rx="8" fill="#FFFBEB" stroke="#D97706" stroke-width="1.8"/>
+                <text x="28" y="200" font-size="12" font-weight="bold" fill="#D97706">② ダブルソレノイド（コイル2個）</text>
+                <rect x="44" y="214" width="94" height="44" rx="5" fill="#D97706"/>
+                <text x="91" y="240" font-size="11" font-weight="bold" fill="#FFFFFF" text-anchor="middle">前進 / 後退</text>
+                <text x="166" y="240" font-size="16" font-weight="bold" fill="#D97706">➔</text>
+                <rect x="192" y="214" width="190" height="44" rx="5" fill="#FFFFFF" stroke="#D97706" stroke-width="1.5"/>
+                <text x="287" y="234" font-size="11" font-weight="bold" fill="#DC2626" text-anchor="middle">停電/OFF ➔ その位置を保持！</text>
+                <text x="287" y="250" font-size="10" fill="#475569" text-anchor="middle">用途：ワーク落下防止クランプ</text>
+                <text x="210" y="288" font-size="10.5" font-weight="bold" fill="#DC2626" text-anchor="middle">※再通電時の予期せぬ動きに注意（安全設計必須）</text>
+              </svg>
+            </div>
+            <div class="photo-slot" data-slide="2" data-filename="03_solenoid_single_double.jpg" data-caption="シングル（1コイル）とダブル（2コイル）電磁弁の外観比較写真">
+              <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+              <div class="photo-slot-desc">シングル（1コイル）とダブル（2コイル）電磁弁の外観比較写真</div>
+              <div class="photo-slot-sub">推奨ファイル：03_solenoid_single_double.jpg（クリックで画像挿入可）</div>
+            </div>
+          </div>
+        </div>
+        <footer class="slide-footer"><span>第1回 PLC・制御盤入門セミナー（第5章：手足）</span><span>3 / 13</span></footer>
+      </section>
+    </div>
+
+    <!-- スライド 4 -->
+    <div class="slide-scaler" data-index="3">
+      <section class="slide">
+        <header class="slide-header">
+          <div class="slide-header-left">
+            <span class="chapter-badge">第5章 ｜ 機器① エアシリンダと電磁弁（3/3：速度調整・故障）</span>
+            <h2 class="slide-title">【機器①-3 トラブル】スピコン（メーターアウト）とエア漏れ</h2>
+          </div>
+          <span class="slide-num-badge">4 / 13</span>
+        </header>
+        <div class="slide-body">
+          <div class="content-left">
+            <ul class="bullet-list">
+              <li><span class="accent">速度調整は「メーターアウト制御」が基本：</span><span class="sub-note">スピードコントローラ（スピコン）で、シリンダに「入る空気」ではなく<strong>「出ていく空気（排気）」を絞る</strong>方式です。これにより背圧がかかり、ピストンがギクシャクせず滑らかに動きます。</span></li>
+              <li><span class="danger">現場で多いトラブル：エア圧低下とエア漏れ</span><span class="sub-note">コンプレッサーの元圧低下や、継ぎ手からの「シュー」というエア漏れがあると、シリンダが端まで到達せず<strong>オートスイッチがONしないため設備が異常停止</strong>します。</span></li>
+            </ul>
+            <div class="detail-card">
+              <strong class="card-label">🔧 レビューポイント</strong>
+              スピコンは作業者が工具なしで調整しやすい位置にあり、調整後に緩まないようロックナット付きか確認しましょう。
+            </div>
+          </div>
+          <div class="visual-right-col">
+            <div class="diagram-box">
+              <svg viewBox="0 0 420 330" width="100%" height="100%">
+                <text x="210" y="20" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">メーターアウト制御とエア漏れ停止の仕組み</text>
+                <rect x="20" y="36" width="380" height="130" rx="8" fill="#F2FBFB" stroke="#009FA8" stroke-width="1.8"/>
+                <text x="210" y="58" font-size="12" font-weight="bold" fill="#007A82" text-anchor="middle">◎ メーターアウト（排気側を絞る）</text>
+                <rect x="114" y="76" width="160" height="54" rx="4" fill="#E2E8F0" stroke="#475569" stroke-width="2"/>
+                <rect x="150" y="80" width="24" height="46" fill="#009FA8"/>
+                <line x1="174" y1="103" x2="310" y2="103" stroke="#475569" stroke-width="10"/>
+                <text x="64" y="108" font-size="10.5" font-weight="bold" fill="#007A82" text-anchor="middle">給気(全開)</text>
+                <rect x="314" y="76" width="68" height="36" rx="5" fill="#D97706"/>
+                <text x="348" y="98" font-size="10" font-weight="bold" fill="#FFFFFF" text-anchor="middle">排気を絞る</text>
+                <text x="210" y="152" font-size="10.5" font-weight="bold" fill="#007A82" text-anchor="middle">背圧クッションが効き、スムーズで安定した速度に！</text>
+
+                <rect x="20" y="182" width="380" height="134" rx="8" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.8"/>
+                <text x="210" y="204" font-size="12" font-weight="bold" fill="#DC2626" text-anchor="middle">現場定番トラブル：エア漏れ・元圧低下</text>
+                <text x="38" y="232" font-size="11" fill="#1E293B">・ワンタッチ継ぎ手から「シュー」という異音</text>
+                <text x="38" y="254" font-size="11" fill="#1E293B">・エア圧が下がり、シリンダが端まで届かない</text>
+                <text x="38" y="276" font-size="11" font-weight="bold" fill="#DC2626">・オートSWがONせず、PLCが待ち状態で停止！</text>
+                <text x="210" y="302" font-size="10" fill="#475569" text-anchor="middle">➔ まず圧力計（レギュレータ）が規定MPaか確認！</text>
+              </svg>
+            </div>
+            <div class="photo-slot" data-slide="3" data-filename="04_speed_controller.jpg" data-caption="エアシリンダのポートに取り付けられたスピコンと圧力計の写真">
+              <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+              <div class="photo-slot-desc">エアシリンダのポートに取り付けられたスピコンと圧力計の写真</div>
+              <div class="photo-slot-sub">推奨ファイル：04_speed_controller.jpg（クリックで画像挿入可）</div>
+            </div>
+          </div>
+        </div>
+        <footer class="slide-footer"><span>第1回 PLC・制御盤入門セミナー（第5章：手足）</span><span>4 / 13</span></footer>
+      </section>
+    </div>
+
+    <!-- スライド 5 -->
+    <div class="slide-scaler" data-index="4">
+      <section class="slide">
+        <header class="slide-header">
+          <div class="slide-header-left">
+            <span class="chapter-badge">第5章 ｜ 機器② 三相誘導モータ（基本構造と選定）</span>
+            <h2 class="slide-title">【機器② 基本】三相誘導モータ（力仕事の主役）</h2>
+          </div>
+          <span class="slide-num-badge">5 / 13</span>
+        </header>
+        <div class="slide-body">
+          <div class="content-left">
+            <div class="key-box">
+              <div class="key-box-title">コンベア・ポンプ・大型ファンを回す最もタフな動力源</div>
+              <div class="key-box-text">制御盤から<span class="danger">AC200Vの3本の動力線</span>を受け取り、コンタクタとサーマルリレーを介して一定の速さで力強く回し続けます。</div>
+            </div>
+            <ul class="bullet-list">
+              <li><strong>最大のメリット：</strong><span class="sub-note">構造が非常に頑丈で安価、メンテナンス性も抜群なため、ただ一定の速さで回し続ける用途に最適です。</span></li>
+              <li><strong>図面レビューのチェックポイント：</strong><span class="sub-note">モータの出力容量（kW）だけでなく、インバータで低速駆動する場合の<strong>耐熱・冷却仕様</strong>、および海外向け設備なら<strong>現地の電圧・周波数（50Hz/60Hz）</strong>に合っているか確認しましょう。</span></li>
+            </ul>
+          </div>
+          <div class="visual-right-col">
+            <div class="diagram-box">
+              <svg viewBox="0 0 420 330" width="100%" height="100%">
+                <text x="210" y="20" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">三相誘導モータの接続構成</text>
+                <rect x="26" y="42" width="104" height="58" rx="6" fill="#1E293B"/>
+                <text x="78" y="68" font-size="11.5" font-weight="bold" fill="#FFFFFF" text-anchor="middle">コンタクタ</text>
+                <text x="78" y="86" font-size="10" fill="#5EEAD4" text-anchor="middle">ON/OFF開閉</text>
+                <line x1="78" y1="100" x2="78" y2="124" stroke="#DC2626" stroke-width="5"/>
+                <rect x="26" y="124" width="104" height="58" rx="6" fill="#FFFBEB" stroke="#D97706" stroke-width="2"/>
+                <text x="78" y="150" font-size="11.5" font-weight="bold" fill="#D97706" text-anchor="middle">サーマル</text>
+                <text x="78" y="168" font-size="10" fill="#1E293B" text-anchor="middle">過負荷保護</text>
+                <path d="M 130 153 L 194 153" stroke="#DC2626" stroke-width="5"/>
+                <text x="162" y="142" font-size="10" font-weight="bold" fill="#DC2626" text-anchor="middle">3相200V</text>
+                <circle cx="290" cy="153" r="64" fill="#F2FBFB" stroke="#009FA8" stroke-width="3"/>
+                <text x="290" y="148" font-size="16" font-weight="bold" fill="#007A82" text-anchor="middle">M</text>
+                <text x="290" y="170" font-size="11.5" font-weight="bold" fill="#1E293B" text-anchor="middle">三相誘導モータ</text>
+                <rect x="20" y="242" width="380" height="72" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+                <text x="210" y="266" font-size="11.5" font-weight="bold" fill="#1E293B" text-anchor="middle">定番用途：ベルトコンベア ／ クーラントポンプ ／ 排気ファン</text>
+                <text x="210" y="292" font-size="10.5" fill="#475569" text-anchor="middle">※海外輸出機は電圧(380V/400V/480V等)と周波数仕様を要確認</text>
+              </svg>
+            </div>
+            <div class="photo-slot" data-slide="4" data-filename="05_induction_motor.jpg" data-caption="コンベア駆動部に取り付けられた三相誘導モータと銘板の写真">
+              <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+              <div class="photo-slot-desc">コンベア駆動部に取り付けられた三相誘導モータと銘板の写真</div>
+              <div class="photo-slot-sub">推奨ファイル：05_induction_motor.jpg（クリックで画像挿入可）</div>
+            </div>
+          </div>
+        </div>
+        <footer class="slide-footer"><span>第1回 PLC・制御盤入門セミナー（第5章：手足）</span><span>5 / 13</span></footer>
+      </section>
+    </div>
+
+    <!-- スライド 6 -->
+    <div class="slide-scaler" data-index="5">
+      <section class="slide">
+        <header class="slide-header">
+          <div class="slide-header-left">
+            <span class="chapter-badge">第5章 ｜ 機器③ インバータ（1/2：基本とメリット）</span>
+            <h2 class="slide-title">【機器③-1 基本】インバータ（速度を変える魔法の箱）</h2>
+          </div>
+          <span class="slide-num-badge">6 / 13</span>
+        </header>
+        <div class="slide-body">
+          <div class="content-left">
+            <div class="key-box">
+              <div class="key-box-title">周波数と電圧を作り直し、モータの回転数を自在に操る</div>
+              <div class="key-box-text">電源のAC200Vを一度直流に変換し、<span class="accent">好みの周波数（例：10Hz〜60Hz）</span>を作り直すことで、三相モータのスピードを滑らかにコントロールします。</div>
+            </div>
+            <ul class="bullet-list">
+              <li><strong>最大のメリット：</strong><span class="sub-note">コンベアの速度調整、起動時のショック軽減（ソフトスタート）、さらにファンやポンプでは回転数を少し落とすだけで<strong>大幅な省エネ効果</strong>が得られます。</span></li>
+              <li><span class="warn">設計時の注意点（発熱とノイズ）：</span><span class="sub-note">内部で高速スイッチングを行うため<strong>強力な電磁ノイズ</strong>を発生させます。制御盤内では十分な放熱スペースを確保し、動力線と信号線を物理的に分離します。</span></li>
+            </ul>
+          </div>
+          <div class="visual-right-col">
+            <div class="diagram-box">
+              <svg viewBox="0 0 420 330" width="100%" height="100%">
+                <text x="210" y="20" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">インバータによる速度制御の仕組み</text>
+                <rect x="20" y="76" width="82" height="90" rx="6" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.8"/>
+                <text x="61" y="112" font-size="11.5" font-weight="bold" fill="#DC2626" text-anchor="middle">AC200V</text>
+                <text x="61" y="132" font-size="10" fill="#475569" text-anchor="middle">50/60Hz固定</text>
+                <text x="116" y="126" font-size="16" font-weight="bold" fill="#009FA8">➔</text>
+                <rect x="132" y="52" width="154" height="138" rx="8" fill="#1E293B"/>
+                <text x="209" y="84" font-size="13" font-weight="bold" fill="#FFFFFF" text-anchor="middle">インバータ</text>
+                <rect x="150" y="96" width="118" height="32" rx="4" fill="#0F172A" stroke="#009FA8"/>
+                <text x="209" y="117" font-size="14" font-weight="bold" fill="#5EEAD4" text-anchor="middle">35.0 Hz</text>
+                <text x="209" y="152" font-size="10" fill="#CBD5E1" text-anchor="middle">AC ➔ DC ➔ 可変AC</text>
+                <text x="209" y="170" font-size="10" fill="#FDE047" text-anchor="middle">滑らかに速度変更！</text>
+                <text x="299" y="126" font-size="16" font-weight="bold" fill="#009FA8">➔</text>
+                <circle cx="356" cy="121" r="44" fill="#F2FBFB" stroke="#009FA8" stroke-width="2.5"/>
+                <text x="356" y="119" font-size="13" font-weight="bold" fill="#007A82" text-anchor="middle">モータ</text>
+                <text x="356" y="136" font-size="9.5" fill="#475569" text-anchor="middle">可変速回転</text>
+                <rect x="20" y="216" width="380" height="96" rx="8" fill="#FFFBEB" stroke="#D97706" stroke-width="1.5"/>
+                <text x="210" y="240" font-size="12" font-weight="bold" fill="#D97706" text-anchor="middle">盤内実装の必須ルール</text>
+                <text x="36" y="266" font-size="11" fill="#1E293B">・上下左右に十分な放熱スペースを確保する</text>
+                <text x="36" y="288" font-size="11" fill="#1E293B">・強力なノイズを出すため、通信線・信号線とダクトを分ける</text>
+              </svg>
+            </div>
+            <div class="photo-slot" data-slide="5" data-filename="06_inverter_panel.jpg" data-caption="制御盤内に放熱スペースを確保して設置されたインバータの写真">
+              <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+              <div class="photo-slot-desc">制御盤内に放熱スペースを確保して設置されたインバータの写真</div>
+              <div class="photo-slot-sub">推奨ファイル：06_inverter_panel.jpg（クリックで画像挿入可）</div>
+            </div>
+          </div>
+        </div>
+        <footer class="slide-footer"><span>第1回 PLC・制御盤入門セミナー（第5章：手足）</span><span>6 / 13</span></footer>
+      </section>
+    </div>
+
+    <!-- スライド 7 -->
+    <div class="slide-scaler" data-index="6">
+      <section class="slide">
+        <header class="slide-header">
+          <div class="slide-header-left">
+            <span class="chapter-badge">第5章 ｜ 機器③ インバータ（2/2：トラブルと寿命）</span>
+            <h2 class="slide-title">【機器③-2 トラブル】過電圧エラーと制動抵抗器・寿命</h2>
+          </div>
+          <span class="slide-num-badge">7 / 13</span>
+        </header>
+        <div class="slide-body">
+          <div class="content-left">
+            <ul class="bullet-list">
+              <li><span class="danger">過電圧エラーと「制動抵抗器」：</span><span class="sub-note">重い荷物を載せたコンベアを急に止めようとすると、モータが発電機になって電気がインバータへ逆流し、過電圧エラーで停止します。これを防ぐのが、逆流した電気を熱として逃がす<strong>制動抵抗器</strong>です。</span></li>
+              <li><span class="warn">冷却ファンのホコリ詰まりと寿命管理：</span><span class="sub-note">内部コンデンサや冷却ファンは消耗品です。ファンがホコリで止まると熱エラーで突然停止します。<strong>年1回の定期清掃と、5〜10年を目安とした計画交換</strong>を保全ルールに入れましょう。</span></li>
+            </ul>
+          </div>
+          <div class="visual-right-col">
+            <div class="diagram-box">
+              <svg viewBox="0 0 420 330" width="100%" height="100%">
+                <text x="210" y="20" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">急減速時の回生エネルギーと制動抵抗器</text>
+                <rect x="20" y="42" width="144" height="100" rx="8" fill="#1E293B"/>
+                <text x="92" y="84" font-size="12" font-weight="bold" fill="#FFFFFF" text-anchor="middle">インバータ</text>
+                <text x="92" y="106" font-size="10.5" font-weight="bold" fill="#FCA5A5" text-anchor="middle">過電圧エラー!</text>
+                <path d="M 270 92 L 170 92" stroke="#DC2626" stroke-width="4"/>
+                <polygon points="164,92 176,84 176,100" fill="#DC2626"/>
+                <text x="220" y="80" font-size="10" font-weight="bold" fill="#DC2626" text-anchor="middle">逆流(発電)</text>
+                <circle cx="326" cy="92" r="48" fill="#FEF2F2" stroke="#DC2626" stroke-width="2.5"/>
+                <text x="326" y="88" font-size="11.5" font-weight="bold" fill="#DC2626" text-anchor="middle">重い負荷</text>
+                <text x="326" y="106" font-size="10" fill="#1E293B" text-anchor="middle">急停止！</text>
+                <path d="M 92 142 L 92 184" stroke="#D97706" stroke-width="4"/>
+                <rect x="20" y="186" width="380" height="58" rx="8" fill="#FFFBEB" stroke="#D97706" stroke-width="2"/>
+                <text x="210" y="212" font-size="12" font-weight="bold" fill="#D97706" text-anchor="middle">制動抵抗器（回生抵抗）で熱として逃がす！</text>
+                <text x="210" y="230" font-size="10.5" fill="#1E293B" text-anchor="middle">※高温になるため周囲の配線や可燃物を離すこと</text>
+                <rect x="20" y="256" width="380" height="60" rx="8" fill="#F2FBFB" stroke="#009FA8" stroke-width="1.5"/>
+                <text x="210" y="280" font-size="11.5" font-weight="bold" fill="#007A82" text-anchor="middle">寿命部品の目安：冷却ファン・平滑コンデンサ</text>
+                <text x="210" y="300" font-size="10.5" fill="#1E293B" text-anchor="middle">年1回のフィルター・ファン清掃 ／ 5〜10年で計画更新</text>
+              </svg>
+            </div>
+            <div class="photo-slot" data-slide="6" data-filename="07_braking_resistor.jpg" data-caption="制御盤上部や外付けで設置された制動抵抗器の写真">
+              <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+              <div class="photo-slot-desc">制御盤上部や外付けで設置された制動抵抗器の写真</div>
+              <div class="photo-slot-sub">推奨ファイル：07_braking_resistor.jpg（クリックで画像挿入可）</div>
+            </div>
+          </div>
+        </div>
+        <footer class="slide-footer"><span>第1回 PLC・制御盤入門セミナー（第5章：手足）</span><span>7 / 13</span></footer>
+      </section>
+    </div>
+
+    <!-- スライド 8 -->
+    <div class="slide-scaler" data-index="7">
+      <section class="slide">
+        <header class="slide-header">
+          <div class="slide-header-left">
+            <span class="chapter-badge">第5章 ｜ 機器④ サーボモータ（1/3：基本構造）</span>
+            <h2 class="slide-title">【機器④-1 基本】サーボモータ（ミクロン単位の位置決め）</h2>
+          </div>
+          <span class="slide-num-badge">8 / 13</span>
+        </header>
+        <div class="slide-body">
+          <div class="content-left">
+            <div class="key-box">
+              <div class="key-box-title">ロボットの関節や精密組立機で使われる高精度駆動</div>
+              <div class="key-box-text">モータ後部の<span class="accent">エンコーダ（高精度センサ）</span>が「今どこにいて、どれくらい速く回っているか」を常にアンプへ報告し続けます。</div>
+            </div>
+            <ul class="bullet-list">
+              <li><span class="accent">フィードバック制御の強み：</span><span class="sub-note">指定した位置へ<strong>ミクロン単位の精度でピタッと止まり</strong>、高速な加減速が可能です。</span></li>
+              <li><strong>導入時のコスト・工数：</strong><span class="sub-note">三相モータより高価で、立ち上げ時の<strong>パラメータ設定や剛性チューニング</strong>が必要になります。</span></li>
+            </ul>
+          </div>
+          <div class="visual-right-col">
+            <div class="diagram-box">
+              <svg viewBox="0 0 420 330" width="100%" height="100%">
+                <text x="210" y="20" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">サーボシステムのフィードバック制御ループ</text>
+                <rect x="24" y="54" width="122" height="106" rx="8" fill="#1E293B"/>
+                <text x="85" y="98" font-size="12" font-weight="bold" fill="#FFFFFF" text-anchor="middle">サーボアンプ</text>
+                <text x="85" y="118" font-size="10" fill="#5EEAD4" text-anchor="middle">指令と現在地を比較</text>
+                <path d="M 146 84 L 222 84" stroke="#009FA8" stroke-width="3.5"/>
+                <polygon points="228,84 218,78 218,90" fill="#009FA8"/>
+                <text x="184" y="74" font-size="10" font-weight="bold" fill="#007A82" text-anchor="middle">動力供給</text>
+                <rect x="230" y="54" width="104" height="106" rx="6" fill="#F2FBFB" stroke="#009FA8" stroke-width="2"/>
+                <text x="282" y="102" font-size="12" font-weight="bold" fill="#1E293B" text-anchor="middle">サーボ</text>
+                <text x="282" y="120" font-size="12" font-weight="bold" fill="#1E293B" text-anchor="middle">モータ</text>
+                <rect x="334" y="66" width="60" height="82" rx="4" fill="#009FA8"/>
+                <text x="364" y="102" font-size="10" font-weight="bold" fill="#FFFFFF" text-anchor="middle">エン</text>
+                <text x="364" y="118" font-size="10" font-weight="bold" fill="#FFFFFF" text-anchor="middle">コーダ</text>
+                <path d="M 364 148 L 364 198 L 85 198 L 85 166" fill="none" stroke="#D97706" stroke-width="3.5" stroke-dasharray="6,3"/>
+                <polygon points="85,160 79,170 91,170" fill="#D97706"/>
+                <text x="224" y="218" font-size="11" font-weight="bold" fill="#D97706" text-anchor="middle">現在位置・速度を常に報告（フィードバック）</text>
+                <rect x="24" y="242" width="370" height="68" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+                <text x="209" y="268" font-size="11.5" font-weight="bold" fill="#007A82" text-anchor="middle">負荷が急に変わっても位置ズレを即座に自動補正！</text>
+                <text x="209" y="290" font-size="10.5" fill="#475569" text-anchor="middle">高タクト・高精度な組立機・搬送ロボットの主役</text>
+              </svg>
+            </div>
+            <div class="photo-slot" data-slide="7" data-filename="08_servo_motor_amp.jpg" data-caption="制御盤内のサーボアンプと現場のサーボモータ（エンコーダ付き）の写真">
+              <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+              <div class="photo-slot-desc">制御盤内のサーボアンプと現場のサーボモータ（エンコーダ付き）の写真</div>
+              <div class="photo-slot-sub">推奨ファイル：08_servo_motor_amp.jpg（クリックで画像挿入可）</div>
+            </div>
+          </div>
+        </div>
+        <footer class="slide-footer"><span>第1回 PLC・制御盤入門セミナー（第5章：手足）</span><span>8 / 13</span></footer>
+      </section>
+    </div>
+
+    <!-- スライド 9 -->
+    <div class="slide-scaler" data-index="8">
+      <section class="slide">
+        <header class="slide-header">
+          <div class="slide-header-left">
+            <span class="chapter-badge">第5章 ｜ 機器④ サーボモータ（2/3：比較選定）</span>
+            <h2 class="slide-title">【機器④-2 比較】ステッピングモータとの使い分け</h2>
+          </div>
+          <span class="slide-num-badge">9 / 13</span>
+        </header>
+        <div class="slide-body">
+          <div class="content-left">
+            <ul class="bullet-list">
+              <li><strong>ステッピングモータ（安価・シンプル）：</strong><span class="sub-note">電気のパルス信号の数だけ決まった角度ずつ回ります。エンコーダを持たない<strong>オープンループ制御</strong>が基本のため安価です。</span></li>
+              <li><span class="danger">弱点：「脱調（だっちょう）」リスク</span><span class="sub-note">無理な負荷がかかって回転が追いつかないと、<strong>位置がズレたまま気づかずに動き続けます</strong>。</span></li>
+              <li><span class="accent">実務での使い分け基準：</span><span class="sub-note">軽い負荷で安価に動かしたい治具には<strong>ステッピング</strong>。重い負荷・高速動作・絶対に位置ズレさせたくない量産設備には<strong>サーボモータ</strong>を選定します。</span></li>
+            </ul>
+          </div>
+          <div class="visual-right-col">
+            <div class="diagram-box">
+              <svg viewBox="0 0 420 330" width="100%" height="100%">
+                <text x="210" y="20" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">サーボモータ vs ステッピングモータ比較</text>
+                <rect x="16" y="36" width="188" height="278" rx="8" fill="#F2FBFB" stroke="#009FA8" stroke-width="2"/>
+                <text x="110" y="60" font-size="13" font-weight="bold" fill="#007A82" text-anchor="middle">サーボモータ</text>
+                <text x="110" y="88" font-size="11" font-weight="bold" fill="#1E293B" text-anchor="middle">フィードバック制御</text>
+                <text x="30" y="122" font-size="10.5" fill="#1E293B">◎ 脱調しない（位置監視）</text>
+                <text x="30" y="148" font-size="10.5" fill="#1E293B">◎ 高速・高トルク</text>
+                <text x="30" y="174" font-size="10.5" fill="#1E293B">◎ 高精度・滑らか</text>
+                <text x="30" y="200" font-size="10.5" fill="#DC2626">△ 価格は高め</text>
+                <rect x="30" y="226" width="160" height="68" rx="6" fill="#FFFFFF" stroke="#009FA8" stroke-width="1.5"/>
+                <text x="110" y="254" font-size="11" font-weight="bold" fill="#007A82" text-anchor="middle">量産設備・重負荷</text>
+                <text x="110" y="276" font-size="10.5" fill="#475569" text-anchor="middle">高タクト搬送・組立</text>
+
+                <rect x="216" y="36" width="188" height="278" rx="8" fill="#F8FAFC" stroke="#64748B" stroke-width="1.8"/>
+                <text x="310" y="60" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">ステッピング</text>
+                <text x="310" y="88" font-size="11" font-weight="bold" fill="#475569" text-anchor="middle">オープンループ制御</text>
+                <text x="230" y="122" font-size="10.5" fill="#DC2626">× 脱調リスクあり</text>
+                <text x="230" y="148" font-size="10.5" fill="#1E293B">◎ 低価格でシンプル</text>
+                <text x="230" y="174" font-size="10.5" fill="#1E293B">◎ 停止時の保持力大</text>
+                <text x="230" y="200" font-size="10.5" fill="#1E293B">◎ 調整が簡単</text>
+                <rect x="230" y="226" width="160" height="68" rx="6" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+                <text x="310" y="254" font-size="11" font-weight="bold" fill="#1E293B" text-anchor="middle">軽量治具・実験機</text>
+                <text x="310" y="276" font-size="10.5" fill="#475569" text-anchor="middle">低速・低コスト用途</text>
+              </svg>
+            </div>
+            <div class="photo-slot" data-slide="8" data-filename="09_stepping_vs_servo.jpg" data-caption="小型ステッピングモータとサーボモータの外観比較写真">
+              <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+              <div class="photo-slot-desc">小型ステッピングモータとサーボモータの外観比較写真</div>
+              <div class="photo-slot-sub">推奨ファイル：09_stepping_vs_servo.jpg（クリックで画像挿入可）</div>
+            </div>
+          </div>
+        </div>
+        <footer class="slide-footer"><span>第1回 PLC・制御盤入門セミナー（第5章：手足）</span><span>9 / 13</span></footer>
+      </section>
+    </div>
+
+    <!-- スライド 10 -->
+    <div class="slide-scaler" data-index="9">
+      <section class="slide">
+        <header class="slide-header">
+          <div class="slide-header-left">
+            <span class="chapter-badge">第5章 ｜ 機器④ サーボモータ（3/3：選定急所）</span>
+            <h2 class="slide-title">【機器④-3 選定】原点復帰・落下防止ブレーキ・STO</h2>
+          </div>
+          <span class="slide-num-badge">10 / 13</span>
+        </header>
+        <div class="slide-body">
+          <div class="content-left">
+            <ul class="step-list">
+              <li class="highlight-step"><span class="step-num">1</span><div><strong>アブソリュート方式（絶対位置）：</strong><span class="sub-note">停電や電源OFFのたびに毎回「原点復帰」する手間を省きたい場合、バッテリー等で位置を記憶するアブソリュート方式を選びます。</span></div></li>
+              <li class="highlight-step"><span class="step-num">2</span><div><strong>垂直軸の「無励磁作動ブレーキ」必須：</strong><span class="sub-note">上下に動く軸では、停電や非常停止時に自重で落下しないよう、<strong>電気が切れたら自動でロックするブレーキ付きモータ</strong>を必ず指定します。</span></div></li>
+              <li><span class="step-num">3</span><div><strong>STO（安全トルクオフ）機能：</strong><span class="sub-note">非常停止時に主電源をコンタクタでバチンと切らずに、安全かつ素早くモータのトルク（力）を抜く最新安全機能です。</span></div></li>
+            </ul>
+          </div>
+          <div class="visual-right-col">
+            <div class="diagram-box">
+              <svg viewBox="0 0 420 330" width="100%" height="100%">
+                <text x="210" y="20" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">サーボ導入時の設計レビュー3大急所</text>
+                <rect x="20" y="36" width="380" height="84" rx="8" fill="#F2FBFB" stroke="#009FA8" stroke-width="1.8"/>
+                <text x="36" y="60" font-size="12" font-weight="bold" fill="#007A82">① 原点復帰の要否（アブソリュート）</text>
+                <text x="36" y="84" font-size="11" fill="#1E293B">・毎回原点に戻す時間がもったいない ➔ アブソ仕様</text>
+                <text x="36" y="104" font-size="10.5" fill="#475569">・バッテリー寿命管理も保全計画へ</text>
+
+                <rect x="20" y="132" width="380" height="84" rx="8" fill="#FEF2F2" stroke="#DC2626" stroke-width="1.8"/>
+                <text x="36" y="156" font-size="12" font-weight="bold" fill="#DC2626">② 垂直軸の落下防止（無励磁ブレーキ）</text>
+                <text x="36" y="180" font-size="11" fill="#1E293B">・停電・非常停止時にワークやヘッドが落下するのを防止</text>
+                <text x="36" y="200" font-size="10.5" font-weight="bold" fill="#DC2626">・Z軸（上下軸）はブレーキ付きが絶対条件！</text>
+
+                <rect x="20" y="228" width="380" height="84" rx="8" fill="#FFFBEB" stroke="#D97706" stroke-width="1.8"/>
+                <text x="36" y="252" font-size="12" font-weight="bold" fill="#D97706">③ 安全トルクオフ（STO機能）</text>
+                <text x="36" y="276" font-size="11" fill="#1E293B">・主電源を切らずに安全にモータの力を抜く</text>
+                <text x="36" y="296" font-size="10.5" fill="#475569">・復旧時間の短縮＆コンタクタ接点寿命延長に有効</text>
+              </svg>
+            </div>
+            <div class="photo-slot" data-slide="9" data-filename="10_vertical_axis_brake.jpg" data-caption="Z軸（上下軸）に搭載されたブレーキ付きサーボモータの写真">
+              <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+              <div class="photo-slot-desc">Z軸（上下軸）に搭載されたブレーキ付きサーボモータの写真</div>
+              <div class="photo-slot-sub">推奨ファイル：10_vertical_axis_brake.jpg（クリックで画像挿入可）</div>
+            </div>
+          </div>
+        </div>
+        <footer class="slide-footer"><span>第1回 PLC・制御盤入門セミナー（第5章：手足）</span><span>10 / 13</span></footer>
+      </section>
+    </div>
+
+    <!-- スライド 11 -->
+    <div class="slide-scaler" data-index="10">
+      <section class="slide">
+        <header class="slide-header">
+          <div class="slide-header-left">
+            <span class="chapter-badge">第5章 ｜ トラブル対応：現場一次切り分け</span>
+            <h2 class="slide-title">【トラブル】モータ・アクチュエータの一次切り分け術</h2>
+          </div>
+          <span class="slide-num-badge">11 / 13</span>
+        </header>
+        <div class="slide-body">
+          <div class="content-left">
+            <ul class="bullet-list">
+              <li><span class="accent">エアシリンダが動かないとき：</span><span class="sub-note">まず電磁弁の<strong>手動ボタン</strong>を直接押して、エアが来ているか・機械が引っかかっていないか確認します。手動で動くなら電気やPLC側の問題です。</span></li>
+              <li><span class="accent">モータ・サーボが動かないとき：</span><span class="sub-note">サーマルのトリップ表示、またはインバータ／サーボアンプ前面の<strong>エラーコード</strong>を確認します。</span></li>
+              <li><strong>最短復旧のコツ：</strong><span class="sub-note">エラーコードは「過負荷」「エンコーダ断線」など原因をピンポイントで教えてくれるため、まずは説明書や検索でコードの意味を調べましょう。</span></li>
+            </ul>
+          </div>
+          <div class="visual-right-col">
+            <div class="diagram-box">
+              <svg viewBox="0 0 420 330" width="100%" height="100%">
+                <text x="210" y="20" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">動かないときの最短切り分けフロー</text>
+                <rect x="20" y="38" width="380" height="128" rx="8" fill="#F2FBFB" stroke="#009FA8" stroke-width="1.8"/>
+                <text x="36" y="60" font-size="12" font-weight="bold" fill="#007A82">① エアシリンダ：電磁弁の手動ボタンを押す</text>
+                <text x="44" y="88" font-size="11" fill="#1E293B">・動く ➔ 電気配線・リレー・PLC条件を調査</text>
+                <text x="44" y="114" font-size="11" fill="#DC2626" font-weight="bold">・動かない ➔ エア圧低下・機械の引っかかり・弁故障</text>
+                <text x="210" y="144" font-size="10" fill="#475569" text-anchor="middle">※手動テスト時は手やワークの挟まれに絶対注意！</text>
+
+                <rect x="20" y="180" width="380" height="136" rx="8" fill="#FFFBEB" stroke="#D97706" stroke-width="1.8"/>
+                <text x="36" y="202" font-size="12" font-weight="bold" fill="#D97706">② モータ・サーボ：エラー表示を見る</text>
+                <text x="44" y="230" font-size="11" fill="#1E293B">・三相モータ ➔ サーマルのTRIPピン・3相電圧確認</text>
+                <text x="44" y="256" font-size="11" fill="#1E293B">・インバータ / サーボ ➔ 画面のエラーコードを読む</text>
+                <rect x="80" y="270" width="260" height="32" rx="5" fill="#1E293B"/>
+                <text x="210" y="291" font-size="12.5" font-weight="bold" fill="#FDE047" text-anchor="middle">例：AL.50（過負荷） / AL.16（エンコーダ）</text>
+              </svg>
+            </div>
+            <div class="photo-slot" data-slide="10" data-filename="11_servo_alarm_code.jpg" data-caption="サーボアンプやインバータ前面のエラーコード表示画面の写真">
+              <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+              <div class="photo-slot-desc">サーボアンプやインバータ前面のエラーコード表示画面の写真</div>
+              <div class="photo-slot-sub">推奨ファイル：11_servo_alarm_code.jpg（クリックで画像挿入可）</div>
+            </div>
+          </div>
+        </div>
+        <footer class="slide-footer"><span>第1回 PLC・制御盤入門セミナー（第5章：手足）</span><span>11 / 13</span></footer>
+      </section>
+    </div>
+
+    <!-- スライド 12 -->
+    <div class="slide-scaler" data-index="11">
+      <section class="slide">
+        <header class="slide-header">
+          <div class="slide-header-left">
+            <span class="chapter-badge">第5章 ｜ 設計レビューチェックリスト</span>
+            <h2 class="slide-title">【レビュー】外注仕様書・図面レビューの5大チェック</h2>
+          </div>
+          <span class="slide-num-badge">12 / 13</span>
+        </header>
+        <div class="slide-body">
+          <div class="content-left">
+            <ul class="step-list" style="gap: 8px;">
+              <li class="highlight-step"><span class="step-num">1</span><div><strong>電磁弁のシングル／ダブル選定：</strong>停電・非常停止時にワークが落下・飛び出さないか？</div></li>
+              <li><span class="step-num">2</span><div><strong>垂直軸の落下防止ブレーキ：</strong>上下に動くサーボモータに無励磁作動ブレーキが付いているか？</div></li>
+              <li class="highlight-step"><span class="step-num">3</span><div><strong>インバータの放熱・制動抵抗：</strong>周囲の放熱スペースと、急減速時の制動抵抗器が検討されているか？</div></li>
+              <li><span class="step-num">4</span><div><strong>スピコンの制御方式と位置：</strong>メーターアウト制御で、現場で調整しやすい位置にあるか？</div></li>
+              <li class="highlight-step"><span class="step-num">5</span><div><strong>パラメータバックアップ納入：</strong>サーボ・インバータの設定値が納入資料に含まれているか？</div></li>
+            </ul>
+          </div>
+          <div class="visual-right-col">
+            <div class="diagram-box">
+              <svg viewBox="0 0 420 330" width="100%" height="100%">
+                <text x="210" y="20" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">第5章 設計レビュー5大ポイント</text>
+                <rect x="20" y="38" width="380" height="276" rx="10" fill="#F2FBFB" stroke="#009FA8" stroke-width="2"/>
+                <text x="40" y="76" font-size="12.5" font-weight="bold" fill="#1E293B">☑ 1. 電磁弁：シングル / ダブル使い分け</text>
+                <text x="40" y="122" font-size="12.5" font-weight="bold" fill="#DC2626">☑ 2. 垂直軸：落下防止ブレーキ必須</text>
+                <text x="40" y="168" font-size="12.5" font-weight="bold" fill="#1E293B">☑ 3. インバータ：放熱・制動抵抗器</text>
+                <text x="40" y="214" font-size="12.5" font-weight="bold" fill="#1E293B">☑ 4. スピコン：メーターアウト制御</text>
+                <text x="40" y="260" font-size="12.5" font-weight="bold" fill="#007A82">☑ 5. 納入物：パラメータバックアップ</text>
+                <text x="210" y="296" font-size="10.5" fill="#475569" text-anchor="middle">故障交換時にパラメータが無いと再調整で長時間停止！</text>
+              </svg>
+            </div>
+            <div class="photo-slot" data-slide="11" data-filename="12_design_review_drawing.jpg" data-caption="エア回路図とサーボ選定表を確認している設計レビューの写真">
+              <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+              <div class="photo-slot-desc">エア回路図とサーボ選定表を確認している設計レビューの写真</div>
+              <div class="photo-slot-sub">推奨ファイル：12_design_review_drawing.jpg（クリックで画像挿入可）</div>
+            </div>
+          </div>
+        </div>
+        <footer class="slide-footer"><span>第1回 PLC・制御盤入門セミナー（第5章：手足）</span><span>12 / 13</span></footer>
+      </section>
+    </div>
+
+    <!-- スライド 13 -->
+    <div class="slide-scaler" data-index="12">
+      <section class="slide">
+        <header class="slide-header">
+          <div class="slide-header-left">
+            <span class="chapter-badge">第1回セミナー 全体の総まとめ</span>
+            <h2 class="slide-title">【総まとめ】第1回 PLC・制御盤入門セミナー全体総括</h2>
+          </div>
+          <span class="slide-num-badge">13 / 13</span>
+        </header>
+        <div class="slide-body">
+          <div class="content-left">
+            <div class="key-box">
+              <div class="key-box-title">制御盤の中は、人間の体と同じ流れでつながっている！</div>
+              <div class="key-box-text">完璧に暗記する必要はありません。まずは現場で盤を開けたとき、<span class="accent">「今どの臓器（部品）が何をしているか」</span>を思い出してみてください。</div>
+            </div>
+            <ul class="bullet-list" style="gap: 7px;">
+              <li><strong>第1章 心臓・血管：</strong>ELB・スイッチング電源・CP/MCCB・電線（安全とエネルギー供給）</li>
+              <li><strong>第2章 脳：</strong>PLC本体・CPU・I/Oユニット・通信ネットワーク（判断と司令）</li>
+              <li><strong>第3章 神経・動力スイッチ：</strong>リレー・SSR・コンタクタ・サーマル・安全リレー（増幅と遮断）</li>
+              <li><strong>第4章 触覚・目：</strong>操作スイッチ・近接・光電・オートスイッチ・安全センサ（検知）</li>
+              <li><strong>第5章 手足：</strong>エアシリンダ・三相モータ・インバータ・サーボモータ（駆動）</li>
+            </ul>
+          </div>
+          <div class="visual-right-col">
+            <div class="diagram-box">
+              <svg viewBox="0 0 420 330" width="100%" height="100%">
+                <text x="210" y="20" font-size="13" font-weight="bold" fill="#1E293B" text-anchor="middle">全5章のつながり（制御盤＝人体マップ）</text>
+                <rect x="30" y="38" width="360" height="44" rx="8" fill="#E6F6F7" stroke="#009FA8" stroke-width="1.8"/>
+                <text x="210" y="65" font-size="12.5" font-weight="bold" fill="#007A82" text-anchor="middle">① 心臓・血管（電源・電線）</text>
+                <rect x="30" y="92" width="360" height="44" rx="8" fill="#009FA8"/>
+                <text x="210" y="119" font-size="12.5" font-weight="bold" fill="#FFFFFF" text-anchor="middle">② 脳（PLC・ユニット・通信）</text>
+                <rect x="30" y="146" width="360" height="44" rx="8" fill="#FFFBEB" stroke="#D97706" stroke-width="1.8"/>
+                <text x="210" y="173" font-size="12.5" font-weight="bold" fill="#D97706" text-anchor="middle">③ 神経・スイッチ（リレー・コンタクタ）</text>
+                <rect x="30" y="200" width="360" height="44" rx="8" fill="#F8FAFC" stroke="#64748B" stroke-width="1.8"/>
+                <text x="210" y="227" font-size="12.5" font-weight="bold" fill="#1E293B" text-anchor="middle">④ 触覚・目（スイッチ・センサ）</text>
+                <rect x="30" y="254" width="360" height="44" rx="8" fill="#009FA8"/>
+                <text x="210" y="281" font-size="12.5" font-weight="bold" fill="#FFFFFF" text-anchor="middle">⑤ 手足（シリンダ・モータ・サーボ）</text>
+                <text x="210" y="318" font-size="11.5" font-weight="bold" fill="#007A82" text-anchor="middle">ご清聴ありがとうございました！</text>
+              </svg>
+            </div>
+            <div class="photo-slot" data-slide="12" data-filename="13_seminar_complete.jpg" data-caption="制御盤全体の完成写真（全5章の部品が収まった盤内全景）">
+              <span class="photo-slot-badge">📷 実写写真 差し込みスペース</span>
+              <div class="photo-slot-desc">制御盤全体の完成写真（全5章の部品が収まった盤内全景）</div>
+              <div class="photo-slot-sub">推奨ファイル：13_seminar_complete.jpg（クリックで画像挿入可）</div>
+            </div>
+          </div>
+        </div>
+        <footer class="slide-footer"><span>第1回 PLC・制御盤入門セミナー（全5章 完了）</span><span>13 / 13</span></footer>
+      </section>
+    </div>
+
+  </main>
+
+  <!-- 発表者ノート -->
+  <aside class="notes-panel visible" id="notesPanel">
+    <div class="notes-header">🎙 発表者ノート（AIナレーション・講師トーク台本）</div>
+    <div class="notes-text" id="notesText"></div>
+  </aside>
+
+  <!-- 下部ナビゲーション -->
+  <nav class="bottom-nav">
+    <button class="btn" onclick="prevSlide()">← 前へ</button>
+    <span class="page-indicator" id="pageIndicator">1 / 13</span>
+    <button class="btn" onclick="nextSlide()">次へ →</button>
+  </nav>
+
+  <!-- 生成進捗モーダル -->
+  <div class="modal-backdrop" id="exportModal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-title" id="exportModalTitle">ファイルを生成しています...</div>
+      <div class="modal-desc" id="exportModalDesc">全13ページを書き出しています。</div>
+      <div class="progress-bar-bg"><div class="progress-bar-fill" id="exportProgressFill"></div></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toastMsg"></div>
+
+  <script>
+    const speakerNotes = [
+      "第5章は、制御盤の最終章、機械の手足にあたるアクチュエータについて解説します。PLCという脳からの指令を受け取り、実際にモノを押す、持ち上げる、回すといった物理的な仕事を行う部品群です。今回は、空気の力で動くエアシリンダ、一定の速さで回る三相誘導モータ、速度を自在に変えるインバータ、そしてミクロン単位で精密に止まるサーボモータの4つを、基本から選定基準、現場トラブルまで一気通貫で見ていきましょう。",
+      "工場の自動機で最も多く使われているのが、圧縮空気の力で直進運動をするエアシリンダです。PLCからの電気指令を受け、圧縮空気の通り道を切り替えるのが、電磁弁、いわゆるソレノイドバルブです。エアシリンダは、構造がシンプルで安価、押し付ける力も出しやすく、電源が切れても壊れにくいのが大きな強みです。一方、空気は縮む性質があるため、途中位置でピタッと止める精密な位置決めや、完全に一定速度で動かす制御には向いていません。",
+      "電磁弁の図面レビューで必ず確認すべきなのが、シングルとダブルの使い分けです。シングルソレノイドは、電気をオンにしている間だけ前進し、オフや停電になるとバネの力で元の位置へ自動復帰します。安全側へ戻したいクランプやストッパに最適です。一方、ダブルソレノイドは、前進用と後退用の2つのコイルがあり、一度切り替わると電気が切れてもその位置を保持します。停電時や非常停止時にワークを落としたくない保持箇所ではダブルを選びますが、勝手に動き出さないよう、安全設計とセットで検討することが重要です。",
+      "エアシリンダの速度は、電磁弁やシリンダのポートにつけたスピードコントローラ、通称スピコンで調整します。基本は、シリンダから出ていく空気を絞るメーターアウト制御にします。これにより、ピストンがスムーズに動き、動作のギクシャクを防げます。現場で多いトラブルは、エア圧の低下とエア漏れです。コンプレッサーの元圧が下がっていたり、継ぎ手からシューという音がしてエアが漏れていると、シリンダが端まで到達せず、オートスイッチがオンしないため設備が異常停止します。",
+      "コンベアやポンプ、大型ファンを回す力仕事の主役が、三相誘導モータです。制御盤からAC200Vの3本の動力線を受け取り、コンタクタとサーマルリレーを介して回します。構造が非常に頑丈で、安価、メンテナンス性も抜群なため、ただ一定の速さで回し続ける用途に最適です。図面レビューでは、モータの出力容量だけでなく、インバータで動かす場合の耐熱や冷却ファン仕様、さらに海外向け設備なら電圧や周波数が現地の規格に合っているかを確認しましょう。",
+      "三相誘導モータの回転速度を自由に変えたいときに使うのが、インバータです。電源のAC200Vを一度直流に変換し、周波数と電圧を作り直すことで、モータのスピードを滑らかにコントロールします。最大のメリットは、コンベアの速度調整や、起動時のショック軽減、さらにファンやポンプでの大幅な省エネ効果です。ただし、インバータは内部のコンデンサに寿命があり、さらに強力な電磁ノイズを発生させます。制御盤内では放熱スペースを確保し、動力線と信号線をしっかり分離する設計が必須です。",
+      "インバータのトラブルで最も多いのが、過電流や過電圧のエラー停止です。重い荷物を載せたコンベアを急に止めようとすると、モータが発電機になって電気がインバータへ逆流し、過電圧エラーでトリップします。これを防ぐのが、逆流した電気を熱として逃がす制動抵抗器です。また、インバータ本体の冷却ファンがホコリで止まると、熱エラーで突然停止します。年1回の定期清掃と、5年から10年を目安とした計画交換を保全ルールに組み込んでおきましょう。",
+      "ロボットの関節や、精密な組み立て装置で使われるのが、サーボモータです。モータの後ろ側にエンコーダという高精度なセンサが内蔵されており、今どこにいて、どのくらいの速さで回っているかを常にアンプへ報告します。このフィードバック制御により、指定した位置へミクロン単位の精度でピタッと止まり、高速で加減速することができます。その分、価格は三相モータより高くなり、立ち上げ時のパラメータ調整や剛性チューニングが必要になります。",
+      "精密な位置決めでサーボモータと比較されるのが、ステッピングモータです。ステッピングモータは、電気のパルス信号の数だけ決まった角度ずつ回転します。エンコーダを持たないオープンループ制御が基本のため、安価で構造がシンプルです。ただし、無理な負荷がかかって回転が追いつかないと、位置がズレたまま気づかない脱調という現象が起きます。軽い負荷で安価に動かしたい治具にはステッピング、重い負荷や高速動作、絶対に位置ズレさせたくない量産設備にはサーボモータを選定しましょう。",
+      "サーボシステムを導入する際の設計レビュー急所は、3点あります。1つ目は、停電や電源オフのたびに原点復帰が必要かどうか。バッテリー内蔵などのアブソリュート方式を選べば、毎回原点に戻す手間を省けます。2つ目は、ブレーキの有無。上下に動く垂直軸では、停電時に自重で落下しないよう、必ず無励磁作動ブレーキ付きモータを指定します。3つ目は、非常停止時の安全機能。STOという安全トルクオフ機能を使えば、主電源を切らずに安全かつ素早くモータの力を抜くことができます。",
+      "現場でモータやシリンダが動かないときの、一次切り分け手順です。まず、電磁弁なら手動ボタンを直接押して、エアが来ているか、機械が引っかかっていないかを確認します。手動で動くなら電気やPLC側の問題です。モータが動かない場合は、サーマルのトリップ表示、またはインバータやサーボアンプの画面に出ているエラーコードを確認します。特にサーボのエラーコードは、過負荷なのか、エンコーダ断線なのか、原因をピンポイントで教えてくれるため、まずは説明書やネットでコードを調べるのが復旧の最短ルートです。",
+      "第5章の設計レビューで必ず確認すべき5つの項目です。1つ目、停電や非常停止時にワークが落下・飛び出さないよう、電磁弁のシングルとダブルが適切に選ばれているか。2つ目、垂直軸のサーボモータには、必ず落下防止ブレーキが付いているか。3つ目、インバータの周辺に十分な放熱スペースと、制動抵抗器が必要か検討されているか。4つ目、シリンダのスピコンはメーターアウト制御で調整しやすい位置にあるか。5つ目、将来的なメンテナンスのため、サーボやインバータのパラメータバックアップが納入仕様に含まれているかです。",
+      "以上で、第1回PLC・制御盤入門セミナーの全5章が終了です。制御盤の中は、電源と電線という心臓・血管から始まり、PLCという脳、リレーやコンタクタという神経、センサという五感、そして今日学んだシリンダやモータという手足へと、人間の体と同じ流れでつながっています。完璧に暗記する必要はありません。まずは現場で盤を開けたとき、それぞれの役割を思い出してみてください。そしてトラブル時には、どこまで電気が来ていて、どの条件が欠けているのかを冷静に切り分けましょう。皆様の業務が少しでも楽に、そして安全になることを願っています。本日はありがとうございました。"
+    ];
+
+    const uploadedPhotos = new Array(13).fill(null);
+    let targetPhotoSlideIdx = -1;
+    let currentSlide = 0;
+    let showNotes = true;
+
+    const scalers = document.querySelectorAll('.slide-scaler');
+    const slides = document.querySelectorAll('.slide');
+    const totalSlides = slides.length;
+    const stageWrapper = document.getElementById('stageWrapper');
+    const notesPanel = document.getElementById('notesPanel');
+    const notesText = document.getElementById('notesText');
+    const pageIndicator = document.getElementById('pageIndicator');
+    const topPageBadge = document.getElementById('topPageBadge');
+    const tocSelect = document.getElementById('tocSelect');
+    const hiddenPhotoInput = document.getElementById('hiddenPhotoInput');
+
+    function showToast(message) {
+      const toast = document.getElementById('toastMsg');
+      toast.textContent = message;
+      toast.classList.add('show');
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => toast.classList.remove('show'), 4500);
+    }
+
+    document.querySelectorAll('.photo-slot').forEach(slot => {
+      const idx = parseInt(slot.dataset.slide, 10);
+      slot.addEventListener('click', (e) => {
+        if (e.target.classList.contains('photo-clear-btn')) return;
+        targetPhotoSlideIdx = idx;
+        hiddenPhotoInput.value = '';
+        hiddenPhotoInput.click();
+      });
+      slot.addEventListener('dragover', (e) => { e.preventDefault(); slot.style.background = '#E6F6F7'; });
+      slot.addEventListener('dragleave', () => { slot.style.background = ''; });
+      slot.addEventListener('drop', (e) => {
+        e.preventDefault();
+        slot.style.background = '';
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+          loadPhotoIntoSlot(idx, e.dataTransfer.files[0]);
+        }
+      });
+    });
+
+    hiddenPhotoInput.addEventListener('change', (e) => {
+      if (e.target.files && e.target.files[0] && targetPhotoSlideIdx >= 0) {
+        loadPhotoIntoSlot(targetPhotoSlideIdx, e.target.files[0]);
+      }
+    });
+
+    function loadPhotoIntoSlot(slideIdx, file) {
+      if (!file.type.startsWith('image/')) { showToast('画像ファイルを選択してください'); return; }
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        uploadedPhotos[slideIdx] = ev.target.result;
+        renderPhotoSlot(slideIdx);
+        showToast(`スライド ${slideIdx + 1} に画像を差し込みました`);
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearPhotoSlot(slideIdx) {
+      uploadedPhotos[slideIdx] = null;
+      renderPhotoSlot(slideIdx);
+    }
+
+    function renderPhotoSlot(slideIdx) {
+      const slot = document.querySelector(`.photo-slot[data-slide="${slideIdx}"]`);
+      if (!slot) return;
+      const dataUrl = uploadedPhotos[slideIdx];
+      if (dataUrl) {
+        slot.classList.add('has-image');
+        slot.innerHTML = `<img src="${dataUrl}" class="uploaded-photo" alt="${slot.dataset.caption}" /><button type="button" class="photo-clear-btn" onclick="clearPhotoSlot(${slideIdx})">✕ 削除</button>`;
+      } else {
+        slot.classList.remove('has-image');
+        slot.innerHTML = `<span class="photo-slot-badge">📷 実写写真 差し込みスペース</span><div class="photo-slot-desc">${slot.dataset.caption}</div><div class="photo-slot-sub">推奨ファイル：${slot.dataset.filename}（クリックで画像挿入可）</div>`;
+      }
+    }
+
+    function updateSlide() {
+      scalers.forEach((sc, idx) => {
+        sc.style.display = idx === currentSlide ? 'block' : 'none';
+        slides[idx].classList.toggle('active', idx === currentSlide);
+      });
+      const pageText = `${currentSlide + 1} / ${totalSlides}`;
+      pageIndicator.textContent = pageText;
+      topPageBadge.textContent = pageText;
+      tocSelect.value = String(currentSlide);
+      notesText.textContent = speakerNotes[currentSlide] || '';
+      scaleCurrentSlide();
+    }
+
+    function scaleCurrentSlide() {
+      const activeScaler = scalers[currentSlide];
+      if (!activeScaler) return;
+      const scale = Math.min((stageWrapper.clientWidth - 24) / 1280, (stageWrapper.clientHeight - 20) / 720, 1);
+      activeScaler.style.transform = `scale(${scale})`;
+    }
+
+    function jumpToSlide(val) {
+      const idx = parseInt(val, 10);
+      if (!isNaN(idx) && idx >= 0 && idx < totalSlides) { currentSlide = idx; updateSlide(); }
+    }
+    function nextSlide() { if (currentSlide < totalSlides - 1) { currentSlide++; updateSlide(); } }
+    function prevSlide() { if (currentSlide > 0) { currentSlide--; updateSlide(); } }
+
+    function toggleNotes() {
+      showNotes = !showNotes;
+      notesPanel.classList.toggle('visible', showNotes);
+      const btn = document.getElementById('btnNotes');
+      btn.classList.toggle('active', showNotes);
+      btn.textContent = `発表者ノート: ${showNotes ? 'ON' : 'OFF'}`;
+      setTimeout(scaleCurrentSlide, 10);
+    }
+
+    function svgToPngDataUrl(svgElement, outWidth, outHeight) {
+      return new Promise((resolve, reject) => {
+        try {
+          const cloneSvg = svgElement.cloneNode(true);
+          cloneSvg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+          cloneSvg.setAttribute('width', outWidth);
+          cloneSvg.setAttribute('height', outHeight);
+          const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(cloneSvg)], { type: 'image/svg+xml;charset=utf-8' }));
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            canvas.width = outWidth * 2; canvas.height = outHeight * 2;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            URL.revokeObjectURL(url);
+            resolve(canvas.toDataURL('image/png'));
+          };
+          img.onerror = (err) => { URL.revokeObjectURL(url); reject(err); };
+          img.src = url;
+        } catch (err) { reject(err); }
+      });
+    }
+
+    async function exportToPPTX() {
+      if (typeof window.PptxGenJS !== 'function') { showToast('PPTXライブラリ読込エラー'); return; }
+      const modal = document.getElementById('exportModal');
+      modal.classList.add('active');
+      try {
+        const pptx = new window.PptxGenJS();
+        pptx.layout = 'LAYOUT_WIDE';
+        for (let i = 0; i < totalSlides; i++) {
+          document.getElementById('exportModalTitle').textContent = `PPTX生成中... (${i + 1} / ${totalSlides})`;
+          document.getElementById('exportProgressFill').style.width = `${Math.round(((i + 1) / totalSlides) * 100)}%`;
+          await new Promise(r => setTimeout(r, 20));
+          const domSlide = slides[i];
+          const slide = pptx.addSlide();
+          slide.background = { color: 'FFFFFF' };
+          slide.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: 13.333, h: 0.08, fill: { color: '009FA8' } });
+          slide.addText(domSlide.querySelector('.slide-title')?.textContent.trim() || '', { x: 0.45, y: 0.4, w: 11.4, h: 0.5, fontSize: 19, bold: true, color: '1E293B', fontFace: 'Meiryo' });
+          const leftTxt = domSlide.querySelector('.content-left')?.innerText || '';
+          slide.addText(leftTxt, { x: 0.45, y: 1.2, w: 7.4, h: 5.4, fontSize: 12, color: '1E293B', fontFace: 'Meiryo', valign: 'top' });
+          const svgEl = domSlide.querySelector('.diagram-box svg');
+          if (svgEl) {
+            const svgPng = await svgToPngDataUrl(svgEl, 840, 660);
+            slide.addImage({ data: svgPng, x: 8.1, y: 1.22, w: 4.7, h: 3.7 });
+          }
+          if (uploadedPhotos[i]) {
+            slide.addImage({ data: uploadedPhotos[i], x: 8.1, y: 5.08, w: 4.7, h: 1.88, sizing: { type: 'contain', w: 4.7, h: 1.88 } });
+          }
+          if (speakerNotes[i]) slide.addNotes(speakerNotes[i]);
+        }
+        await pptx.writeFile({ fileName: 'PLC_Seminar_Vol1_Ch5_Actuators.pptx' });
+        showToast('PowerPoint (.pptx) を保存しました');
+      } catch (err) {
+        showToast('PPTX生成中にエラーが発生しました');
+      } finally { modal.classList.remove('active'); }
+    }
+
+    async function exportToPDF() {
+      if (typeof window.html2canvas !== 'function' || !window.jspdf || !window.jspdf.jsPDF) { window.print(); return; }
+      const modal = document.getElementById('exportModal');
+      modal.classList.add('active');
+      const sandbox = document.createElement('div');
+      sandbox.style.cssText = 'position:fixed;left:-9999px;top:0;width:1280px;height:720px;background:#FFF;';
+      document.body.appendChild(sandbox);
+      try {
+        const pdf = new window.jspdf.jsPDF({ orientation: 'landscape', unit: 'px', format: [1280, 720], compress: true });
+        for (let i = 0; i < totalSlides; i++) {
+          document.getElementById('exportModalTitle').textContent = `PDF生成中... (${i + 1} / ${totalSlides})`;
+          document.getElementById('exportProgressFill').style.width = `${Math.round(((i + 1) / totalSlides) * 100)}%`;
+          await new Promise(r => setTimeout(r, 20));
+          sandbox.innerHTML = '';
+          const clone = slides[i].cloneNode(true);
+          clone.style.display = 'flex';
+          clone.querySelectorAll('.photo-clear-btn').forEach(el => el.style.display = 'none');
+          sandbox.appendChild(clone);
+          const canvas = await window.html2canvas(clone, { scale: 2, backgroundColor: '#FFFFFF', width: 1280, height: 720 });
+          if (i > 0) pdf.addPage([1280, 720], 'landscape');
+          pdf.addImage(canvas.toDataURL('image/jpeg', 0.94), 'JPEG', 0, 0, 1280, 720);
+        }
+        pdf.save('PLC_Seminar_Vol1_Ch5_Actuators.pdf');
+        showToast('PDFを保存しました');
+      } catch (err) {
+        window.print();
+      } finally {
+        if (sandbox.parentNode) sandbox.parentNode.removeChild(sandbox);
+        modal.classList.remove('active');
+      }
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (document.activeElement === tocSelect) return;
+      if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); nextSlide(); }
+      else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); prevSlide(); }
+    });
+
+    window.addEventListener('resize', scaleCurrentSlide);
+    updateSlide();
+  </script>
+</body>
+</html>
