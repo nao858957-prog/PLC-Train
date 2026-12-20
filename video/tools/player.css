@@ -20,7 +20,7 @@ html, body { margin: 0 !important; padding: 0 !important; width: 1920px !importa
 .v-card { position: absolute; inset: 0; display: none; color: #fff; }
 .v-card .k1 { position: absolute; left: 140px; top: 170px; font-size: 30px; font-weight: 700; color: #5EEAD4; letter-spacing: .08em; }
 .v-card .k2 { position: absolute; left: 140px; top: 230px; font-size: 76px; font-weight: 900; line-height: 1.25; }
-.v-card .k3 { position: absolute; left: 140px; top: 470px; font-size: 34px; font-weight: 500; color: #CBD5E1; line-height: 1.6; }
+.v-card .k3 { position: absolute; left: 140px; top: 470px; max-width: 880px; font-size: 34px; font-weight: 500; color: #CBD5E1; line-height: 1.6; }
 .v-card .k4 { position: absolute; left: 140px; top: 900px; font-size: 22px; color: #94A3B8; line-height: 1.7; }
 .v-card .pill { display: inline-block; padding: 8px 26px; border-radius: 40px; background: #009FA8; color: #fff; font-size: 30px; font-weight: 700; margin-right: 16px; }
 .v-card .art { position: absolute; right: 120px; top: 230px; width: 720px; height: 600px; }
@@ -103,3 +103,4 @@ html, body { margin: 0 !important; padding: 0 !important; width: 1920px !importa
 .seq0, .seq1, .seq2, .seq3, .seq4 { animation: seq 5s ease-in-out infinite; }
 .seq1 { animation-delay: .8s } .seq2 { animation-delay: 1.6s } .seq3 { animation-delay: 2.4s } .seq4 { animation-delay: 3.2s }
 .photo-slot.v-ill { border: none !important; background: transparent !important; padding: 0 !important; overflow: visible !important; }
+.relay-3d-controls { visibility: hidden !important; }

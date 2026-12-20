@@ -37,7 +37,17 @@ async def run(ch, a):
     async with async_playwright() as p:
         b = await p.chromium.launch()
         pg = await b.new_page(viewport={"width": 1920, "height": 1080}, device_scale_factor=1)
-        await pg.route("**/*", lambda r: r.abort() if any(h in r.request.url for h in ["cdnjs", "jsdelivr"]) else r.continue_())
+        three = os.path.join(ROOT, "assets/vendor/three.min.js")   # three.js r128 (MIT) をローカルから供給
+
+        async def route(r):
+            u = r.request.url
+            if "three" in u and u.endswith(".js"):
+                await r.fulfill(path=three, content_type="application/javascript")
+            elif any(h in u for h in ["cdnjs", "jsdelivr"]):
+                await r.abort()
+            else:
+                await r.continue_()
+        await pg.route("**/*", route)
         await pg.goto(f"file://{ROOT}/source/ch{ch}.html", wait_until="load")
         await pg.add_style_tag(path=os.path.join(ROOT, "tools/player.css"))
         await pg.add_script_tag(path=os.path.join(ROOT, "tools/illust.js"))

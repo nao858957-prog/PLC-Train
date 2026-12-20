@@ -38,6 +38,7 @@ pip install pyopenjtalk numpy soundfile playwright
 ./build.sh 2        # パート2だけ
 ```
 
+- 終了画面だけ直したいとき：`python3 tools/fix_endcard.py 2`
 - 確認用の静止画だけを出すとき：`python3 tools/render.py 1 --stills 10,60`
 - 実写写真を入れたい場合は、`tools/illust.js` の各スライドの割り当てを画像表示に差し替えてください
 
@@ -50,6 +51,7 @@ pip install pyopenjtalk numpy soundfile playwright
 | 音声モデル | HTS voice「Mei」 © 名古屋工業大学 | CC BY 3.0（クレジット表示が必要。動画の最後に表示済み） |
 | 辞書 | NAIST Japanese Dictionary | BSD |
 | フォント | Noto Sans JP | SIL Open Font License |
+| 3D表示（第3章のリレー3Dモデル） | three.js r128（`assets/vendor/three.min.js`） | MIT |
 | イラスト・アニメーション | 本動画用に新規作成（外部素材なし） | ― |
 | スライド本体 | 元の社内資料 | ― |
 

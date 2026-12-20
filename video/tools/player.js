@@ -208,6 +208,8 @@
     let i = 0; while (i + 1 < plan.length && plan[i + 1].S.start <= t) i++;
     const P = plan[i], S = P.S, lt = t - S.start;
     show(i); setAnimTime(lt);
+    // 第3章の3Dリレーモデルは、ゆっくり視点を回して立体感を見せる
+    if (typeof camTheta !== 'undefined') camTheta = 0.58 + 0.55 * Math.sin(lt * 0.22);
     els.no.innerHTML = `<b>${i + 1}</b>/ ${plan.length}`;
     // スライド切替のフェード
     const fin = clamp(1 - lt / 0.45, 0, 1), fout = clamp(1 - (S.end - t) / 0.35, 0, 1);
