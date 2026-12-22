@@ -54,6 +54,10 @@ async def run(ch, a):
         await pg.add_script_tag(path=os.path.join(ROOT, "tools/player.js"))
         await pg.evaluate("document.fonts.ready")
         info = await pg.evaluate("([tl, m]) => V.init(tl, m)", [tl, meta])
+        for m in info["missing"]:
+            print("ラベルが見つかりません:", m, flush=True)
+        if a.check:
+            await b.close(); return
         await pg.wait_for_timeout(500)
         cdp = await pg.context.new_cdp_session(pg)
         os.makedirs(os.path.join(ROOT, "build/stills"), exist_ok=True)
@@ -100,4 +104,5 @@ if __name__ == "__main__":
     ap.add_argument("--from", dest="t_from", type=float)
     ap.add_argument("--to", dest="t_to", type=float)
     ap.add_argument("--out")
+    ap.add_argument("--check", action="store_true", help="原稿のラベル指定だけを確認する")
     asyncio.run(run(ap.parse_args().ch, ap.parse_args()))

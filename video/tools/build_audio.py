@@ -10,22 +10,49 @@ from speech import to_speech
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SR = 48000
 VOICE = os.path.join(ROOT, "assets/voice/mei_normal.htsvoice")
-SPEED = 1.05          # 話速
-LEAD_IN = 1.2         # スライド切替後、話し始めるまで
+SPEED = 1.1          # 話速
+LEAD_IN = 0.9         # スライド切替後、話し始めるまで
 GAP = 0.38            # 文と文の間
-TAIL = 1.3            # スライド最後の余韻
-TITLE_DUR = 6.0       # 冒頭タイトルカード
-END_DUR = 7.0         # 最後のクレジットカード
+TAIL = 1.0            # スライド最後の余韻
+TITLE_DUR = 5.0       # 冒頭タイトルカード
+END_DUR = 6.0         # 最後のクレジットカード
 SUB_MAX = 46          # 字幕1画面の最大文字数(目安)
 
+CUE = re.compile(r"^\[([^\]]*)\]\s*")
+
 def parse(path):
+    """原稿ファイルを読む。
+    # スライドN …        スライドの区切り
+    P: テキスト          右側の「ポイント」欄に出す項目（上から1,2,3…）
+    [図] 文             図解の全体を表示
+    [図:ラベル] 文       図解の中で「ラベル」の文字がある枠へズーム
+    [絵] / [絵:ラベル]   機器イラストを表示／ズーム
+    [#2] 文             ポイント2を強調（[図:ラベル #2] のように併記可）
+    指示のない文は、直前の表示を引き継ぐ。
+    """
     slides = []
     for line in open(path, encoding="utf-8"):
         line = line.strip()
         if line.startswith("#"):
-            slides.append([])
+            slides.append({"points": [], "sents": []})
+        elif line.startswith("P:"):
+            slides[-1]["points"].append(line[2:].strip())
         elif line:
-            slides[-1].append(line)
+            cue = {}
+            m = CUE.match(line)
+            if m:
+                line = line[m.end():]
+                body = m.group(1)
+                pm = re.search(r"#(\d+)\s*$", body)
+                if pm:
+                    cue["point"] = int(pm.group(1)); body = body[:pm.start()]
+                body = body.strip()
+                if body:
+                    v, _, lab = body.partition(":")
+                    cue["view"] = {"図": "d", "絵": "i"}[v.strip()]
+                    if lab.strip():
+                        cue["label"] = lab.strip()
+            slides[-1]["sents"].append((line, cue))
     return slides
 
 def split_sub(text):
@@ -61,11 +88,12 @@ def main(chs):
         audio = [np.zeros(int(TITLE_DUR * SR), np.float32)]
         t = TITLE_DUR
         tl = {"chapter": ch, "title": {"start": 0, "end": TITLE_DUR}, "slides": []}
-        for si, sents in enumerate(slides):
+        for si, sl in enumerate(slides):
+            sents = sl["sents"]
             s0 = t
             audio.append(np.zeros(int(LEAD_IN * SR), np.float32)); t += LEAD_IN
             items = []
-            for k, text in enumerate(sents):
+            for k, (text, cue) in enumerate(sents):
                 lab = pyopenjtalk.extract_fullcontext(to_speech(text))
                 w = eng.synthesize(lab).astype(np.float32) / 32768.0
                 eng.refresh()
@@ -75,11 +103,11 @@ def main(chs):
                 for c, wv in zip(chunks, ws):
                     subs.append({"text": c, "start": round(t + d * acc / tot, 3), "end": round(t + d * (acc + wv) / tot, 3)})
                     acc += wv
-                items.append({"text": text, "start": round(t, 3), "end": round(t + d, 3), "subs": subs})
+                items.append({"text": text, "cue": cue, "start": round(t, 3), "end": round(t + d, 3), "subs": subs})
                 audio.append(w); t += d
                 g = GAP if k < len(sents) - 1 else TAIL
                 audio.append(np.zeros(int(g * SR), np.float32)); t += g
-            tl["slides"].append({"index": si, "start": round(s0, 3), "end": round(t, 3), "sentences": items})
+            tl["slides"].append({"index": si, "start": round(s0, 3), "end": round(t, 3), "points": sl["points"], "sentences": items})
             print(f"ch{ch} slide{si+1}: {t - s0:.1f}s", flush=True)
         audio.append(np.zeros(int(END_DUR * SR), np.float32))
         tl["end"] = {"start": round(t, 3), "end": round(t + END_DUR, 3)}
