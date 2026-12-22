@@ -44,7 +44,7 @@ P: スキャン：入力→演算→出力を繰り返す   ← 右側の「ポ�
 作り直すには、次を実行します（Linux。Python 3、ffmpeg、Chromium（Playwright）が必要）。
 
 ```bash
-pip install pyopenjtalk numpy soundfile playwright
+pip install pyopenjtalk numpy soundfile playwright kokoro-onnx "misaki[ja]"
 ./build.sh          # 全パート
 ./build.sh 2        # パート2だけ
 ```
@@ -59,14 +59,12 @@ pip install pyopenjtalk numpy soundfile playwright
 
 | 要素 | 使用したもの | ライセンス |
 |---|---|---|
-| 音声合成エンジン | Open JTalk（pyopenjtalk） | 修正BSD / MIT |
-| 音声モデル | HTS voice「Mei」 © 名古屋工業大学 | CC BY 3.0（クレジット表示が必要。動画の最後に表示済み） |
-| 辞書 | NAIST Japanese Dictionary | BSD |
+| 音声合成 | Kokoro-82M（声：jm_kumo）、kokoro-onnx | Apache License 2.0 / MIT |
+| 読み変換 | Open JTalk（pyopenjtalk）＋NAIST辞書、misaki、UniDic-lite | 修正BSD・BSD / MIT / BSD・MIT |
 | フォント | Noto Sans JP | SIL Open Font License |
 | 3D表示（第3章のリレー3Dモデル） | three.js r128（`assets/vendor/three.min.js`） | MIT |
 | イラスト・アニメーション | 本動画用に新規作成（外部素材なし） | ― |
 | スライド本体 | 元の社内資料 | ― |
 
-CC BY 3.0 の条件は、クレジット表示「ナレーション音声：Open JTalk + HTS voice "Mei"（© Nagoya Institute of Technology, CC BY 3.0）」です。
-各動画の終了画面に表示しています。動画を編集して使うときも、この表示は残してください。
-音声モデルのライセンス文は `assets/voice/COPYRIGHT.txt` にあります。
+音声モデルにクレジット表示の義務はありませんが、各動画の終了画面に使用ソフトを記載しています。
+音声モデル（約350MB）はGitHubに置けないため、`build.sh` の実行時に自動でダウンロードします。

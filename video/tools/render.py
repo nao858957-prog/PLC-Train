@@ -10,8 +10,8 @@ from playwright.async_api import async_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FPS = 24
 SERIES = "PLC・制御盤入門セミナー 第1回"
-CREDIT = ("ナレーション音声：Open JTalk ＋ HTS voice「Mei」"
-          "（© 名古屋工業大学, CC BY 3.0）<br>イラスト・アニメーション：本動画用に作成")
+CREDIT = ("ナレーション音声：Kokoro-82M（hexgrad, Apache License 2.0）／読み変換：Open JTalk・misaki"
+          "<br>イラスト・アニメーション：本動画用に作成")
 META = {
     1: dict(part="パート 1 / 5", zone=0, title="導入 ＆ 第1章<br>心臓・血管（電源・電線）",
             subtitle="制御盤の全体像 ／ 漏電ブレーカー ／ スイッチング電源<br>サーキットプロテクタ ／ 電線",

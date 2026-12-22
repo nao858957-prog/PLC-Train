@@ -3,14 +3,14 @@
 """
 import sys, os, re, json
 import numpy as np, soundfile as sf, pyopenjtalk
-from pyopenjtalk.htsengine import HTSEngine
 sys.path.insert(0, os.path.dirname(__file__))
 from speech import to_speech
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SR = 48000
-VOICE = os.path.join(ROOT, "assets/voice/mei_normal.htsvoice")
-SPEED = 1.1          # 話速
+SR = 24000
+KOKORO_DIR = os.path.join(ROOT, "assets/kokoro")   # build.sh が自動ダウンロード
+VOICE = "jm_kumo"     # Kokoro の日本語・男性の声
+SPEED = 1.05          # 話速
 LEAD_IN = 0.9         # スライド切替後、話し始めるまで
 GAP = 0.38            # 文と文の間
 TAIL = 1.0            # スライド最後の余韻
@@ -79,9 +79,23 @@ def weight(t):
     k = pyopenjtalk.g2p(to_speech(t), kana=True)
     return max(1, len(re.sub(r"[、。！？\s]", "", k)))
 
+class Voice:
+    """Kokoro で読み上げる。読みは Open JTalk の辞書＋speech.py の読み替えでカタカナにしてから渡す。"""
+    def __init__(self):
+        from kokoro_onnx import Kokoro
+        from misaki import ja
+        self.k = Kokoro(os.path.join(KOKORO_DIR, "kokoro-v1.0.onnx"), os.path.join(KOKORO_DIR, "voices-v1.0.bin"))
+        self.g2p = ja.JAG2P()
+    def say(self, text):
+        kana = pyopenjtalk.g2p(to_speech(text), kana=True)
+        ph = self.g2p(kana)
+        ph = ph[0] if isinstance(ph, tuple) else ph
+        w, sr = self.k.create(ph, voice=VOICE, speed=SPEED, lang="ja", is_phonemes=True)
+        assert sr == SR
+        return np.asarray(w, np.float32)
+
 def main(chs):
-    eng = HTSEngine(VOICE.encode())
-    eng.set_speed(SPEED)
+    eng = Voice()
     os.makedirs(os.path.join(ROOT, "build"), exist_ok=True)
     for ch in chs:
         slides = parse(os.path.join(ROOT, f"narration/ch{ch}.txt"))
@@ -94,9 +108,7 @@ def main(chs):
             audio.append(np.zeros(int(LEAD_IN * SR), np.float32)); t += LEAD_IN
             items = []
             for k, (text, cue) in enumerate(sents):
-                lab = pyopenjtalk.extract_fullcontext(to_speech(text))
-                w = eng.synthesize(lab).astype(np.float32) / 32768.0
-                eng.refresh()
+                w = eng.say(text)
                 d = len(w) / SR
                 chunks = split_sub(text)
                 ws = [weight(c) for c in chunks]; tot = sum(ws); acc = 0.0; subs = []

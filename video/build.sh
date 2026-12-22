@@ -2,7 +2,12 @@
 # 全5本を作り直す: 音声生成 → 動画書き出し → output/ へコピー
 set -e
 cd "$(dirname "$0")"
-python3 tools/build_audio.py "$@"
+# 音声モデル（Kokoro-82M, Apache-2.0）がなければダウンロード
+mkdir -p assets/kokoro
+for f in kokoro-v1.0.onnx voices-v1.0.bin; do
+  [ -f assets/kokoro/$f ] || curl -sSL -o assets/kokoro/$f https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/$f
+done
+[ "$SKIP_AUDIO" = 1 ] || python3 tools/build_audio.py "$@"
 CHS=${@:-1 2 3 4 5}
 mkdir -p ../output
 for c in $CHS; do python3 tools/render.py $c > build/render_ch$c.log 2>&1 & 
