@@ -28,8 +28,7 @@ function partPage(P) {
   });
   return h('div', { class: 'sem' },
     h('div', { class: 'sem-hero', style: { borderLeftColor: P.color } },
-      h('div', {}, h('div', { class: 'note' }, `講習 第1回・パート${idx + 1}　制御盤の「${P.role}」`), h('h2', {}, `${P.id}　${P.title}`), h('p', { html: P.lead })),
-      h('a', { class: 'btn primary', href: P.video, target: '_blank', rel: 'noopener', title: 'GitHubの動画ファイルを開きます' }, `▶ 解説動画（約${P.min}分）`)),
+      h('div', {}, h('div', { class: 'note' }, `講習 第1回・パート${idx + 1}　制御盤の「${P.role}」`), h('h2', {}, `${P.id}　${P.title}`), h('p', { html: P.lead }))),
     h('div', { class: 'sem-grid' }, ...P.topics.map((t) => h('section', { class: 'sem-card' },
       h('h3', {}, t.t),
       h('ul', {}, ...t.pts.map((x) => h('li', { html: x }))),

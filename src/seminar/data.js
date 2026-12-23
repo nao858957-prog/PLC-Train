@@ -1,13 +1,11 @@
 // 講習「PLC・制御盤入門セミナー 第1回」（全5パート）の要点と、実習への対応づけ。
-// 元：動画ブランチの video/narration/ch1〜5.txt。内容を直すときはこのファイルだけ編集すればよい。
-const VIDEO_BASE = 'https://github.com/nao858957-prog/PLC-Train/blob/claude/focused-goldberg-6vn16u/output/';
-const video = (name) => VIDEO_BASE + encodeURIComponent(name);
+// 内容を直すときはこのファイルだけ編集すればよい。
 
 // topics: t=機器, comps=3Dの機器ID, pts=仕組みと選定, check=図面・仕様書チェック, field=現場の切り分け
 export const PARTS = [
   {
-    id: 'S-1', area: '電源・電線', body: '🫀', role: '心臓・血管', color: '#e53935', min: 12,
-    title: '心臓・血管：電源と電線', video: video('PLC入門_第1回_パート1_導入と第1章_電源・電線.mp4'),
+    id: 'S-1', area: '電源・電線', body: '🫀', role: '心臓・血管', color: '#e53935',
+    title: '心臓・血管：電源と電線',
     comps: ['elb', 'cp1', 'cp2', 'cp3', 'nf', 'ps', 'f1', 'duct', 'pe', 'tb1', 'tb2'],
     lead: '工場のAC200Vを、安全に、使いやすい形（DC24V）にして各機器へ届けるエリア。電気は盤の<b>左上から右下</b>へ流れます。',
     topics: [
@@ -24,8 +22,8 @@ export const PARTS = [
     ],
   },
   {
-    id: 'S-2', area: 'PLC', body: '🧠', role: '脳', color: '#1e63d6', min: 12,
-    title: '脳：PLC本体と各種ユニット', video: video('PLC入門_第1回_パート2_第2章_PLC本体・各種ユニット.mp4'),
+    id: 'S-2', area: 'PLC', body: '🧠', role: '脳', color: '#1e63d6',
+    title: '脳：PLC本体と各種ユニット',
     comps: ['plcpsu', 'cpu', 'plcin', 'plcout'],
     lead: 'センサの信号を受け取り、プログラムで判断して指令を出すエリア。',
     topics: [
@@ -41,8 +39,8 @@ export const PARTS = [
     ],
   },
   {
-    id: 'S-3', area: 'リレー・サーマル', body: '⚡', role: '神経・動力スイッチ', color: '#8e44ad', min: 11.5,
-    title: '神経：リレー・コンタクタ・サーマル', video: video('PLC入門_第1回_パート3_第3章_リレー・コンタクタ・サーマル.mp4'),
+    id: 'S-3', area: 'リレー・サーマル', body: '⚡', role: '神経・動力スイッチ', color: '#8e44ad',
+    title: '神経：リレー・コンタクタ・サーマル',
     comps: ['cr1', 'cr2', 'mc', 'thr'],
     lead: 'PLCの弱い指令（DC24V・0.1A程度）で、大きな電気を入り切りする中継役。',
     topics: [
@@ -59,8 +57,8 @@ export const PARTS = [
     ],
   },
   {
-    id: 'S-4', area: 'スイッチ・センサ', body: '👁️', role: '目・触覚', color: '#f39c12', min: 11.5,
-    title: '目と触覚：スイッチ・センサ', video: video('PLC入門_第1回_パート4_第4章_スイッチ・センサ.mp4'),
+    id: 'S-4', area: 'スイッチ・センサ', body: '👁️', role: '目・触覚', color: '#f39c12',
+    title: '目と触覚：スイッチ・センサ',
     comps: ['opbox', 'ph1', 'ph2'],
     lead: '停止トラブルの多くはここで起きます。油・切り粉・振動に直接さらされているためです。',
     topics: [
@@ -77,8 +75,8 @@ export const PARTS = [
     ],
   },
   {
-    id: 'S-5', area: 'アクチュエータ', body: '💪', role: '手足', color: '#1b9e5a', min: 9,
-    title: '手足：シリンダ・モータ・インバータ・サーボ', video: video('PLC入門_第1回_パート5_第5章_シリンダ・モータ・インバータ・サーボ.mp4'),
+    id: 'S-5', area: 'アクチュエータ', body: '💪', role: '手足', color: '#1b9e5a',
+    title: '手足：シリンダ・モータ・インバータ・サーボ',
     comps: ['cyl', 'sol', 'frl', 'inv', 'motor', 'conv', 'pump'],
     lead: 'PLCの指令で、実際に機械を動かすエリア。',
     topics: [
