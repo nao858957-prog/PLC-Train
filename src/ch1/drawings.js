@@ -5,7 +5,7 @@ import { TP } from './hw.js';
 
 // 物理的に同じ線（同電位）なのに TP の node 名が別のもの
 const ALIAS = { MCA1: 'THR96', MCA2: 'L21' };
-const nodeKey = (n) => ALIAS[n] || n;
+export const nodeKey = (n) => ALIAS[n] || n;
 
 export const NODE_DESC = {
   R0: '受電 AC200V 3φ（ELB一次側）。ELBを切っても電気が来ている', R1: 'ELB二次側の母線 R1・S1・T1',
@@ -17,7 +17,7 @@ export const NODE_DESC = {
   STF: 'インバータ運転指令（STF）。CR1の接点でSDとつなぐ', SD: 'インバータ制御端子の共通（SD）', PE: '接地（アース）',
 };
 const IO_NAME = { X0: '運転PB', X1: '停止PB（b接点）', X2: '非常停止（b接点）', X3: '到着センサPH1', X4: '前進端SW1', X5: '後退端SW2', X6: 'インバータ異常', X7: 'ポンプ過負荷（THR）', X8: '自動/手動SS', X9: 'リセットPB', XA: '投入センサPH2', Y20: 'CR1（コンベア運転）', Y21: '電磁弁SOL1（シリンダ前進）', Y22: '運転灯', Y23: '異常灯', Y24: 'CR2（ポンプ）', Y25: 'ブザー' };
-const descOf = (n) => NODE_DESC[n] || (IO_NAME[n] ? `${n}：${IO_NAME[n]} の信号線` : '');
+export const descOf = (n) => NODE_DESC[n] || (IO_NAME[n] ? `${n}：${IO_NAME[n]} の信号線` : '');
 
 // ---- 図面データ ----
 // item: k=種類, n=この部品の左側の線の線番, tp=テスト端子ID, label/sub=表記

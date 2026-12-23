@@ -15,7 +15,7 @@ export class MachineView {
   }
 
   resize() {
-    const W = 440, H = 230, dpr = window.devicePixelRatio || 1;
+    const W = 440, H = 286, dpr = window.devicePixelRatio || 1;
     this.canvas.width = W * dpr; this.canvas.height = H * dpr;
     this.canvas.style.width = '100%';
     this.canvas.style.aspectRatio = `${W}/${H}`;

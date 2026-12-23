@@ -26,6 +26,7 @@ export const DEFAULT_COMMENTS = Object.fromEntries(IO_LIST.map(([d, n]) => [d, n
 export const FAULTS = {
   startFail: '運転PBの接点不良（X0が入らない）',
   stopWireBreak: '停止PBの配線外れ（X1が常にOFF）',
+  x1Flick: '停止PBの端子緩み（X1がときどき一瞬だけ切れる）',
   estopWireBreak: '非常停止の配線外れ（X2が常にOFF）',
   ph1Dirty: '到着センサPH1のレンズ汚れ（X3が入らない）',
   ph1Stuck: '到着センサPH1の光軸ズレ（X3が入りっぱなし）',
@@ -148,7 +149,7 @@ export class SimpleWiring {
     const m = this.m, f = this.faults, s = m.sensors();
     return {
       X0: m.btn.start && !f.startFail,
-      X1: !m.btn.stop && !f.stopWireBreak,
+      X1: !m.btn.stop && !f.stopWireBreak && !(f.x1Flick && m.time > 0 && (m.time % 5.3) < 0.01),   // 約5秒ごとに1スキャンだけ途切れる
       X2: !m.btn.estop && !f.estopWireBreak,
       X3: f.ph1Stuck ? true : (s.ph1 && !f.ph1Dirty),
       X4: s.fwd && !f.sw4Shift,

@@ -4,9 +4,11 @@ import { LadderEditor } from './editor/editor.js';
 import { EDITOR_LESSONS, runLessonSpec } from './lessons/editorLessons.js';
 import { mountLessonPanel } from './lessons/lessonPanel.js';
 import { CH1_LESSONS, mountCh1 } from './ch1/ch1page.js';
+import { mountSeminar, SEMINAR_LESSONS, bodyMap } from './seminar/page.js';
 import { mountEstimate } from './estimate/estimate.js';
 
 const CHAPTERS = [
+  { ch: 0, title: '座学：制御盤の5つのエリア', sub: '講習「PLC・制御盤入門セミナー 第1回」の要点。図面・仕様書のチェックと、止まったときの切り分けの土台を作る', icon: '🎓', lessons: SEMINAR_LESSONS, link: (id) => '#/seminar/' + id },
   { ch: 1, title: '制御盤の中身とトラブル', sub: '電源・PLC・リレー・インバータ・センサ…3Dの制御盤と装置で、機器の役割とテスターの使い方、よくある故障を学ぶ', icon: '🗄️', lessons: CH1_LESSONS.map((l) => [l.id, l.title]), link: (id) => '#/ch1/' + id },
   { ch: 2, title: 'PLCとの接続とプログラム書込', sub: 'USB/Ethernet接続、変換、PLC書込、RUN/STOP、照合と読出', icon: '🔌' },
   { ch: 3, title: 'モニタの見方', sub: '回路モニタ、タイマの現在値、デバイス一括モニタ、現在値変更', icon: '👁️' },
@@ -17,6 +19,13 @@ const CHAPTERS = [
 ];
 for (const c of CHAPTERS) if (!c.lessons) { c.lessons = EDITOR_LESSONS.filter((l) => l.ch === c.ch).map((l) => [l.id, l.title]); c.link = (id) => '#/lesson/' + id; }
 
+// 学ぶ順番（座学 → 実物を触る → ラダー → 現場対応 → 見積）
+const STAGES = [
+  { n: 1, t: '知る・触る', d: '講習の要点をつかみ、3Dの制御盤で実物を確かめる', chs: [0, 1] },
+  { n: 2, t: 'つなぐ・読む・組む', d: 'PLCに接続し、モニタとラダーを使えるようになる', chs: [2, 3, 4] },
+  { n: 3, t: '現場で使う', d: '止まった設備の原因を追う。メーカーの見積・仕様を判断する', chs: [5, 6, 7] },
+];
+
 const app = document.getElementById('app');
 let current = null;
 
@@ -25,6 +34,7 @@ function header() {
     h('a', { href: '#/', class: 'brand' }, h('span', { class: 'logo' }, '⚙'), ' PLCトレーニング・シミュレーター'),
     h('nav', {},
       h('a', { href: '#/' }, 'カリキュラム'),
+      h('a', { href: '#/seminar/S-1' }, '座学'),
       h('a', { href: '#/ch1/1-1' }, '3D制御盤'),
       h('a', { href: '#/editor' }, 'ラダーエディタ（自由演習）'),
       h('a', { href: '#/estimate/7-3' }, '見積ツール')));
@@ -42,17 +52,24 @@ function home() {
         h('h1', {}, 'PLCを「現場で使える」ようになる'),
         h('p', {}, '制御盤のハードウェアから、PLCとの接続・書込・モニタ、ラダーの組み方、トラブル対応、そしてソフト費用の見積もりまで。生産技術者のための段階的なトレーニングです。'),
         h('div', { class: 'hero-btns' },
-          nextId ? h('a', { class: 'btn primary big', href: nextCh.link(nextId) }, done ? `続きから（${nextId}）` : '第1章からはじめる') : h('span', { class: 'badge ok' }, '全レッスン修了！'),
+          nextId ? h('a', { class: 'btn primary big', href: nextCh.link(nextId) }, done ? `続きから（${nextId}）` : '座学からはじめる') : h('span', { class: 'badge ok' }, '全レッスン修了！'),
           h('a', { class: 'btn big', href: '#/editor' }, 'ラダーエディタを開く'))),
       h('div', { class: 'progress-ring' }, h('div', { class: 'pr-num' }, `${done}/${all.length}`), h('div', {}, 'レッスン修了'),
         h('div', { class: 'pr-bar' }, h('div', { style: { width: (done / all.length * 100) + '%' } })))),
-    h('section', { class: 'chapters' }, ...CHAPTERS.map((c) => {
-      const cd = c.lessons.filter(([id]) => p[id]).length;
-      return h('div', { class: 'ch-card' + (cd === c.lessons.length ? ' complete' : '') },
-        h('div', { class: 'ch-head' }, h('span', { class: 'ch-icon' }, c.icon), h('div', {}, h('div', { class: 'ch-no' }, `第${c.ch}章`), h('div', { class: 'ch-title' }, c.title)), h('span', { class: 'ch-count' }, `${cd}/${c.lessons.length}`)),
-        h('p', { class: 'ch-sub' }, c.sub),
-        h('ul', { class: 'ch-lessons' }, ...c.lessons.map(([id, t]) => h('li', { class: p[id] ? 'done' : '' }, h('a', { href: c.link(id) }, h('span', { class: 'lid' }, id), t)))));
-    })),
+    h('section', { class: 'path-sec' }, h('h2', {}, '制御盤の5つのエリア'), bodyMap()),
+    ...STAGES.map((st) => h('section', { class: 'stage' },
+      h('div', { class: 'stage-h' }, h('span', { class: 'stage-n' }, st.n), h('div', {}, h('b', {}, st.t), h('small', {}, st.d))),
+      h('div', { class: 'chapters' }, ...st.chs.map((no) => {
+        const c = CHAPTERS.find((x) => x.ch === no);
+        const cd = c.lessons.filter(([id]) => p[id]).length;
+        const li = ([id, t]) => h('li', { class: p[id] ? 'done' : '' }, h('a', { href: c.link(id) }, h('span', { class: 'lid' }, id), t));
+        // 第1章は数が多いので「実習」と「トラブル演習」に分ける
+        const groups = no === 1 ? [['基礎と実習', c.lessons.filter(([, t]) => !/トラブル/.test(t))], ['トラブル演習', c.lessons.filter(([, t]) => /トラブル/.test(t)).map(([id, t]) => [id, t.replace(/^トラブル演習：/, '')])]] : [[null, c.lessons]];
+        return h('div', { class: 'ch-card' + (cd === c.lessons.length ? ' complete' : '') + (no === 1 ? ' wide' : '') },
+          h('div', { class: 'ch-head' }, h('span', { class: 'ch-icon' }, c.icon), h('div', {}, h('div', { class: 'ch-no' }, c.ch ? `第${c.ch}章` : '講習'), h('div', { class: 'ch-title' }, c.title)), h('span', { class: 'ch-count' }, `${cd}/${c.lessons.length}`)),
+          h('p', { class: 'ch-sub' }, c.sub),
+          h('div', { class: 'ch-groups' }, ...groups.map(([g, ls]) => h('div', {}, g ? h('div', { class: 'ch-g' }, g) : null, h('ul', { class: 'ch-lessons' }, ...ls.map(li))))));
+      })))),
     h('section', { class: 'howto' },
       h('h2', {}, 'このシミュレーターについて'),
       h('ul', {},
@@ -124,7 +141,7 @@ function render() {
   if (parts[0] === 'ch1') {
     document.body.className = 'full';
     const wrap = h('div', { class: 'page-full' }); app.appendChild(wrap);
-    current = mountCh1(wrap, parts[1], (hs) => { location.hash = hs; });
+    current = mountCh1(wrap, parts[1], (hs) => { location.hash = hs; }, parts[2]);
   } else if (parts[0] === 'lesson') {
     document.body.className = 'full';
     current = editorLesson(parts[1]);
@@ -132,6 +149,9 @@ function render() {
   } else if (parts[0] === 'editor') {
     document.body.className = 'full';
     current = freeEditor();
+  } else if (parts[0] === 'seminar') {
+    const wrap = h('div', { class: 'page-doc' }); app.appendChild(wrap);
+    current = mountSeminar(wrap, parts[1] || 'S-1');
   } else if (parts[0] === 'estimate') {
     const wrap = h('div', { class: 'page-doc' }); app.appendChild(wrap);
     current = mountEstimate(wrap, parts[1]);

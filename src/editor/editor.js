@@ -5,7 +5,9 @@ import { parseInstr, cellText, INSTR_LIST, P_OK } from '../plc/instr.js';
 import { FN_DEFS } from '../plc/plc.js';
 import { Machine, SimpleWiring, DEFAULT_COMMENTS } from '../sim/machine.js';
 import { MachineView } from '../sim/machineView.js';
-import { OnlineState, PlcUnitView, openConnDialog, writeToPLC, readFromPLC, verifyWithPLC, remoteOp, onlineChange, backupPLC, restorePLC } from './online.js';
+import { OnlineState, PlcUnitView, openConnDialog, writeToPLC, readFromPLC, verifyWithPLC, remoteOp, onlineChange, backupPLC, restorePLC, openDiag } from './online.js';
+import { icon } from './icons.js';
+import { Trace, openTrace } from './trace.js';
 import { openDevMon, openCurChange, openSearch, openComments, openCrossRef } from './tools.js';
 
 const CW0 = 84, RH = 58, GUT = 54, TOP = 6;
@@ -26,6 +28,7 @@ export class LadderEditor {
     this.events = new Set();
     this.listeners = [];
 
+    this.hist = []; this.devMem = null; this.trace = new Trace();
     this.machine = new Machine();
     this.wiring = new SimpleWiring(this.machine);
     this.online = new OnlineState(opts.onlineInit);
@@ -41,12 +44,15 @@ export class LadderEditor {
     cancelAnimationFrame(this.raf);
     this.destroyed = true;
     document.querySelectorAll('.win, .modal-bg').forEach((w) => w.remove());
+    document.removeEventListener('keydown', this._onDocKey);
     window.removeEventListener('resize', this._onResize);
     window.removeEventListener('mouseup', this._onUp);
     document.querySelectorAll('.in-box').forEach((b) => b.remove());
   }
 
-  emit(ev) { this.events.add(ev); this.listeners.forEach((f) => f(ev)); }
+  emit(ev) {
+    if (/^(write|read|remoteRun|remoteStop|remoteReset|onlineChange|cpuReplace|restore|switch:.*)$/.test(ev)) this.hist.push({ t: new Date().toLocaleTimeString('ja-JP'), ev });
+    this.events.add(ev); this.listeners.forEach((f) => f(ev)); }
 
   // ---------- 画面構築 ----------
   build(container) {
@@ -62,6 +68,8 @@ export class LadderEditor {
     this.lessonPane = h('div', { class: 'ed-lesson hidden' });
     main.appendChild(this.lessonPane);
 
+    this.nav = this.buildNav();
+    main.appendChild(this.nav);
     const side = h('div', { class: 'ed-side' });
     const center = h('div', { class: 'ed-center' });
     this.tabTitle = h('div', { class: 'ed-tab' });
@@ -84,6 +92,14 @@ export class LadderEditor {
     root.appendChild(this.status);
 
     this.wrap.addEventListener('keydown', (e) => this.onKey(e));
+    // ダイアログを閉じた直後など、フォーカスがどこにもないときもショートカットを効かせる
+    this._onDocKey = (e) => {
+      const a = document.activeElement;
+      if ((a && a !== document.body && a.tagName !== 'BUTTON') || document.querySelector('.win.modal, .modal-bg, .in-box')) return;
+      if (a && a.tagName === 'BUTTON' && !/^F\d+$/.test(e.key)) return;
+      this.wrap.focus(); this.onKey(e);
+    };
+    document.addEventListener('keydown', this._onDocKey);
     this.canvas.addEventListener('mousedown', (e) => this.onMouse(e));
     this.canvas.addEventListener('mousemove', (e) => this.onMouseMove(e));
     this._onUp = () => { this.dragging = false; };
@@ -97,21 +113,21 @@ export class LadderEditor {
   buildMenu() {
     const menus = [
       ['プロジェクト', [
-        ['新規作成', () => this.newProject()],
+        ['新規作成', () => this.newProject()], '-',
         ['ファイルに保存（エクスポート）', () => this.exportFile()],
         ['ファイルから開く（インポート）', () => this.importFile()],
       ]],
       ['編集', [
         ['元に戻す  Ctrl+Z', () => this.doUndo()],
-        ['やり直し  Ctrl+Y', () => this.doRedo()],
+        ['やり直し  Ctrl+Y', () => this.doRedo()], '-',
         ['行挿入  Shift+Insert', () => this.insertRow()],
-        ['行削除  Shift+Delete', () => this.deleteRow()],
+        ['行削除  Shift+Delete', () => this.deleteRow()], '-',
         ['罫線入力モード（マウスでなぞる）  F10', () => this.setLineMode('draw')],
-        ['罫線削除モード（マウスでなぞる）  Alt+F9', () => this.setLineMode('erase')],
+        ['罫線削除モード（マウスでなぞる）  Alt+F9', () => this.setLineMode('erase')], '-',
         ['書込モード  F2', () => this.setMode('write')],
         ['読出モード  Shift+F2', () => this.setMode('read')],
       ]],
-      ['検索', [
+      ['検索/置換', [
         ['デバイス検索  Ctrl+F', () => openSearch(this)],
         ['クロスリファレンス', () => openCrossRef(this)],
       ]],
@@ -121,32 +137,39 @@ export class LadderEditor {
       ]],
       ['表示', [
         ['コメント表示 切替  Ctrl+F5', () => { this.showComments = !this.showComments; }],
-        ['デバイスコメント編集', () => openComments(this)],
+        ['デバイスコメント編集', () => openComments(this)], '-',
+        ['ナビゲーションウィンドウ', () => this.toggleNav()],
       ]],
       ['オンライン', [
-        ['接続先指定', () => openConnDialog(this)],
-        ['PLC書込', () => writeToPLC(this)],
-        ['PLC読出', () => readFromPLC(this)],
-        ['PLCとの照合', () => verifyWithPLC(this)],
-        ['PLCバックアップ（デバイスメモリ含む一括読出）', () => backupPLC(this)],
-        ['PLCリストア（バックアップから書き戻し）', () => restorePLC(this)],
-        ['リモート操作（RUN/STOP）', () => remoteOp(this)],
-        ['モニタ開始  F3', () => this.startMonitor()],
-        ['モニタ停止  Ctrl+F3', () => this.setMode('write')],
-      ]],
-      ['ヘルプ', [
-        ['命令一覧（使える命令と書き方）', () => openInstrList(this)],
-        ['キー操作一覧', () => openKeyHelp()],
+        ['接続先指定...', () => openConnDialog(this), 'conn'], '-',
+        ['PLC読出...', () => readFromPLC(this), 'read'],
+        ['PLC書込...', () => writeToPLC(this), 'write'],
+        ['PLC照合...', () => verifyWithPLC(this), 'verify'],
+        ['リモート操作（RUN/STOP）...', () => remoteOp(this), 'cpu'], '-',
+        ['PLCバックアップ（デバイスメモリ含む一括読出）...', () => backupPLC(this), 'backup'],
+        ['PLCリストア（バックアップから書き戻し）...', () => restorePLC(this), 'restore'], '-',
+        ['モニタ開始  F3', () => this.startMonitor(), 'mon'],
+        ['モニタ停止  Ctrl+F3', () => this.setMode('write'), 'monstop'],
+        ['デバイス一括モニタ', () => openDevMon(this), 'devmon'],
       ]],
       ['デバッグ', [
-        ['デバイス一括モニタ', () => openDevMon(this)],
-        ['現在値変更', () => openCurChange(this)],
+        ['現在値変更...', () => openCurChange(this), 'curchg'],
+        ['波形モニタ（サンプリングトレース）...', () => openTrace(this), 'wave'],
+      ]],
+      ['診断', [['PLC診断...', () => openDiag(this), 'diag']]],
+      ['ヘルプ', [
+        ['命令一覧（使える命令と書き方）', () => openInstrList(this), 'help'],
+        ['キー操作一覧', () => openKeyHelp()],
       ]],
     ];
     const bar = h('div', { class: 'ed-menubar' });
     for (const [name, items] of menus) {
       const dd = h('div', { class: 'dd' });
-      for (const [label, fn] of items) dd.appendChild(h('div', { class: 'dd-item', onclick: () => { closeAll(); fn(); } }, label));
+      for (const it of items) {
+        if (it === '-') { dd.appendChild(h('div', { class: 'dd-sep' })); continue; }
+        const [label, fn, ic] = it, [l, k] = label.split('  ');
+        dd.appendChild(h('div', { class: 'dd-item', onclick: () => { closeAll(); fn(); } }, h('span', { class: 'dd-ic' }, ic ? icon(ic, 17) : ''), h('span', { class: 'dd-l' }, l), h('span', { class: 'dd-k' }, k || '')));
+      }
       const m = h('div', { class: 'menu' }, h('span', {}, name), dd);
       m.addEventListener('click', (e) => { if (e.target.closest('.dd')) return; const open = m.classList.contains('open'); closeAll(); if (!open) m.classList.add('open'); });
       m.addEventListener('mouseenter', () => { if (bar.querySelector('.menu.open')) { closeAll(); m.classList.add('open'); } });
@@ -164,37 +187,79 @@ export class LadderEditor {
       b.onclick = () => { fn(); this.wrap.focus(); };
       return b;
     };
+    const ib = (ic, label, key, title, fn, cls = '') => {
+      const b = h('button', { class: 'tb ib ' + cls, title: key ? `${title}  [${key}]` : title }, icon(ic), h('span', { class: 'key' }, label));
+      b.onclick = () => { fn(); if (!document.querySelector('.win')) this.wrap.focus(); };
+      return b;
+    };
+    const sep = () => h('span', { class: 'tb-sep' });
+    this.monStat = h('div', { class: 'mon-stat', title: 'モニタ状態（クリックでPLC診断）', onclick: () => openDiag(this) });
     tb.append(
-      btn('<b>✎</b>', 'F2', '書込モード', () => this.setMode('write'), 'mode-w'),
-      btn('<b>👁</b>', 'F3', 'モニタ開始', () => this.startMonitor(), 'mode-m'),
-      btn('<b>⇄</b>', 'F4', '変換', () => this.convert(), 'conv'),
-      h('span', { class: 'tb-sep' }),
-      btn('┤&nbsp;├', 'F5', 'a接点', () => this.openInput('LD')),
-      btn('┤&nbsp;├<sub>OR</sub>', 'sF5', '並列a接点', () => this.openInput('OR')),
-      btn('┤/├', 'F6', 'b接点', () => this.openInput('LDI')),
-      btn('┤/├<sub>OR</sub>', 'sF6', '並列b接点', () => this.openInput('ORI')),
-      btn('┤↑├', 'sF7', '立上りパルス', () => this.openInput('LDP')),
-      btn('─( )', 'F7', 'コイル', () => this.openInput('OUT')),
-      btn('─[ ]', 'F8', '応用命令', () => this.openInput('SET')),
-      h('span', { class: 'tb-sep' }),
-      btn('──', 'F9', '横線入力', () => this.placeH()),
-      btn('│', 'sF9', '縦線入力', () => this.toggleV(true)),
-      btn('<s>──</s>', 'cF9', '横線削除', () => this.delH()),
-      btn('<s>│</s>', 'cF10', '縦線削除', () => this.toggleV(false)),
-      btn('✏┼', 'F10', '罫線入力モード：マウスでなぞって線を引く（Ctrl+矢印でも引けます）', () => this.setLineMode('draw')),
-      btn('⌫┼', 'aF9', '罫線削除モード：マウスでなぞって線を消す（Ctrl+Shift+矢印でも消せます）', () => this.setLineMode('erase')),
-      btn('📖', '', '命令一覧', () => openInstrList(this)),
-      h('span', { class: 'tb-sep' }),
-      btn('⚙', '', '接続先指定', () => openConnDialog(this)),
-      btn('⤓PLC', '', 'PLC書込', () => writeToPLC(this)),
-      btn('⤒PLC', '', 'PLC読出', () => readFromPLC(this)),
-      btn('≡', '', 'PLCとの照合', () => verifyWithPLC(this)),
-      btn('💾BK', '', 'PLCバックアップ（プログラム＋コメント＋デバイスメモリ）', () => backupPLC(this)),
-      btn('♻RS', '', 'PLCリストア（バックアップから書き戻し）', () => restorePLC(this)),
-      btn('▦', '', 'デバイス一括モニタ', () => openDevMon(this)),
-      btn('✐', '', '現在値変更', () => openCurChange(this)),
+      h('div', { class: 'tb-row' },
+        ib('undo', '戻す', 'Ctrl+Z', '元に戻す', () => this.doUndo()), ib('redo', 'やり直し', 'Ctrl+Y', 'やり直し', () => this.doRedo()), ib('find', '検索', 'Ctrl+F', 'デバイス検索', () => openSearch(this)), sep(),
+        ib('conn', '接続先', '', '接続先指定', () => openConnDialog(this)),
+        ib('write', 'PLC書込', '', 'PLC書込（GX Works3では「シーケンサへの書込み」）', () => writeToPLC(this)),
+        ib('read', 'PLC読出', '', 'PLC読出（GX Works3では「シーケンサからの読出し」）', () => readFromPLC(this)),
+        ib('verify', '照合', '', 'PLCとの照合', () => verifyWithPLC(this)), sep(),
+        ib('edit', '書込ﾓｰﾄﾞ', 'F2', '書込モード（編集）', () => this.setMode('write'), 'mode-w'),
+        ib('mon', 'モニタ', 'F3', 'モニタ開始', () => this.startMonitor(), 'mode-m'),
+        ib('monstop', '停止', 'Ctrl+F3', 'モニタ停止', () => this.setMode('write')), sep(),
+        ib('devmon', '一括ﾓﾆﾀ', '', 'デバイス一括モニタ', () => openDevMon(this)),
+        ib('curchg', '現在値', '', '現在値変更', () => openCurChange(this)),
+        ib('wave', '波形', '', '波形モニタ（サンプリングトレース）', () => openTrace(this)),
+        ib('diag', '診断', '', 'PLC診断', () => openDiag(this)), sep(),
+        ib('backup', 'ﾊﾞｯｸｱｯﾌﾟ', '', 'PLCバックアップ（プログラム＋コメント＋デバイスメモリ）', () => backupPLC(this)),
+        ib('restore', 'ﾘｽﾄｱ', '', 'PLCリストア（バックアップから書き戻し）', () => restorePLC(this)),
+        this.monStat),
+      h('div', { class: 'tb-row' },
+        ib('convert', 'F4', 'F4', '変換', () => this.convert(), 'conv'), sep(),
+        btn('┤&nbsp;├', 'F5', 'a接点', () => this.openInput('LD')),
+        btn('└┤&nbsp;├┘', 'sF5', '並列a接点', () => this.openInput('OR')),
+        btn('┤/├', 'F6', 'b接点', () => this.openInput('LDI')),
+        btn('└┤/├┘', 'sF6', '並列b接点', () => this.openInput('ORI')),
+        btn('─( )', 'F7', 'コイル', () => this.openInput('OUT')),
+        btn('─[ ]', 'F8', '応用命令', () => this.openInput('SET')),
+        btn('┤↑├', 'sF7', '立上りパルス', () => this.openInput('LDP')),
+        btn('┤↓├', 'sF8', '立下りパルス', () => this.openInput('LDF')), sep(),
+        btn('──', 'F9', '横線入力', () => this.placeH()),
+        btn('│', 'sF9', '縦線入力', () => this.toggleV(true)),
+        btn('<s>──</s>', 'cF9', '横線削除', () => this.delH()),
+        btn('<s>&nbsp;│&nbsp;</s>', 'cF10', '縦線削除', () => this.toggleV(false)),
+        btn('✏┼', 'F10', '罫線入力モード：マウスでなぞって線を引く（Ctrl+矢印でも引けます）', () => this.setLineMode('draw')),
+        btn('⌫┼', 'aF9', '罫線削除モード：マウスでなぞって線を消す（Ctrl+Shift+矢印でも消せます）', () => this.setLineMode('erase')), sep(),
+        ib('help', '命令', '', '命令一覧', () => openInstrList(this)), ib('cmt', 'ｺﾒﾝﾄ', '', 'デバイスコメント編集', () => openComments(this))),
     );
     return tb;
+  }
+
+  // ---------- ナビゲーションウィンドウ（プロジェクトツリー） ----------
+  buildNav() {
+    const root = h('div', { class: 'gx-nav' });
+    const body = h('div', { class: 'gn-body' });
+    let view = 'prj';
+    const node = (lv, ic, label, fn, title) => h('div', { class: 'gn-n' + (fn ? ' act' : ''), style: { paddingLeft: 6 + lv * 14 + 'px' }, title: title || (fn ? 'ダブルクリックで開く' : ''), ondblclick: fn }, icon(ic, 17), h('span', {}, label));
+    this.renderNav = () => {
+      body.innerHTML = '';
+      const o = this.online;
+      if (view === 'prj') body.append(...[
+        node(0, 'folder', 'CONV01'),
+        node(1, 'param', 'パラメータ', () => toast('この教材では、I/O割付とIPアドレスは設定済みです（I/O：X0〜XF 入力16点、Y20〜Y2F 出力16点／IP：192.168.3.39）', 'info', 6000)),
+        node(1, 'cmt', 'グローバルデバイスコメント', () => openComments(this)),
+        node(1, 'folder', 'プログラム部品'),
+        node(2, 'folder', 'プログラム'),
+        node(3, 'prg', 'MAIN' + (this.hasDirty() ? '（未変換）' : ''), () => this.wrap.focus()),
+        node(1, 'mem', 'デバイスメモリ'),
+        this.devMem ? node(2, 'mem', 'MAIN（読出済み）') : node(2, 'none', '（なし：PLC読出で取得）', () => readFromPLC(this)),
+      ]);
+      else body.append(node(0, 'folder', '現在の接続先'), node(1, 'conn', 'Connection1', () => openConnDialog(this)), h('div', { class: 'gn-info' }, o.conn.tested ? `✔ ${o.conn.iface === 'USB' ? 'USB' : 'Ethernet ' + o.conn.plcIp}・通信確認済み` : '未確認：ダブルクリックして通信テスト'));
+    };
+    const vb = (k, l) => { const b = h('button', { class: 'gn-v' + (k === view ? ' on' : ''), onclick: () => { view = k; root.querySelectorAll('.gn-v').forEach((x) => x.classList.toggle('on', x === b)); this.renderNav(); } }, l); return b; };
+    this.toggleNav = (on = root.classList.contains('min')) => { root.classList.toggle('min', !on); };
+    root.append(h('button', { class: 'gn-strip', title: 'ナビゲーションを開く', onclick: () => this.toggleNav(true) }, 'ナビゲーション'),
+      h('div', { class: 'gn-in' }, h('div', { class: 'gn-h' }, h('span', {}, 'ナビゲーション'), h('button', { title: 'たたむ', onclick: () => this.toggleNav(false) }, '✕')), body, vb('prj', '📁 プロジェクト'), vb('con', '🔌 接続先')));
+    this.toggleNav(!!this.opts.navOpen || window.innerWidth >= 1680);
+    this.renderNav();
+    return root;
   }
 
   // ---------- 状態操作 ----------
@@ -652,6 +717,7 @@ export class LadderEditor {
       this.lastInputs = x;
       for (const k in x) o.plc.setBit(k, x[k]);
       if (o.running()) o.plc.scan(TICK);
+      this.trace.sample(o.plc, TICK, this);
       const act = this.wiring.actuators((d) => (o.running() ? !!o.plc.getBit(d) : false));
       this.machine.step(TICK, act);
       if (o.running()) for (const d of ['Y20', 'Y21', 'Y22', 'Y23', 'Y24', 'Y25']) if (o.plc.getBit(d)) this.emit('on:' + d);
@@ -668,12 +734,18 @@ export class LadderEditor {
     const modeName = { write: '書込モード', read: '読出モード', monitor: 'モニタ中' }[this.mode];
     const conn = o.conn.tested ? (o.conn.iface === 'USB' ? '接続先: USB' : `接続先: Ethernet ${o.conn.plcIp}`) : '接続先: 未設定';
     const plcSt = !o.plcProgram ? 'PLC: プログラムなし' : o.running() ? 'PLC: RUN' : 'PLC: STOP';
+    const run = o.running(), on = o.conn.tested && o.connectedNow();
+    const ms = `<span class="ms-l"><i class="led green ${on && run ? 'on' : ''}"></i>${!on ? 'オフライン' : run ? 'RUN' : 'STOP'}</span><span>${on && run ? (o.plc.scanTimeMs + 9.5).toFixed(1) + ' ms' : '---'}</span><span>${on ? '自局 ' + (o.conn.iface === 'USB' ? 'USB' : 'Ethernet') : '未接続'}</span>${this.mode === 'monitor' ? '<span class="ms-m">モニタ実行中</span>' : ''}`;
+    if (ms !== this._ms) { this.monStat.innerHTML = ms; this._ms = ms; }
+    const nk = [this.hasDirty(), !!this.devMem, o.conn.tested, o.conn.iface, o.conn.plcIp].join();
+    if (nk !== this._nk) { this._nk = nk; this.renderNav(); }
+    for (const [c, m] of [['mode-w', 'write'], ['mode-m', 'monitor']]) this.root.querySelector('.tb.' + c).classList.toggle('on', this.mode === m);
     const html = `<span class="st-mode m-${this.mode}">${modeName}</span><span>${conn}</span><span>${plcSt}</span>` +
       `<span>${this.hasDirty() ? '<b class="warn">未変換あり</b>' : '変換済'}</span><span>${countSteps(this.prog)} ステップ</span>` +
       `<span>スキャンタイム ${o.running() ? (o.plc.scanTimeMs + 9.5).toFixed(1) + 'ms' : '-'}</span><span>カーソル ${this.cur.r + 1}行 ${this.cur.c + 1}列</span>` +
       (this.lineMode ? `<span class="st-mode m-line">${this.lineMode === 'draw' ? '罫線入力中' : '罫線削除中'}（Escで終了）</span>` : '');
     if (html !== this._st) { this.status.innerHTML = html; this._st = html; }
-    const t = `MAIN [PRG] ${modeName}${this.hasDirty() ? ' *' : ''}`;
+    const t = `[PRG]${{ write: '書込', read: '読出', monitor: 'モニタ' }[this.mode]} MAIN ${countSteps(this.prog)}ステップ${this.hasDirty() ? ' *' : ''}`;
     if (t !== this.tabTitle.textContent) this.tabTitle.textContent = t;
   }
 

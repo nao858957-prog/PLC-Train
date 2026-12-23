@@ -6,6 +6,7 @@ import { COMPONENTS, TOUR_ORDER, SHORT } from './components.js';
 import { mountLessonPanel } from '../lessons/lessonPanel.js';
 import { openDrawings } from './drawings.js';
 import { SensorBench } from './sensorBench.js';
+import { PARTS, partOfComp } from '../seminar/data.js';
 
 export const CH1_LESSONS = [
   {
@@ -86,7 +87,7 @@ export const CH1_LESSONS = [
       { t: 'シリンダスイッチ：前進させてスイッチのLEDを点ける', check: (c) => c.bench.on.has('cyl') },
     ],
     quiz: [
-      { q: 'アルミ製のワークを近接センサ（誘導形）で検出したい。注意点は？', opts: ['鉄と同じ距離で検出できる', '検出距離が鉄より大きく短くなる', 'アルミは一切検出できない'], a: 1, exp: '誘導形は鉄が基準。アルミ・銅は検出距離が4〜5割程度まで下がります。' },
+      { q: 'アルミ製のワークを近接センサ（誘導形）で検出したい。注意点は？', opts: ['鉄と同じ距離で検出できる', '検出距離が鉄より大きく短くなる', 'アルミは一切検出できない'], a: 1, exp: '誘導形は鉄が基準。アルミ・銅は検出距離が3〜5割程度まで下がります（機種による）。' },
       { q: '透明なペットボトルを確実に検出したい。一番まずい選択は？', opts: ['透過形でしきい値を高めに調整', '透明体検出用の回帰反射形を使う', '拡散反射形をそのまま使う'], a: 2, exp: '透明体は光をほとんど反射しないので、拡散反射形は苦手です。' },
       { q: 'プラスコモン（シンク入力）の入力ユニットに付けるセンサは？', opts: ['NPN出力', 'PNP出力', 'どちらでもよい'], a: 0 },
       { q: '2線式センサで「OFFのはずなのに入力LEDがうっすら点く・ONのまま」。考えられる原因は？', opts: ['漏れ電流', '電源電圧が高すぎる', 'センサの寿命で検出距離が伸びた'], a: 0, exp: '2線式はOFF時も動作用に少し電流が流れます。入力ユニットのOFF電流仕様と合わないと誤ONします。' },
@@ -124,7 +125,7 @@ for (const s of SCENARIOS) {
   });
 }
 
-export function mountCh1(container, lessonId, nav) {
+export function mountCh1(container, lessonId, nav, comp) {
   const hw = new Hardware();
   const ctx = { hw, visited: new Set(), measured: new Set() };
   const root = h('div', { class: 'ch1-root' });
@@ -145,13 +146,25 @@ export function mountCh1(container, lessonId, nav) {
 
   // ツールバー
   const tb = h('div', { class: 'ch1-toolbar' });
-  const vbtn = (label, v) => h('button', { class: 'btn small', onclick: () => p3.setView(v) }, label);
+  const vbtns = [];
+  const vbtn = (label, v) => { const b = h('button', { class: 'vb', onclick: () => { p3.setView(v); vbtns.forEach((x) => x.classList.toggle('on', x === b)); } }, label); vbtns.push(b); return b; };
   const testerBtn = h('button', { class: 'btn small' }, '🔧 テスター');
   const elbBtn = h('button', { class: 'btn small' }, '');
-  const syncElb = () => { elbBtn.textContent = hw.elb ? '⚡ ELB：ON（電源投入中）' : '⛔ ELB：OFF（電源遮断）'; elbBtn.classList.toggle('danger', !hw.elb); };
+  const syncElb = () => { elbBtn.textContent = hw.elb ? '⚡ ELB ON' : '⛔ ELB OFF'; elbBtn.title = hw.elb ? '電源投入中（クリックで遮断）' : '電源遮断中（クリックで投入）'; elbBtn.classList.toggle('danger', !hw.elb); };
   elbBtn.onclick = () => { hw.elb = !hw.elb; syncElb(); toast(hw.elb ? 'ELBを投入しました' : 'ELBを切りました。盤内の電源が遮断されます（一次側には電気が来ています！）', hw.elb ? 'info' : 'warn'); };
   syncElb();
-  tb.append(vbtn('全体', 'all'), vbtn('盤全体', 'panel'), vbtn('PLC', 'plc'), vbtn('盤下部', 'lower'), vbtn('装置', 'field'), h('span', { class: 'tb-sep' }), testerBtn, elbBtn, h('span', { class: 'tb-sep' }), h('button', { class: 'btn small', onclick: () => bench.show() }, '🧪 センサ実習台'), h('button', { class: 'btn small', onclick: () => openDrawings({ onProbe: (id, which) => { setTester(true); onTestPoint(id, which); } }) }, '📐 図面・配線表'));
+  // 講習の5区分で色分け
+  const legend = h('div', { class: 'area-legend hidden' }, ...PARTS.map((p) => h('a', { href: '#/seminar/' + p.id, title: '座学を開く：' + p.title }, h('i', { style: { background: p.color } }), `${p.body} ${p.area}`)));
+  const areaBtn = h('button', { class: 'btn small', title: '講習（座学）の5つの区分で機器を色分けする' }, '🎨 講習の区分');
+  areaBtn.onclick = () => { const on = areaBtn.classList.toggle('on'); legend.classList.toggle('hidden', !on); p3.showAreas(on ? PARTS.map((p) => ({ color: p.color, comps: p.comps.filter((x) => x !== 'duct') })) : null); };
+  const liteBtn = h('button', { class: 'btn small', title: '影と解像度を落として動作を軽くする' }, '');
+  const syncLite = () => { liteBtn.textContent = p3.lite ? '画質：軽量' : '画質：標準'; };
+  liteBtn.onclick = () => { p3.setQuality(!p3.lite); syncLite(); };
+  tb.append(h('div', { class: 'vb-group' }, vbtn('全体', 'all'), vbtn('盤全体', 'panel'), vbtn('PLC', 'plc'), vbtn('盤下部', 'lower'), vbtn('装置', 'field')), testerBtn, elbBtn,
+    h('button', { class: 'btn small', onclick: () => openDrawings({ onProbe: (id, which) => { setTester(true); onTestPoint(id, which); } }) }, '📐 図面・配線表'),
+    h('button', { class: 'btn small', onclick: () => bench.show() }, '🧪 センサ実習台'), areaBtn, liteBtn);
+  vbtns[0].classList.add('on');
+  center.appendChild(legend);
   center.appendChild(tb);
 
   // 情報カード
@@ -193,7 +206,7 @@ export function mountCh1(container, lessonId, nav) {
     h('div', { class: 'probe-quick' }, h('span', {}, '黒を固定：'), quickB('0V（TB1-2）', 'TB_2'), quickB('入力COM', 'IN_COM'), quickB('24V −V', 'PS_M')),
     h('div', { class: 'btn-row left' },
       h('button', { class: 'btn tiny', onclick: () => { probes = { red: probes.black, black: probes.red }; syncProbeSel(); doMeasure(); } }, '⇄ 赤黒入替'),
-      h('button', { class: 'btn tiny', onclick: () => { probes = { red: null, black: null }; syncProbeSel(); doMeasure(); } }, 'プローブを外す')),
+      h('button', { class: 'btn tiny', onclick: () => { probes = { red: null, black: null }; lastTp = null; syncProbeSel(); doMeasure(); } }, '外す')),
     h('div', { class: 'meter-help' }, '端子の近くで 左クリック＝赤／右クリック＝黒。← → で赤を隣の端子へ（Shift＋← →で黒）、X で入替。'));
   center.appendChild(meter);
   const setTester = (on) => { p3.testerMode = on; meter.classList.toggle('hidden', !on); testerBtn.classList.toggle('on', on); if (on && !probes.red) pinfo.innerHTML = '端子（金色の点）の近くで<b style="color:#d00">左クリック＝赤</b>、<b>右クリック＝黒</b>'; };
@@ -209,7 +222,9 @@ export function mountCh1(container, lessonId, nav) {
     const key = probes.red + '|' + probes.black;
     if ((key === 'PS_P|PS_M' && meterMode === 'DCV') || (/ELB_[RS]1\|ELB_[RS]1/.test(key) && meterMode === 'ACV') || (/CR1_A[12]\|CR1_A[12]/.test(key) && meterMode === 'OHM' && !hw.elb)) ctx.measured.add(key);
   };
+  let lastTp = null;
   const onTestPoint = (id, which = 'red') => {
+    lastTp = id;
     probes[which] = id;
     syncProbeSel();
     doMeasure();
@@ -249,7 +264,7 @@ export function mountCh1(container, lessonId, nav) {
   add.onclick = () => m.addWork();
   const ledStrip = h('div', { class: 'ch1-leds' });
   const op = h('div', { class: 'ch1-op' },
-    h('div', { class: 'panel-title' }, '操作ボックス'),
+    h('button', { class: 'op-fold', title: '操作ボックスをたたむ／開く', onclick: (e) => { const c = op.classList.toggle('fold'); e.currentTarget.textContent = c ? '操作ボックス ▲' : '操作ボックス ▼'; } }, '操作ボックス ▼'),
     h('div', { class: 'op-panel' },
       h('div', { class: 'op-group' }, h('label', {}, '運転'), pb('運転', 'green', 'start')),
       h('div', { class: 'op-group' }, h('label', {}, '停止'), pb('停止', 'red', 'stop')),
@@ -268,8 +283,10 @@ export function mountCh1(container, lessonId, nav) {
   const p3 = new Panel3D(view, hw, {
     onPick: (id) => showInfo(id),
     onTestPoint,
+    lastProbe: () => lastTp,
     probeState: (id) => (probes.red === id ? 'red' : probes.black === id ? 'black' : null),
   });
+  syncLite();
   hw.onEvent = (e) => { if (e === 'cp2retrip') toast('⚡ CP2を投入したが、<b>すぐにトリップ</b>しました！短絡の原因が残っています。', 'err', 5000); };
 
   // 情報カードと機器操作
@@ -290,6 +307,7 @@ export function mountCh1(container, lessonId, nav) {
     if (id === 'inv') act('STOP/RESETキーを押す', () => hw.resetInverter());
     if (id === 'frl') act(hw.valveOpen ? '供給バルブを閉じる' : '供給バルブを開ける', () => { hw.valveOpen = !hw.valveOpen; return hw.valveOpen ? 'バルブを開けました' : 'バルブを閉じました'; });
     const st = statusText(id);
+    const sem = partOfComp(id);
     info.append(...[
       h('div', { class: 'info-head' }, h('span', { class: 'cat' }, c.cat), h('b', {}, c.name), h('button', { class: 'win-x', onclick: () => info.classList.add('hidden') }, '×')),
       st ? h('div', { class: 'info-state' }, '現在の状態：' + st) : null,
@@ -300,6 +318,9 @@ export function mountCh1(container, lessonId, nav) {
       c.how ? h('details', { class: 'info-more' }, h('summary', {}, '⚙ 仕組み'), h('div', { html: c.how })) : null,
       c.spec ? h('details', { class: 'info-more' }, h('summary', {}, '📋 仕様の見方・選定のポイント'), h('ul', {}, ...c.spec.map((p) => h('li', { html: p })))) : null,
       c.inspect ? h('details', { class: 'info-more' }, h('summary', {}, '🔧 点検・交換の注意'), h('ul', {}, ...c.inspect.map((p) => h('li', { html: p })))) : null,
+      sem ? h('details', { class: 'info-more sem', open: true }, h('summary', {}, h('i', { style: { background: sem.part.color } }), `講習の要点（${sem.part.id}）`),
+        ...sem.topics.map((t) => h('div', {}, h('b', {}, t.t), h('ul', {}, ...t.pts.map((x) => h('li', { html: x }))), t.check ? h('div', { class: 'sem-ck', html: '📐 図面：' + t.check }) : null, t.field ? h('div', { class: 'sem-fd', html: '🔧 現場：' + t.field }) : null)),
+        h('a', { href: '#/seminar/' + sem.part.id }, '座学ページを開く →')) : null,
       ['ph1', 'ph2', 'cyl'].includes(id) ? h('button', { class: 'btn small', onclick: () => bench.show(id === 'cyl' ? 'cyl' : 'photo') }, '🧪 センサ実習台で試す') : null,
       acts.children.length ? acts : null,
       h('button', { class: 'link', onclick: () => p3.focusComp(id) }, '🔍 この機器にズーム')].filter(Boolean));
@@ -327,7 +348,7 @@ export function mountCh1(container, lessonId, nav) {
     hw.reset(L.scenario ? L.scenario.faults : {});
     syncElb();
     ctx.visited.clear(); ctx.measured.clear();
-    probes = { red: null, black: null }; syncProbeSel(); doMeasure();
+    probes = { red: null, black: null }; lastTp = null; syncProbeSel(); doMeasure();
     info.classList.add('hidden');
     es.classList.remove('pressed');
     panelCtl && panelCtl.stop();
@@ -357,6 +378,7 @@ export function mountCh1(container, lessonId, nav) {
     list.appendChild(comps);
   }
   loadLesson(lessonId || '1-1');
+  if (comp && COMPONENTS[comp]) setTimeout(() => { showInfo(comp); p3.highlight(comp); p3.focusComp(comp); }, 350);
 
   // ループ
   let last = performance.now(), acc = 0, raf, frame = 0;

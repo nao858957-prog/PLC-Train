@@ -1,7 +1,7 @@
 // 第2〜6章：ラダーエディタを使うレッスン定義
 import { newProgram } from '../plc/plc.js';
 import { DEFAULT_COMMENTS } from '../sim/machine.js';
-import { PROG_RUNLAMP, PROG_AUTO, PROG_AUTO_MODIFIED, PROG_TIMER, PROG_COUNT, PROG_BUG_STOP, PROG_SETTING } from './programs.js';
+import { PROG_RUNLAMP, PROG_AUTO, PROG_AUTO_MODIFIED, PROG_TIMER, PROG_COUNT, PROG_BUG_STOP, PROG_SETTING, PROG_DOUBLE } from './programs.js';
 import { simulateMemoryLoss } from '../editor/online.js';
 import { h, toast } from '../ui.js';
 import { runSpec, runMachine } from './tester.js';
@@ -67,7 +67,7 @@ export const EDITOR_LESSONS = [
     id: '2-2', ch: 2, title: 'USBで接続する（接続先指定）',
     intro: `<p>パソコンとPLCをつなぐには、<b>①ケーブルを挿す</b> → <b>②接続先指定でI/Fを選ぶ</b> → <b>③通信テスト</b> の順で行います。</p>
 <ol><li>右の「PLC本体」のCPUにある <b>USB</b> ポートをクリックしてケーブルを接続</li>
-<li>メニュー <b>オンライン → 接続先指定</b>（ツールバーの⚙）を開く</li>
+<li>メニュー <b>オンライン → 接続先指定</b>（ツールバーの「接続先」）を開く</li>
 <li>パソコン側I/Fを <b>シリアル/USB</b> にして <b>通信テスト</b></li>
 <li>成功したら <b>OK</b></li></ol>
 <p class="note">💡 現場では「ドライバが入っていない」「ケーブルが充電専用」で接続できないことがよくあります。</p>`,
@@ -97,7 +97,7 @@ export const EDITOR_LESSONS = [
     id: '2-4', ch: 2, title: '変換 → PLC書込 → RUN',
     intro: `<p>エディタに「運転灯を点ける」ラダーが入力されています（灰色の背景＝<b>未変換</b>）。</p>
 <ol><li><kbd>F4</kbd>（変換）で回路をチェック・確定します。灰色が消えればOK</li>
-<li><b>オンライン → PLC書込</b>（ツールバー ⤓PLC）でPLCに書き込みます</li>
+<li><b>オンライン → PLC書込</b>（ツールバー「PLC書込」）を開き、<b>パラメータ+プログラム</b>にチェックが付いていることを確認して <b>実行</b></li>
 <li>PLC本体のスイッチを <b>RUN</b> にします（クリックで切替）。RUN LEDが点灯</li>
 <li>模擬装置の <b>運転</b> ボタンを押して、運転表示灯（緑）が点くことを確認</li></ol>
 <p class="note">💡 RUNのまま書込もうとすると「リモートSTOPしますか？」と聞かれます。実機では<b>設備が止まって安全か</b>を必ず確認します。</p>
@@ -115,8 +115,8 @@ export const EDITOR_LESSONS = [
     id: '2-5', ch: 2, title: '照合とPLC読出（現場の最新はどれ？）',
     intro: `<p>あなたのPC内のプログラムは<b>半年前のもの</b>です。その間に、保全担当者が現場でプログラムを変更したかもしれません。</p>
 <p><b>古いプログラムを書き込むと、現場の改造が消えて設備トラブルの原因になります。</b>これは本当によくある事故です。</p>
-<ol><li><b>オンライン → PLCとの照合</b> で、PCとPLCの違いを確認（紫の行が不一致）</li>
-<li><b>オンライン → PLC読出</b> で、PLC内の最新プログラムをPCに取り込む</li>
+<ol><li><b>オンライン → PLC照合</b> で、PCとPLCの違いを確認（紫の行が不一致）</li>
+<li><b>オンライン → PLC読出</b> で対象を確認して <b>実行</b>し、PLC内の最新プログラムをPCに取り込む</li>
 <li><kbd>F3</kbd> でモニタを開始する（一致していないとモニタできません）</li></ol>
 <p class="note">💡 鉄則：「触る前に、まず読出して保存（バックアップ）」。日付入りのファイル名で残しましょう。</p>`,
     setup: (ed) => online(ed, { connected: true, run: true, prog: PROG_AUTO_MODIFIED(), editor: PROG_AUTO() }),
@@ -137,11 +137,11 @@ export const EDITOR_LESSONS = [
 <tr><td>デバイスコメント</td><td>X0「運転PB」などの説明</td><td>△ PLCに書いてあれば</td></tr>
 <tr><td><b>デバイスメモリ</b></td><td><b>設定値・生産数・レシピ・補正値</b></td><td><b style="color:#d93025">×（別に取らないと消える）</b></td></tr></table>
 <h4>バックアップの手順（現場の鉄則）</h4>
-<ol><li>接続して <b>オンライン → PLCバックアップ</b>（ツールバー「💾BK」）</li>
+<ol><li>接続して <b>オンライン → PLCバックアップ</b>（ツールバー「ﾊﾞｯｸｱｯﾌﾟ」）</li>
 <li>対象：<b>パラメータ・プログラム・コメント・デバイスメモリ</b>すべてにチェック</li>
 <li>ファイル名は <b>設備番号_日付_時刻</b>。変更前と変更後の両方を残す</li>
 <li>共有フォルダなど、<b>PC以外の場所</b>にも保管する</li></ol>
-<p>バックアップが取れたら、下のボタンで<b>「CPUユニット交換（メモリ消去）」</b>を起こしてみましょう。その後 <b>オンライン → PLCリストア</b>（「♻RS」）で復旧します。</p>
+<p>バックアップが取れたら、下のボタンで<b>「CPUユニット交換（メモリ消去）」</b>を起こしてみましょう。その後 <b>オンライン → PLCリストア</b>（「ﾘｽﾄｱ」）で復旧します。</p>
 <p class="note">💡 デバイスメモリは<b>運転中も変わり続けます</b>（生産数など）。いつの値か分かるよう、日時を必ず記録します。リストアすると生産数もバックアップ時点に戻るので注意。</p>`,
     setup: (ed) => {
       online(ed, { connected: true, run: true, prog: PROG_SETTING(), editor: blank() });
@@ -407,6 +407,42 @@ ${KEYS}
     setup: (ed) => online(ed, { connected: true, run: true, prog: PROG_AUTO() }),
     tasks: [{ t: 'Y21 を検索する', check: ev('search:Y21') }, { t: 'M10 を検索する（さかのぼり）', check: ev('search:M10') }],
     quiz: [{ q: 'M10（押出し工程中）がSETされる条件は？', opts: ['運転中(M0) かつ 到着センサX3の立上り', '前進端X4がON', 'リセットPB X9'], a: 0, exp: 'M0 と X3の立上り（┤↑├）でSET M10。前進完了(M11)と後退端X5でRSTされます。' }],
+  },
+
+  {
+    id: '5-7', ch: 5, title: 'トラブル⑥ 二重コイルを直す',
+    intro: `<p><b>現象：</b>手動の寸動（X8を手動にしてX9を押す間だけコンベア運転）を追加したら、<b>自動運転でコンベアが動かなくなりました</b>。運転灯Y22は点いています。</p>
+<p><kbd>F3</kbd> でモニタし、<b>1つ目のY20の条件はすべて青なのに、Y20がONしない</b>ことを確かめてください。</p>
+<h4>なぜ起きるか</h4><p>PLCは上から順に演算し、<b>最後に書いた結果だけ</b>を出力します。後ろの行のY20がOFFなら、前の行のONは消されます。これが<b>二重コイル</b>です。</p>
+<h4>直し方</h4><p>条件ごとに内部リレーへ分けて（例：自動=M20、手動=M21）、最後に<b>M20とM21のOR</b>でY20を1回だけ書きます。</p>
+<div class="spec"><b>仕様</b>：自動（X8=ON）は運転中（M0）かつ後退端（X5）でY20。手動（X8=OFF）はX9を押している間だけ、後退端（X5）でY20。</div>
+<p class="note">📐 図面・仕様書では「二重コイルがないこと」を検収条件に入れます。講習 <a href="#/seminar/S-2">S-2 PLC</a> の内容です。</p>`,
+    setup: (ed) => online(ed, { connected: true, run: true, prog: PROG_DOUBLE() }),
+    tasks: [{ t: 'モニタで現象を確認する', check: ev('monitor') }, { t: 'Y20のコイルを1か所にまとめる', check: (ed) => ed.prog.rows.filter((r) => r.cells.some((c) => c && c.t === 'OUT' && c.d === 'Y20')).length === 1 }, { t: '修正版をPLCに書き込む', check: ev('write') }],
+    spec: [
+      { set: { X8: 1, X5: 1 } },
+      { press: 'X0', expect: { Y22: 1, Y20: 1 }, msg: '自動運転' },
+      { set: { X8: 0 }, wait: 200, expect: { Y20: 0 }, msg: '手動に切替' },
+      { set: { X9: 1 }, wait: 200, expect: { Y20: 1 }, msg: '寸動ON' },
+      { set: { X9: 0 }, wait: 200, expect: { Y20: 0 }, msg: '寸動OFF' },
+    ],
+    answer: '<pre>M0 X8 X5 ────( M20 )\n/X8 X9 X5 ───( M21 )\nM20 ┬────────( Y20 )\nM21 ┘</pre>',
+  },
+  {
+    id: '5-8', ch: 5, title: 'トラブル⑦ ときどき止まる（波形モニタ）',
+    intro: `<p><b>現象：</b>運転中の装置が、<b>何もしていないのに時々止まります</b>。止まった後に見ても、スイッチもセンサも正常です。</p>
+<p>一瞬の途切れは、ランプやモニタの目視では見えません。<b>波形モニタ</b>で記録します。</p>
+<ol><li><b>デバッグ → 波形モニタ</b>（ツールバー「波形」）を開く</li>
+<li>デバイスに X0 X1 X2 X3 M0 Y20、トリガは <b>M0がOFFになったとき</b>。<b>記録開始</b>を押す</li>
+<li>模擬装置の<b>運転</b>ボタンを押し、止まるのを待つ（自動で記録が止まる）</li>
+<li>赤線（M0がOFFした瞬間）を拡大し、<b>同じ瞬間に変化した入力</b>を探す</li></ol>
+<p class="note">💡 実機では、CPUのサンプリングトレースやレコーダ機能が同じ役目です。SDカードと合わせて、設備を発注するときに仕様へ入れておくと、後で原因を追えます。</p>`,
+    setup: (ed) => online(ed, { connected: true, run: true, prog: PROG_AUTO(), faults: { x1Flick: true } }),
+    tasks: [{ t: '波形モニタを開く', check: ev('trace') }, { t: 'M0がOFFした瞬間を記録する', check: ev('traceTrig:M0') }],
+    quiz: [
+      { q: 'M0がOFFしたのと同じ瞬間に変化していた入力は？', opts: ['X1（停止PB・b接点）が一瞬OFF', 'X2（非常停止）が一瞬OFF', 'X3（到着センサ）がON'], a: 0, shuffle: true, reveal: true, exp: 'X1が1スキャン（10ms）だけ途切れ、自己保持が切れました。' },
+      { q: '次に調べる場所は？', opts: ['停止PBの端子の緩み・配線・接点', 'ラダーの作り直し', 'インバータのパラメータ'], a: 0, shuffle: true, exp: 'b接点が一瞬切れる＝振動による端子の緩みや断線しかけが第一候補です。増し締めし、ケーブルを揺らして再現するか確認します。' },
+    ],
   },
 
   // ===================== 第6章 =====================

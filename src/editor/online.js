@@ -1,6 +1,7 @@
 // オンライン機能（接続先指定・PLC書込/読出/照合・リモート操作）とPLC本体の表示
 import { h, toast, win, confirmBox, store } from '../ui.js';
 import { PLC, cloneProgram, programsEqual, diffRows, countSteps } from '../plc/plc.js';
+import { icon } from './icons.js';
 
 export const PLC_IP = '192.168.3.39';
 
@@ -70,7 +71,7 @@ export class PlcUnitView {
     this.eth.onclick = () => { o.cable.eth = !o.cable.eth; ed.emit('cable:eth'); toast(o.cable.eth ? 'LANケーブルを接続しました' : 'LANケーブルを外しました'); };
     const cpu = h('div', { class: 'unit cpu' },
       h('div', { class: 'unit-name' }, 'CPU'),
-      rp, rr, re, this.sw, rst,
+      h('div', { class: 'cpu-leds' }, rp, rr, re), this.sw, rst,
       h('div', { class: 'ports' }, this.usb, this.eth),
       h('div', { class: 'ip-label' }, 'IP: ' + PLC_IP));
     const io = (pref, base, n, label) => {
@@ -105,71 +106,102 @@ export class PlcUnitView {
   }
 }
 
-// ---------- 接続先指定 ----------
+// ---------- 接続先指定（GX Works の画面構成に合わせる） ----------
+// 段ごとに「どのI/Fを使うか」をアイコンで選ぶ。この教材で使わないI/Fは薄く表示して選べなくする
 export function openConnDialog(ed) {
   const o = ed.online;
   const c = { ...o.conn };
-  const usbR = h('input', { type: 'radio', name: 'iface', checked: c.iface === 'USB' });
-  const ethR = h('input', { type: 'radio', name: 'iface', checked: c.iface === 'ETH' });
-  const plcIp = h('input', { value: c.plcIp, class: 'ip' });
-  const pcIp = h('input', { value: c.pcIp, class: 'ip' });
-  const ethBox = h('div', { class: 'eth-box' },
-    h('div', { class: 'form-row' }, h('label', {}, 'PLC側 IPアドレス'), plcIp),
-    h('div', { class: 'form-row' }, h('label', {}, 'パソコン側 IPアドレス'), pcIp, h('span', { class: 'note' }, '（Windowsのネットワーク設定）')),
-    h('div', { class: 'form-row' }, h('label', {}, 'サブネットマスク'), h('span', {}, '255.255.255.0')));
+  const detail = h('div', { class: 'cn-detail' });
   const res = h('div', { class: 'conn-res' });
-  const sync = () => { ethBox.classList.toggle('disabled', !ethR.checked); };
-  usbR.onchange = ethR.onchange = sync; sync();
-  const read = () => ({ iface: ethR.checked ? 'ETH' : 'USB', plcIp: plcIp.value.trim(), pcIp: pcIp.value.trim() });
+  const plcIp = h('input', { value: c.plcIp, class: 'ip', 'aria-label': 'PLC側 IPアドレス' });
+  const pcIp = h('input', { value: c.pcIp, class: 'ip', 'aria-label': 'パソコン側 IPアドレス' });
+  [plcIp, pcIp].forEach((x) => x.addEventListener('keydown', (e) => e.stopPropagation()));
+  const opt = (ic, label, val, key) => h('button', { class: 'cn-if' + (val ? '' : ' na'), 'data-if': val || '', disabled: !val, title: val ? label : `${label}（この教材では使いません）`, onclick: () => { if (key) { c.iface = val; sync(); } } }, icon(ic, 26), h('span', {}, label));
+  const row = (title, ic, opts, info) => h('div', { class: 'cn-row' }, h('div', { class: 'cn-side' }, icon(ic, 30), h('b', {}, title)), h('div', { class: 'cn-main' }, h('div', { class: 'cn-ifs' }, ...opts), info));
+  const r1 = row('パソコン側I/F', 'gen', [opt('usb', 'シリアル/USB', 'USB', true), opt('eth', 'Ethernetボード', 'ETH', true), opt('gen', 'CC-Link IEボード'), opt('gen', 'CC-Linkボード'), opt('gen', 'バス接続')], detail);
+  const info2 = h('div', { class: 'cn-info' });
+  const r2 = row('PLC側I/F', 'cpu', [opt('cpu', 'CPUユニット', 'CPU'), opt('eth', 'Ethernetユニット'), opt('gen', 'CC-Link IE'), opt('gen', 'C24（シリアル）'), opt('gen', 'GOT')], info2);
+  const r3 = row('他局指定', 'none', [opt('none', '他局指定なし', 'OWN'), opt('gen', '他局（単一ネットワーク）'), opt('gen', '他局（異種ネットワーク）')],
+    h('div', { class: 'cn-info' }, '交信時間チェック ', h('b', {}, '10'), ' 秒　　リトライ回数 ', h('b', {}, '0'), ' 回　　→ ケーブルでつながったCPU（自局）に直接アクセスします'));
+  r2.querySelector('[data-if="CPU"]').classList.add('on'); r3.querySelector('[data-if="OWN"]').classList.add('on');
+  const win7 = h('fieldset', { class: 'cn-win' }, h('legend', {}, '🖥 Windows側の設定（GX Worksの外：コントロールパネル → ネットワーク）'),
+    h('label', {}, 'パソコンのIPアドレス ', pcIp), h('span', { class: 'note' }, 'サブネットマスク 255.255.255.0'));
+  const cpuName = h('input', { class: 'cn-cpu', readOnly: true, value: '' });
+  const sync = () => {
+    r1.querySelectorAll('.cn-if').forEach((b) => b.classList.toggle('on', b.dataset.if === c.iface));
+    const usb = c.iface === 'USB';
+    detail.innerHTML = '';
+    detail.append(...(usb ? [h('span', {}, '接続種別 ', h('b', {}, 'USB')), h('span', { class: 'note' }, '（RS-232Cの古い機種では COMポート番号と伝送速度を設定します）')]
+      : [h('span', {}, 'ネットワーク種別 ', h('b', {}, 'Ethernetボード')), h('span', {}, 'プロトコル ', h('b', {}, 'TCP'))]));
+    info2.innerHTML = '';
+    info2.append(...(usb ? [h('span', {}, 'PLCシリーズ／モード ', h('b', {}, 'CPUユニット（自局）'))] : [h('label', {}, 'PLC側 IPアドレス ', plcIp), h('span', { class: 'note' }, 'CPUユニット前面のラベルで確認')]));
+    win7.classList.toggle('hidden', usb);
+    res.innerHTML = ''; cpuName.value = '';
+  };
+  const read = () => ({ iface: c.iface, plcIp: plcIp.value.trim(), pcIp: pcIp.value.trim() });
   const test = () => {
     const nc = read();
     o.conn = { ...o.conn, ...nc, tested: false };
     let ok = false, why = [];
     if (nc.iface === 'USB') {
       ok = o.cable.usb;
-      if (!ok) why = ['USBケーブルが接続されていない（PLC本体のUSBポートをクリックして接続）', 'USBドライバが未インストール', 'PLCの電源が入っていない'];
+      if (!ok) why = ['USBケーブルが接続されていない（右の「PLC本体」のUSBポートをクリックして接続）', 'USBドライバが未インストール', 'PLCの電源が入っていない'];
     } else {
       ok = o.cable.eth && o.ethOk(nc);
       if (!o.cable.eth) why.push('LANケーブルが接続されていない（PLC本体のLANポートをクリック）');
       if (nc.plcIp !== PLC_IP) why.push('PLC側IPアドレスが違う（CPUユニットに貼られたラベルを確認）');
-      const seg = (s) => s.split('.').slice(0, 3).join('.');
+      const seg = (x) => x.split('.').slice(0, 3).join('.');
       if (seg(nc.plcIp) !== seg(nc.pcIp)) why.push('パソコンとPLCのネットワークアドレス（IPの前3つ）が違う → PCのIPを同じセグメントに設定');
       if (nc.pcIp === nc.plcIp) why.push('パソコンとPLCのIPアドレスが重複している');
       if (!why.length && !ok) why.push('IPアドレスの書式が正しくない（0〜255の数字4つ）');
     }
+    cpuName.value = '';
     if (ok) {
       o.conn.tested = true;
-      res.innerHTML = `<div class="ok-box">✔ ${nc.iface === 'USB' ? 'USB' : 'Ethernet（' + nc.plcIp + '）'} で CPUユニットに接続しました。</div>`;
+      cpuName.value = 'CPU（シミュレータ）';
+      res.innerHTML = `<div class="ok-box">ℹ CPUユニットとの接続に成功しました。（${nc.iface === 'USB' ? 'USB' : 'Ethernet ' + nc.plcIp}）</div>`;
       ed.emit('connTest:' + nc.iface);
     } else {
-      res.innerHTML = `<div class="err-box">✖ PLCとの通信ができません。<br><b>考えられる原因：</b><ul>${why.map((w) => `<li>${w}</li>`).join('')}</ul></div>`;
+      res.innerHTML = `<div class="err-box">✖ PLCとの通信ができません。<br><b>考えられる原因：</b><ul>${why.map((x) => `<li>${x.replace(/</g, '&lt;')}</li>`).join('')}</ul></div>`;
       ed.emit('connFail:' + nc.iface);
     }
+    res.scrollIntoView({ block: 'nearest' });
   };
-  const body = h('div', { class: 'conn-dlg' },
-    h('div', { class: 'conn-diagram' },
-      h('div', { class: 'cd-box' }, '💻 パソコン側I/F', h('label', { class: 'chk' }, usbR, ' シリアル/USB'), h('label', { class: 'chk' }, ethR, ' Ethernetボード')),
-      h('div', { class: 'cd-arrow' }, '⇄'),
-      h('div', { class: 'cd-box' }, '🟫 PLC側I/F', h('div', {}, 'CPUユニット'))),
-    ethBox,
-    h('div', { class: 'btn-row' }, h('button', { class: 'btn', onclick: test }, '通信テスト'), h('button', { class: 'btn primary', onclick: () => { const nc = read(); if (nc.iface !== o.conn.iface || nc.plcIp !== o.conn.plcIp || nc.pcIp !== o.conn.pcIp) { o.conn = { ...o.conn, ...nc, tested: false }; } ed.emit('connSave'); w.close(); } }, 'OK')),
-    res);
-  const w = win('接続先指定 Connection', body, { width: 520 });
+  const image = () => win('システムイメージ', h('div', { class: 'cn-img' }, h('div', {}, icon('gen', 46), h('span', {}, 'パソコン')), h('i', {}, c.iface === 'USB' ? '── USBケーブル ──' : '── LANケーブル（TCP） ──'), h('div', {}, icon('cpu', 46), h('span', {}, 'CPUユニット（自局）'))), { width: 460 });
+  const save = () => { const nc = read(); if (nc.iface !== o.conn.iface || nc.plcIp !== o.conn.plcIp || nc.pcIp !== o.conn.pcIp) o.conn = { ...o.conn, ...nc, tested: false }; ed.emit('connSave'); w.close(); };
+  const body = h('div', { class: 'cn-dlg' },
+    h('div', { class: 'cn-left' }, r1, r2, r3, win7, res),
+    h('div', { class: 'cn-btns' },
+      h('button', { class: 'btn', title: 'USBケーブルでCPUに直結する設定にする', onclick: () => { c.iface = 'USB'; sync(); } }, 'PLC直結接続設定'),
+      h('button', { class: 'btn', onclick: test }, '通信テスト'),
+      h('label', {}, 'CPU形名', cpuName),
+      h('button', { class: 'btn', onclick: image }, 'システムイメージ...'),
+      h('span', { style: { flex: 1 } }),
+      h('button', { class: 'btn primary', onclick: save }, 'OK'), h('button', { class: 'btn', onclick: () => w.close() }, 'キャンセル')));
+  sync();
+  const w = win('接続先指定  Connection1', body, { width: 760, y: Math.max(30, window.innerHeight * 0.08) });
 }
 
-// ---------- PLC書込 ----------
-async function progressBar(title, ms = 1200) {
-  return new Promise((res) => {
-    const bar = h('div', { class: 'pbar' }, h('div', { class: 'pbar-in' }));
-    const w = win(title, h('div', {}, h('div', {}, '処理中...'), bar), { modal: true, width: 360 });
-    const t0 = performance.now();
-    const tick = () => {
-      const p = Math.min(1, (performance.now() - t0) / ms);
-      bar.firstChild.style.width = (p * 100) + '%';
-      if (p < 1) requestAnimationFrame(tick); else { w.close(); res(); }
-    };
-    tick();
-  });
+// ---------- 書込・読出の実行ウィンドウ（処理ごとの経過を表示） ----------
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+async function progressBar(title, ms = 1200, steps = ['処理中']) {
+  const bar = h('div', { class: 'pbar' }, h('div', { class: 'pbar-in' }));
+  const log = h('div', { class: 'px-log' });
+  const pct = h('span', {}, '0%');
+  const auto = h('input', { type: 'checkbox', checked: store.get('gxAutoClose', true) });
+  auto.onchange = () => store.set('gxAutoClose', auto.checked);
+  const btn = h('button', { class: 'btn', disabled: true }, '閉じる');
+  const done = new Promise((res) => { btn.onclick = res; });
+  const w = win(title, h('div', { class: 'px' }, h('div', { class: 'px-row' }, bar, pct), log, h('div', { class: 'px-foot' }, h('label', { class: 'chk' }, auto, ' 処理が完了したら、自動的にウィンドウを閉じる'), btn)), { modal: true, width: 460 });
+  w.el.querySelector('.win-x').remove();
+  for (let i = 0; i < steps.length; i++) {
+    const line = h('div', {}, `${steps[i]}：処理中...`); log.appendChild(line); log.scrollTop = 1e6;
+    await wait(ms / steps.length);
+    line.textContent = `${steps[i]}：完了`; line.className = 'ok';
+    const p = Math.round((i + 1) / steps.length * 100); bar.firstChild.style.width = p + '%'; pct.textContent = p + '%';
+  }
+  if (!auto.checked) { log.appendChild(h('div', {}, `${title}：正常に終了しました。`)); btn.disabled = false; btn.focus(); await done; }
+  w.close();
 }
 
 function checkOnline(ed) {
@@ -179,101 +211,191 @@ function checkOnline(ed) {
   return true;
 }
 
-export async function writeToPLC(ed) {
+// ---------- オンラインデータ操作（書込・読出・照合を1つの画面で切り替える） ----------
+export const writeToPLC = (ed) => openOnlineData(ed, 'write');
+export const readFromPLC = (ed) => openOnlineData(ed, 'read');
+export const verifyWithPLC = (ed) => openOnlineData(ed, 'verify');
+
+export function openOnlineData(ed, mode) {
   const o = ed.online;
   if (!checkOnline(ed)) return;
-  if (ed.hasDirty()) {
-    const i = await confirmBox('PLC書込', '未変換の回路があります。変換してから書き込みますか？', ['変換して続行', 'キャンセル']);
-    if (i !== 0) return;
-    if (!ed.convert()) return;
-  }
-  const cP = h('input', { type: 'checkbox', checked: true });
-  const cG = h('input', { type: 'checkbox', checked: true });
-  const cC = h('input', { type: 'checkbox', checked: true });
-  const steps = countSteps(ed.prog);
-  const body = h('div', {},
-    h('p', {}, '書き込むデータを選択してください。'),
-    h('table', { class: 'tbl' },
-      h('tr', {}, h('th', {}, ''), h('th', {}, 'データ名'), h('th', {}, '内容')),
-      h('tr', {}, h('td', {}, cP), h('td', {}, 'パラメータ'), h('td', {}, 'PLCシステム設定・I/O割付')),
-      h('tr', {}, h('td', {}, cG), h('td', {}, 'プログラム MAIN'), h('td', {}, `${steps} ステップ`)),
-      h('tr', {}, h('td', {}, cC), h('td', {}, 'デバイスコメント'), h('td', {}, 'コメントもPLCに保存（読出時に復元できる）'))),
-  );
-  const row = h('div', { class: 'btn-row' });
-  body.appendChild(row);
-  const w = win('オンラインデータ操作：PLC書込', body, { modal: true, width: 520 });
-  row.append(h('button', { class: 'btn primary', onclick: async () => {
-    if (!cG.checked) { toast('プログラムにチェックを入れてください', 'warn'); return; }
-    w.close();
-    if (o.running()) {
-      const a = await confirmBox('PLC書込', 'PLCはRUN中です。<br>リモートSTOPを実行してから書き込みますか？<br><span class="note">※実機では、設備が停止して安全なことを確認してから行います。</span>', ['リモートSTOPして書込', 'キャンセル']);
-      if (a !== 0) return;
-      o.remoteStop = true;
-      ed.emit('remoteStop');
+  const MODES = { read: ['読出', 'PLC → パソコン'], write: ['書込', 'パソコン → PLC'], verify: ['照合', 'パソコン ⇔ PLC'] };
+  const ck = { param: true, prog: true, comment: true, dev: false };
+  const tabs = h('div', { class: 'od-tabs' }), tbl = h('table', { class: 'od-tbl' }), mem = h('div', { class: 'od-mem' }), dir = h('div', { class: 'od-dir' });
+  const srcProg = () => (mode === 'write' || mode === 'verify' ? ed.prog : o.plcProgram);
+  const now = new Date().toLocaleString('ja-JP', { dateStyle: 'short', timeStyle: 'short' });
+  const rows = () => {
+    const p = srcProg(), st = p ? countSteps(p) : 0;
+    const cm = mode === 'read' ? (o.plcHasComments ? Object.keys(o.plcComments || {}).length : 0) : Object.keys(ed.prog.comments || {}).length;
+    const dv = mode === 'read' ? (o.plcProgram ? dumpDevices(o.plc) : null) : ed.devMem;
+    return [
+      { k: 'param', ic: 'param', group: 'パラメータ', name: 'PCパラメータ／ネットワークパラメータ', det: 'I/O割付・ラッチ範囲・IPアドレス', kb: 0.5, ok: mode !== 'read' || !!p },
+      { k: 'prog', ic: 'prg', group: 'プログラム（プログラムファイル）', name: 'MAIN', det: `${st} ステップ`, kb: st * 4 / 1024, ok: mode !== 'read' || !!p },
+      { k: 'comment', ic: 'cmt', group: 'デバイスコメント', name: 'COMMENT', det: mode === 'read' && !cm ? 'PLC内にありません' : `${cm} 件`, kb: cm * 34 / 1024, ok: mode === 'read' ? cm > 0 : true },
+      { k: 'dev', ic: 'mem', group: 'デバイスメモリ', name: 'MAIN', det: dv ? `現在値 ${countDev(dv)} 点（設定値・生産数）` : mode === 'read' ? 'なし' : 'プロジェクトにありません（先にPLC読出）', kb: dv ? 2 : 0, ok: !!dv && mode !== 'verify' },
+    ];
+  };
+  const render = () => {
+    tabs.innerHTML = '';
+    for (const [k, [l]] of Object.entries(MODES)) tabs.append(h('label', { class: k === mode ? 'on' : '' }, h('input', { type: 'radio', name: 'odm', checked: k === mode, onchange: () => { mode = k; render(); } }), l));
+    dir.innerHTML = ''; dir.append(icon(mode, 34), h('b', {}, MODES[mode][1]), h('span', { class: 'note' }, `接続先：${o.conn.iface === 'USB' ? 'USB' : 'Ethernet ' + o.conn.plcIp}（自局）　CPU：${o.running() ? 'RUN' : 'STOP'}`));
+    tbl.innerHTML = '';
+    tbl.append(h('tr', {}, h('th', {}, 'モジュール名／データ名'), h('th', {}, '対象'), h('th', {}, '詳細'), h('th', {}, '更新日時'), h('th', {}, 'サイズ')));
+    tbl.append(h('tr', { class: 'od-root' }, h('td', { colSpan: 5 }, icon('folder', 16), ' CONV01（プロジェクト）')));
+    const rs = rows();
+    for (const r of rs) {
+      const c = h('input', { type: 'checkbox', checked: ck[r.k] && r.ok, disabled: !r.ok, 'data-od': r.k, 'aria-label': r.group });
+      c.onchange = () => { ck[r.k] = c.checked; bar(); };
+      tbl.append(h('tr', { class: 'od-g' }, h('td', { colSpan: 5 }, '⊟ ', icon('folder', 15), ' ' + r.group)),
+        h('tr', { class: r.ok ? '' : 'na' }, h('td', { class: 'od-n' }, icon(r.ic, 16), ' ' + r.name), h('td', { class: 'od-c' }, c), h('td', {}, r.det), h('td', {}, r.ok ? now : '-'), h('td', { class: 'num' }, r.kb ? r.kb.toFixed(1) + ' KB' : '-')));
     }
-    if (!o.plcProgram && !cP.checked) { toast('初回はパラメータも書き込む必要があります', 'err'); return; }
-    await progressBar('PLC書込中');
-    o.setPlcProgram(ed.prog, cC.checked);
-    ed.emit('write');
-    if (cC.checked) ed.emit('writeComments');
-    if (o.switchPos === 'RUN') {
-      const b = await confirmBox('PLC書込', '書込が完了しました。<br>リモートRUNを実行しますか？', ['はい（RUN）', 'いいえ']);
-      if (b === 0) { o.remoteStop = false; ed.emit('remoteRun'); }
-    } else {
-      toast('書込完了。PLC本体のスイッチが <b>STOP</b> です。RUNにすると運転を開始します', 'ok', 5000);
-    }
-  } }, '実行'), h('button', { class: 'btn', onclick: () => w.close() }, 'キャンセル'));
+    bar();
+  };
+  const sel = () => rows().filter((r) => r.ok && ck[r.k]);
+  const bar = () => {
+    const TOT = 160, used = o.plcProgram ? countSteps(o.plcProgram) * 4 / 1024 + 0.5 : 0, next = sel().reduce((a, r) => a + r.kb, 0);
+    mem.innerHTML = `<span>プログラムメモリ</span><div class="od-bar"><i style="width:${Math.max(0.6, used / TOT * 100)}%"></i>${mode === 'write' ? `<u style="width:${Math.max(0.6, next / TOT * 100)}%"></u>` : ''}</div><span>空き ${(TOT - Math.max(used, mode === 'write' ? next : 0)).toFixed(0)}/${TOT} KB</span>`;
+  };
+  const set = (f) => { for (const k in ck) ck[k] = f(k); render(); };
+  const run = async () => {
+    const t = new Set(sel().map((r) => r.k));
+    if (!t.size) { toast('対象にチェックを入れてください', 'warn'); return; }
+    if (mode === 'verify') { if (!t.has('prog')) { toast('プログラムにチェックを入れてください', 'warn'); return; } w.close(); return doVerify(ed); }
+    if (mode === 'read') { if (!t.has('prog') && !t.has('dev')) { toast('プログラムにチェックを入れてください', 'warn'); return; } return doRead(ed, t, () => w.close()); }
+    if (!t.has('prog') && !(t.has('dev') && o.plcProgram)) { toast('プログラムにチェックを入れてください', 'warn'); return; }
+    return doWrite(ed, t, () => w.close());
+  };
+  const rel = (ic, l, f) => h('button', { class: 'od-rel', onclick: () => { w.close(); f(); } }, icon(ic, 24), h('span', {}, l));
+  const body = h('div', { class: 'od' }, h('div', { class: 'od-top' }, tabs, dir),
+    h('div', { class: 'od-sel' }, h('button', { class: 'btn small', onclick: () => set((k) => k === 'param' || k === 'prog') }, 'パラメータ+プログラム'), h('button', { class: 'btn small', onclick: () => set(() => true) }, '全選択'), h('button', { class: 'btn small', onclick: () => set(() => false) }, '全選択解除')),
+    h('div', { class: 'od-wrap' }, tbl), mem,
+    h('div', { class: 'od-foot' }, h('div', { class: 'od-rels' }, h('span', { class: 'note' }, '関連機能'), rel('cpu', 'リモート操作', () => remoteOp(ed)), rel('diag', 'PLC診断', () => openDiag(ed)), rel('backup', 'バックアップ', () => backupPLC(ed))),
+      h('div', { class: 'btn-row' }, h('button', { class: 'btn primary', onclick: run }, '実行'), h('button', { class: 'btn', onclick: () => w.close() }, '閉じる'))));
+  const w = win('オンラインデータ操作', body, { modal: true, width: 720, y: Math.max(30, window.innerHeight * 0.1) });
+  render();
 }
 
-export async function readFromPLC(ed) {
+async function doWrite(ed, t, close) {
   const o = ed.online;
-  if (!checkOnline(ed)) return;
+  if (t.has('prog') && ed.hasDirty()) {
+    const i = await confirmBox('PLC書込', '未変換の回路があります。変換してから書き込みますか？', ['変換して続行', 'キャンセル']);
+    if (i !== 0 || !ed.convert()) return;
+  }
+  if (!o.plcProgram && !t.has('param')) { toast('初回はパラメータも書き込む必要があります', 'err'); return; }
+  if (o.running()) {
+    const a = await confirmBox('PLC書込', 'PLCはRUN中です。<br>リモートSTOPを実行してから書き込みますか？<br><span class="note">※実機では、設備が停止して安全なことを確認してから行います。</span>', ['リモートSTOPして書込', 'キャンセル']);
+    if (a !== 0) return;
+    o.remoteStop = true;
+    ed.emit('remoteStop');
+  }
+  close();
+  await progressBar('PLC書込', 1200, [t.has('param') && 'パラメータ 書込', t.has('prog') && 'プログラム(MAIN) 書込', t.has('comment') && 'デバイスコメント(COMMENT) 書込', t.has('dev') && 'デバイスメモリ(MAIN) 書込'].filter(Boolean));
+  if (t.has('prog')) { o.setPlcProgram(ed.prog, t.has('comment')); ed.emit('write'); if (t.has('comment')) ed.emit('writeComments'); }
+  if (t.has('dev') && ed.devMem) { loadDevices(o.plc, ed.devMem); ed.emit('writeDev'); }
+  if (o.switchPos === 'RUN') {
+    const b = await confirmBox('PLC書込', '書込が完了しました。<br>リモートRUNを実行しますか？', ['はい（RUN）', 'いいえ']);
+    if (b === 0) { o.remoteStop = false; ed.emit('remoteRun'); }
+  } else {
+    toast('書込完了。PLC本体のスイッチが <b>STOP</b> です。RUNにすると運転を開始します', 'ok', 5000);
+  }
+}
+
+async function doRead(ed, t, close) {
+  const o = ed.online;
   if (!o.plcProgram) { toast('PLCにプログラムが書き込まれていません', 'warn'); return; }
-  const i = await confirmBox('PLC読出', '編集中のプログラムは、PLC内のプログラムで<b>上書き</b>されます。<br>よろしいですか？', ['実行', 'キャンセル']);
-  if (i !== 0) return;
-  await progressBar('PLC読出中', 900);
-  ed.snapshot();
-  const p = cloneProgram(o.plcProgram);
-  p.comments = o.plcHasComments ? { ...o.plcComments } : {};
-  ed.loadProgram(p, { keepUndo: true });
-  ed.emit('read');
-  if (!o.plcHasComments) toast('PLCにデバイスコメントが書き込まれていなかったため、<b>コメントは読み出せませんでした</b>。<br>書込時はコメントも書き込むのがおすすめです', 'warn', 6000);
+  if (t.has('prog')) {
+    const i = await confirmBox('PLC読出', '編集中のプログラムは、PLC内のプログラムで<b>上書き</b>されます。<br>よろしいですか？', ['はい', 'いいえ']);
+    if (i !== 0) return;
+  }
+  close();
+  await progressBar('PLC読出', 900, [t.has('param') && 'パラメータ 読出', t.has('prog') && 'プログラム(MAIN) 読出', t.has('comment') && 'デバイスコメント(COMMENT) 読出', t.has('dev') && 'デバイスメモリ(MAIN) 読出'].filter(Boolean));
+  if (t.has('dev')) { ed.devMem = dumpDevices(o.plc); ed.emit('readDev'); }
+  if (t.has('prog')) {
+    ed.snapshot();
+    const p = cloneProgram(o.plcProgram);
+    p.comments = t.has('comment') && o.plcHasComments ? { ...o.plcComments } : {};
+    ed.loadProgram(p, { keepUndo: true });
+    ed.emit('read');
+  }
+  if (t.has('prog') && !o.plcHasComments) toast('PLCにデバイスコメントが書き込まれていなかったため、<b>コメントは読み出せませんでした</b>。<br>書込時はコメントも書き込むのがおすすめです', 'warn', 6000);
   else toast('PLC読出が完了しました', 'ok');
 }
 
-export async function verifyWithPLC(ed) {
+async function doVerify(ed) {
   const o = ed.online;
-  if (!checkOnline(ed)) return;
   if (!o.plcProgram) { toast('PLCにプログラムが書き込まれていません', 'warn'); return; }
-  await progressBar('照合中', 600);
+  await progressBar('PLC照合', 600, ['プログラム(MAIN) 照合']);
   ed.emit('verify');
   const same = programsEqual(o.plcProgram, ed.prog);
   ed.marks.clear();
-  if (same) {
-    win('照合結果', h('div', { class: 'ok-box' }, '✔ PLCとエディタのプログラムは一致しています。'), { width: 400 });
-    return;
-  }
-  ed.emit('verifyMismatch');
-  const d = diffRows(o.plcProgram, ed.prog);
-  d.forEach((r) => ed.marks.add(r));
+  const d = same ? [] : diffRows(o.plcProgram, ed.prog);
+  if (!same) { ed.emit('verifyMismatch'); d.forEach((r) => ed.marks.add(r)); }
+  const line = (n, st, ng) => h('tr', { class: ng ? 'ng' : '' }, h('td', {}, n), h('td', {}, `${countSteps(ed.prog)}`), h('td', {}, `${countSteps(o.plcProgram)}`), h('td', {}, st));
   win('照合結果', h('div', {},
-    h('div', { class: 'err-box' }, `✖ 不一致があります（${d.length}行）。紫色の行が異なります。`),
-    h('p', {}, `エディタ: ${countSteps(ed.prog)}ステップ ／ PLC: ${countSteps(o.plcProgram)}ステップ`),
-    h('p', { class: 'note' }, '現場で誰かがプログラムを変更した可能性があります。どちらが最新か確認してから、PLC読出 または PLC書込 を行いましょう。')), { width: 460 });
+    h('table', { class: 'tbl vf' }, h('tr', {}, h('th', {}, 'データ名'), h('th', {}, '照合元（パソコン）ステップ'), h('th', {}, '照合先（PLC）ステップ'), h('th', {}, '結果')), line('プログラム MAIN', same ? '一致' : `不一致（${d.length}行）`, !same)),
+    same ? h('div', { class: 'ok-box' }, '✔ PLCとエディタのプログラムは一致しています。')
+      : h('div', {}, h('div', { class: 'err-box' }, '✖ 不一致があります。ラダー上の紫色の行が異なります。行番号をクリックすると、その場所へ移動します。'),
+        h('div', { class: 'vf-rows' }, ...d.map((r) => h('button', { class: 'btn tiny', onclick: () => { ed.cur = { r, c: 0 }; ed.scrollToCursor(); } }, `${r + 1}行目`))),
+        h('p', { class: 'note' }, '現場で誰かがプログラムを変更した可能性があります。どちらが最新か確認してから、PLC読出 または PLC書込 を行いましょう。'))), { width: 500 });
 }
 
-export async function remoteOp(ed) {
+// ---------- リモート操作 ----------
+export function remoteOp(ed) {
   const o = ed.online;
   if (!checkOnline(ed)) return;
-  const body = h('div', {},
-    h('p', {}, `PLC状態：<b>${o.running() ? 'RUN' : 'STOP'}</b>（本体スイッチ：${o.switchPos}）`.replace(/<\/?b>/g, '')),
-    h('p', { class: 'note' }, 'リモートRUNは本体スイッチがRUNのときのみ有効です。'));
-  const row = h('div', { class: 'btn-row' });
-  body.appendChild(row);
-  const w = win('リモート操作', body, { width: 380 });
-  row.append(
-    h('button', { class: 'btn primary', onclick: () => { if (o.switchPos !== 'RUN') { toast('本体スイッチがSTOPのため、リモートRUNできません', 'err'); return; } if (!o.plcProgram) { toast('プログラムが書き込まれていません', 'err'); return; } o.remoteStop = false; ed.emit('remoteRun'); w.close(); } }, 'RUN'),
-    h('button', { class: 'btn', onclick: () => { o.remoteStop = true; ed.emit('remoteStop'); w.close(); } }, 'STOP'));
+  const st = h('div', { class: 'rm-st' });
+  let op = o.running() ? 'STOP' : 'RUN';
+  const upd = () => {
+    if (!document.body.contains(st)) return;
+    const run = o.running();
+    const html = `<span class="led green on"></span> MODE　<span class="led green ${run ? 'on' : ''}"></span> RUN　<span class="led red ${o.errorState() ? 'on' : ''}"></span> ERR.<br>CPUの状態 <b>${run ? 'RUN' : 'STOP'}</b>　本体スイッチ <b>${o.switchPos}</b>${o.remoteStop ? '　<b class="warn">リモートSTOP中</b>' : ''}`;
+    if (st.innerHTML !== html) st.innerHTML = html;
+    requestAnimationFrame(upd);
+  };
+  const radio = (v, d) => h('label', {}, h('input', { type: 'radio', name: 'rmop', checked: v === op, onchange: () => { op = v; } }), h('b', {}, v), h('span', { class: 'note' }, d));
+  const go = async () => {
+    const i = await confirmBox('リモート操作', `リモート${op} を実行します。よろしいですか？<br><span class="note">⚠ 実機では設備が動き出す／止まる操作です。周囲の安全を確認してから行います。</span>`, ['はい', 'いいえ']);
+    if (i !== 0) return;
+    if (op === 'RUN') {
+      if (o.switchPos !== 'RUN') { toast('本体スイッチがSTOPのため、リモートRUNできません', 'err'); return; }
+      if (!o.plcProgram) { toast('プログラムが書き込まれていません', 'err'); return; }
+      o.remoteStop = false; ed.emit('remoteRun');
+    } else if (op === 'STOP') { o.remoteStop = true; ed.emit('remoteStop'); } else {
+      if (o.running()) { toast('リモートRESETは、STOP状態で行います', 'err'); return; }
+      o.plc.clearDevices(true); ed.emit('remoteReset');
+    }
+    toast(`リモート${op}を実行しました`, 'ok');
+  };
+  const body = h('div', { class: 'rm' }, h('fieldset', {}, h('legend', {}, 'CPUの状態'), st),
+    h('fieldset', {}, h('legend', {}, '操作'), radio('RUN', '演算を開始（本体スイッチがRUNのときのみ有効）'), radio('STOP', '演算を停止し、出力をすべてOFF'), radio('RESET', 'CPUをリセット（STOP中のみ。デバイスをクリア）')),
+    h('div', { class: 'btn-row' }, h('button', { class: 'btn primary', onclick: go }, '実行'), h('button', { class: 'btn', onclick: () => w.close() }, '閉じる')));
+  const w = win('リモート操作', body, { width: 440 });
+  upd();
+}
+
+// ---------- PLC診断 ----------
+export function openDiag(ed) {
+  const o = ed.online;
+  if (!checkOnline(ed)) return;
+  ed.emit('diag');
+  const led = h('div', { class: 'dg-leds' }), cur = h('table', { class: 'tbl dg' }), his = h('table', { class: 'tbl dg' });
+  const NAMES = { write: 'PLC書込', read: 'PLC読出', remoteRun: 'リモートRUN', remoteStop: 'リモートSTOP', 'switch:RUN': '本体スイッチ → RUN', 'switch:STOP': '本体スイッチ → STOP', onlineChange: 'RUN中書込', cpuReplace: 'メモリ消去（CPU交換）', remoteReset: 'リモートRESET', restore: 'リストア' };
+  let key = '';
+  const upd = () => {
+    if (!document.body.contains(led)) return;
+    const run = o.running(), noProg = !o.plcProgram;
+    const k = [run, noProg, o.switchPos, o.remoteStop, ed.hist.length].join();
+    if (k !== key) {
+      key = k;
+      led.innerHTML = [['MODE', 'green', true], ['RUN', 'green', run], ['ERR.', 'red', o.errorState()], ['USER', 'red', false], ['BAT.', 'red', false]].map(([n, c, on]) => `<div><span class="led ${c} ${on ? 'on' : ''}"></span>${n}</div>`).join('');
+      const why = noProg ? ['重度', 'パラメータ・プログラムがありません', 'PLC書込（パラメータ＋プログラム）またはリストアを行う'] : null;
+      cur.innerHTML = '<tr><th>状態</th><th>現在発生中のエラー</th><th>処置方法</th></tr>' + (why ? `<tr class="ng"><td>${why[0]}</td><td>${why[1]}</td><td>${why[2]}</td></tr>` : `<tr><td>－</td><td>エラーはありません</td><td>${run ? 'RUN中です。動かないときはラダーの条件（モニタ）か、出力より先のハードを確認' : o.remoteStop ? 'リモートSTOP中 → リモートRUNで復帰' : '本体スイッチがSTOP → RUNにする'}</td></tr>`);
+      his.innerHTML = '<tr><th>時刻</th><th>操作履歴（新しい順）</th></tr>' + (ed.hist.slice(-12).reverse().map((x) => `<tr><td>${x.t}</td><td>${NAMES[x.ev]}</td></tr>`).join('') || '<tr><td colspan="2">履歴はありません</td></tr>');
+    }
+    requestAnimationFrame(upd);
+  };
+  win('PLC診断', h('div', { class: 'dg-body' }, h('div', { class: 'dg-cpu' }, h('b', {}, 'CPU'), led), h('div', { class: 'dg-r' }, cur, h('div', { class: 'dg-his' }, his), h('p', { class: 'note' }, 'ERR.が点灯・点滅したら、まずこの画面でエラーの内容と処置方法を見ます。実機ではエラーコードと発生時刻、エラー箇所のステップも表示されます。'))), { width: 640 });
+  upd();
 }
 
 export async function onlineChange(ed) {
@@ -357,7 +479,7 @@ export async function backupPLC(ed) {
   row.append(h('button', { class: 'btn primary', onclick: async () => {
     if (!cG.checked) { toast('プログラムは必ず含めてください', 'warn'); return; }
     w.close();
-    await progressBar('PLCから読出中（バックアップ）', 1400);
+    await progressBar('PLC読出（バックアップ）', 1400, ['パラメータ 読出', 'プログラム(MAIN) 読出', 'デバイスコメント 読出', 'デバイスメモリ 読出']);
     const p = cloneProgram(o.plcProgram);
     p.comments = cC.checked && o.plcHasComments ? { ...o.plcComments } : {};
     const b = {
@@ -452,7 +574,7 @@ export async function restorePLC(ed) {
       if (a !== 0) return;
       o.remoteStop = true; ed.emit('remoteStop');
     }
-    await progressBar('PLC書込中（リストア）', 1400);
+    await progressBar('PLC書込（リストア）', 1400, ['パラメータ 書込', 'プログラム(MAIN) 書込', 'デバイスメモリ 書込']);
     const b = chosen;
     if (cG.checked) {
       const p = cloneProgram(b.program);
