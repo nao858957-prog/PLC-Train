@@ -8,7 +8,10 @@ const ALIAS = { MCA1: 'THR96', MCA2: 'L21' };
 export const nodeKey = (n) => ALIAS[n] || n;
 
 export const NODE_DESC = {
-  R0: '受電 AC200V 3φ（ELB一次側）。ELBを切っても電気が来ている', R1: 'ELB二次側の母線 R1・S1・T1。CP1・CP3の一次側へ',
+  S0: '受電 S相（ELB一次側）', T0: '受電 T相（ELB一次側）', S1: 'ELB二次側の母線 S相', T1: 'ELB二次側の母線 T相',
+  IS: 'インバータ電源 S相（CP3二次側）', IT: 'インバータ電源 T相（CP3二次側）', V: 'インバータ出力 V相 → M1', W: 'インバータ出力 W相 → M1',
+  U2: 'ポンプM2の動力線 U2（MC1・THRを通ったR相）', V2: 'ポンプM2の動力線 V2（S相）', W2: 'ポンプM2の動力線 W2（T相）',
+  R0: '受電 AC200V 3φ（ELB一次側）。ELBを切っても電気が来ている', R1: 'ELB二次側の母線 R1・S1・T1。CP1・CP3・MC1の一次側へ',
   L11: '制御電源 AC200V（CP1二次側・ノイズフィルタ経由）', L21: '制御電源 AC200V（CP1二次側）の他方。MC1のA2もここ',
   IR: 'インバータ電源（CP3二次側）R・S・T', U: 'インバータ出力 U・V・W → コンベアモータM1',
   P: '24V電源 +V（CP2の一次側）', N: '0V（24V電源 −V）。センサ青線・リレーA2・電磁弁−の戻り',
@@ -29,8 +32,8 @@ const SHEETS = [
     left: 'ELB二次側 母線（R1・S1・T1）', right: null, phase: 3,
     rungs: [
       { noLeft: true, items: [{ k: 't', tp: 'ELB_R0', label: '受電 R0・S0・T0' }, { k: 'cb', n: 'R0', label: 'ELB', sub: '漏電遮断器' }, { k: 't', n: 'R1', tp: 'ELB_R1', label: 'R1・S1・T1' }], end: 'R1', endLabel: '→ 母線へ' },
-      { items: [{ k: 't', n: 'R1', tp: 'CP3_R1', label: 'CP3 一次' }, { k: 'cb', n: 'R1', label: 'CP3', sub: '3P' }, { k: 't', n: 'IR', tp: 'CP3_R', label: 'CP3 二次' }, { k: 'box', n: 'IR', label: 'INV', sub: 'インバータ', w: 70 }, { k: 't', n: 'U', tp: 'INV_U', label: 'U・V・W' }, { k: 'motor', n: 'U', label: 'M1', sub: 'コンベア' }] },
-      { items: [{ k: 'no', n: 'R1', label: 'MC1', sub: '主接点' }, { k: 'box', label: 'THR', sub: 'サーマル', w: 60 }, { k: 'motor', label: 'M2', sub: 'ポンプ' }] },
+      { items: [{ k: 't', n: 'R1', tp: 'CP3_R1', label: 'CP3 一次' }, { k: 'cb', n: 'R1', label: 'CP3', sub: '3P' }, { k: 't', n: 'IR', tp: 'CP3_R', label: 'CP3 二次' }, { k: 'box', n: 'IR', label: 'INV', sub: 'インバータ', w: 70 }, { k: 't', n: 'U', tp: 'INV_U', label: 'U・V・W' }, { k: 't', n: 'U', tp: 'TB2_U1', label: 'TB2 U1' }, { k: 'motor', n: 'U', label: 'M1', sub: 'コンベア' }] },
+      { items: [{ k: 't', n: 'R1', tp: 'MC_L1', label: 'MC1 一次' }, { k: 'no', n: 'R1', label: 'MC1', sub: '主接点' }, { k: 'box', label: 'THR', sub: 'サーマル', w: 60 }, { k: 't', n: 'U2', tp: 'THR_T1', label: 'THR 二次' }, { k: 't', n: 'U2', tp: 'TB2_U2', label: 'TB2 U2' }, { k: 'motor', n: 'U2', label: 'M2', sub: 'ポンプ' }] },
       { phase: 2, items: [{ k: 't', n: 'R1', tp: 'CP1_P1', label: 'CP1 一次' }, { k: 'cb', n: 'R1', label: 'CP1', sub: '2P' }, { k: 'box', label: 'NF', sub: 'ノイズフィルタ', w: 60 }, { k: 't', n: 'L11', tp: 'CP1_1', label: 'L11・L21' }], endLabel: '→ ② 制御回路へ' },
       { phase: 1, items: [{ k: 't', n: 'PE', tp: 'PE', label: '接地端子 PE' }, { k: 'box', n: 'PE', label: '盤・機器のアース', w: 120 }], endLabel: '（D種接地）' },
     ],
@@ -41,7 +44,7 @@ const SHEETS = [
     left: 'L11', right: 'L21',
     rungs: [
       { items: [{ k: 't', n: 'L11', tp: 'PS_L', label: 'L' }, { k: 'box', n: 'L11', label: 'PS', sub: '24V電源', w: 70 }, { k: 't', n: 'L21', tp: 'PS_N', label: 'N' }], end: 'L21', endLabel: '→ +V・−V は ③ へ' },
-      { items: [{ k: 'box', n: 'L11', label: 'PLC電源ユニット', w: 120 }], end: 'L21' },
+      { items: [{ k: 't', n: 'L11', tp: 'PLC_L', label: 'L' }, { k: 'box', n: 'L11', label: 'PLC電源ユニット', w: 120 }, { k: 't', n: 'L21', tp: 'PLC_N', label: 'N' }], end: 'L21' },
       { items: [{ k: 'no', n: 'L11', label: 'CR2', sub: '接点 13-14' }, { k: 't', n: 'THR95', tp: 'THR_95', label: '95' }, { k: 'nc', n: 'THR95', label: 'THR', sub: '95-96' }, { k: 't', n: 'THR96', tp: 'THR_96', label: '96' }, { k: 't', n: 'THR96', tp: 'MC_A1', label: 'A1' }, { k: 'coil', n: 'THR96', label: 'MC1', sub: 'ポンプ用' }, { k: 't', n: 'L21', tp: 'MC_A2', label: 'A2' }], end: 'L21' },
       { sep: 'インバータ制御端子（DC、インバータ内部電源）' },
       { noLeft: true, noRight: true, items: [{ k: 't', tp: 'INV_STF', label: 'STF' }, { k: 'no', n: 'STF', label: 'CR1', sub: '接点（Y20でON）' }, { k: 't', n: 'SD', tp: 'INV_SD', label: 'SD' }], endLabel: 'STF-SD が閉じると正転運転' },
@@ -227,7 +230,7 @@ export function openDrawings({ onProbe } = {}) {
 }
 
 function renderList(groups, onNode) {
-  const order = ['R0', 'R1', 'L11', 'L21', 'IR', 'U', 'THR95', 'THR96', 'P', 'P2', 'COMO', 'N', 'X0', 'X1', 'X2', 'X3', 'X4', 'X5', 'X6', 'X7', 'Y20', 'Y21', 'Y22', 'Y23', 'Y24', 'Y25', 'STF', 'SD', 'PE'];
+  const order = ['R0', 'S0', 'T0', 'R1', 'S1', 'T1', 'L11', 'L21', 'IR', 'IS', 'IT', 'U', 'V', 'W', 'U2', 'V2', 'W2', 'THR95', 'THR96', 'P', 'P2', 'COMO', 'N', 'X0', 'X1', 'X2', 'X3', 'X4', 'X5', 'X6', 'X7', 'Y20', 'Y21', 'Y22', 'Y23', 'Y24', 'Y25', 'STF', 'SD', 'PE'];
   const keys = [...order.filter((k) => groups[k]), ...Object.keys(groups).filter((k) => !order.includes(k))];
   return h('div', {},
     h('p', { class: 'note' }, '「線番」は同じ電位の線に付ける番号です。同じ線番の端子は、盤内でつながっています。線番をクリックすると図面上でも強調されます。'),

@@ -13,7 +13,7 @@ const Z0 = -0.14; // 取付板の前面
 
 // 盤内の線色（IEC 60204-1 / JIS B 9960-1 の色分け例：黒=動力、赤=AC制御、青=DC制御、緑=接地）
 const WIRE_COL = { power: '#1b1b1d', ac: '#c62828', dc: '#2457c5', pe: '#2f8a3c' };
-const wireKind = (n) => (/^([RST][01]|I[RST]|[UVW])$/.test(n) ? 'power' : /^(L11|L21|THR9|MCA)/.test(n) ? 'ac' : n === 'PE' ? 'pe' : 'dc');
+const wireKind = (n) => (/^([RST][01]|I[RST]|[UVW]2?)$/.test(n) ? 'power' : /^(L11|L21|THR9|MCA)/.test(n) ? 'ac' : n === 'PE' ? 'pe' : 'dc');
 
 export class Panel3D {
   constructor(container, hw, cb = {}) {
@@ -350,7 +350,7 @@ export class Panel3D {
         c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.strokeStyle = '#555c63'; c.lineWidth = r * 0.22;
         c.beginPath(); c.moveTo(x - r * 0.6, y); c.lineTo(x + r * 0.6, y); c.moveTo(x, y - r * 0.6); c.lineTo(x, y + r * 0.6); c.stroke();
       };
-      unit('plcpsu', -0.352, 0.046, (c, W, H) => {
+      const gp = unit('plcpsu', -0.352, 0.046, (c, W, H) => {
         body(c, W, H, 'POWER');
         lamp(c, W * 0.1, H * 0.13, W * 0.2, H * 0.025, hw.state ? hw.state.plcPower : true, '#4cff6a');
         c.fillStyle = '#dfe4ea'; c.font = `${H * 0.036}px sans-serif`; c.textAlign = 'left'; c.fillText('POWER', W * 0.38, H * 0.156);
@@ -397,6 +397,7 @@ export class Panel3D {
       const xin = ['X0', 'X1', 'X2', 'X3', 'X4', 'X5', 'X6', 'X7', 'X8', 'X9', 'XA'];
       const gi = unit('plcin', -0.25, 0.048, ioDraw('入力 X', ['COM', 'X0', 'X1', 'X2', 'X3', 'X4', 'X5', 'X6', 'X7'], (i) => hw.state && hw.state.X[xin[i]], 'DC24V'),
         () => 'i' + (hw.state ? xin.map((k) => hw.state.X[k] ? 1 : 0).join('') : ''));
+      this.tp('PLC_L', gp, 0.0074, 0.053 - 0.106 * 0.61, 0.0505); this.tp('PLC_N', gp, 0.0074, 0.053 - 0.106 * 0.705, 0.0505);
       ['IN_COM', 'IN_X0', 'IN_X1', 'IN_X2', 'IN_X3', 'IN_X4', 'IN_X5', 'IN_X6', 'IN_X7'].forEach((id, i) => this.tp(id, gi, 0.012, 0.053 - 0.106 * (0.445 + i * 0.058), 0.0505));
       const yo = ['Y20', 'Y21', 'Y22', 'Y23', 'Y24', 'Y25'];
       const go = unit('plcout', -0.2, 0.048, ioDraw('出力 Y', ['COM', 'Y20', 'Y21', 'Y22', 'Y23', 'Y24', 'Y25'], (i) => hw.state && i < 6 && hw.state.Yint[yo[i]], 'RELAY'),
@@ -436,19 +437,21 @@ export class Panel3D {
         const on = hw.state && hw.state.mc;
         c.fillStyle = '#999'; c.fillRect(W * 0.3, H * 0.35, W * 0.4, H * 0.35);
         c.fillStyle = on ? '#444' : '#fafafa'; c.fillRect(W * 0.34, on ? H * 0.5 : H * 0.38, W * 0.32, H * 0.15);
-        c.fillStyle = '#333'; c.font = `${W * 0.1}px sans-serif`; c.fillText('A1      A2', W / 2, H * 0.92);
+        c.fillStyle = '#333'; c.font = `${W * 0.1}px sans-serif`; c.fillText('A1', W * 0.12, H * 0.62); c.fillText('A2', W * 0.88, H * 0.62); c.fillText('1/L1  3/L2  5/L3', W / 2, H * 0.27);
       }, () => 'mc' + (hw.state && hw.state.mc));
-      this.tp('MC_A1', g, -0.016, 0.031, 0.045); this.tp('MC_A2', g, 0.016, 0.031, 0.045);
-      const t = this.onPlate('thr', 0.05, 0.04, 0.07, 0.02, 1.25, '#d9d9d4');
-      this.face(t, 0.046, 0.036, 0, 0, 0.0355, (c, W, H) => {
+      this.tp('MC_A1', g, -0.0195, 0.003, 0.045); this.tp('MC_A2', g, 0.0195, 0.003, 0.045);
+      ['MC_L1', 'MC_L2', 'MC_L3'].forEach((id, i) => this.tp(id, g, -0.014 + i * 0.014, 0.032, 0.045));
+      const t = this.onPlate('thr', 0.05, 0.056, 0.07, 0.02, 1.242, '#d9d9d4');
+      this.face(t, 0.046, 0.052, 0, 0, 0.0355, (c, W, H) => {
         c.fillStyle = '#d9d9d4'; c.fillRect(0, 0, W, H);
-        c.fillStyle = '#333'; c.font = `bold ${W * 0.13}px sans-serif`; c.textAlign = 'center'; c.fillText('THR', W * 0.25, H * 0.22);
-        c.fillStyle = '#1d5fd1'; c.beginPath(); c.arc(W * 0.75, H * 0.5, W * 0.1, 0, 7); c.fill();
-        c.fillStyle = '#333'; c.font = `${W * 0.09}px sans-serif`; c.fillText('RESET', W * 0.75, H * 0.8);
-        c.fillStyle = hw.thrTrip ? '#ff7a00' : '#777'; c.fillRect(W * 0.12, H * 0.45, W * 0.3, H * 0.2);
-        c.fillStyle = '#333'; c.fillText(hw.thrTrip ? 'TRIP' : '', W * 0.27, H * 0.85);
+        c.fillStyle = '#333'; c.font = `bold ${W * 0.13}px sans-serif`; c.textAlign = 'center'; c.fillText('THR', W * 0.25, H * 0.17);
+        c.fillStyle = '#1d5fd1'; c.beginPath(); c.arc(W * 0.7, H * 0.2, W * 0.09, 0, 7); c.fill();
+        c.fillStyle = '#333'; c.font = `${W * 0.09}px sans-serif`; c.fillText('RESET', W * 0.7, H * 0.38); c.fillText('95', W * 0.07, H * 0.68); c.fillText('96', W * 0.93, H * 0.68); c.fillText('2/T1  4/T2  6/T3', W / 2, H * 0.82);
+        c.fillStyle = hw.thrTrip ? '#ff7a00' : '#777'; c.fillRect(W * 0.12, H * 0.24, W * 0.3, H * 0.14);
+        c.fillStyle = '#333'; c.fillText(hw.thrTrip ? 'TRIP' : '', W * 0.27, H * 0.48);
       }, () => 'thr' + hw.thrTrip);
-      this.tp('THR_95', t, -0.016, -0.018, 0.036); this.tp('THR_96', t, -0.004, -0.018, 0.036);
+      this.tp('THR_95', t, -0.0205, -0.003, 0.036); this.tp('THR_96', t, 0.0205, -0.003, 0.036);
+      ['THR_T1', 'THR_T2', 'THR_T3'].forEach((id, i) => this.tp(id, t, -0.013 + i * 0.013, -0.024, 0.036));
     }
     // ---------- TB2 ----------
     {
@@ -456,8 +459,9 @@ export class Panel3D {
       this.face(g, 0.156, 0.046, 0, 0, 0.0231, (c, W, H) => {
         c.fillStyle = '#d8d8d0'; c.fillRect(0, 0, W, H);
         c.strokeStyle = '#888'; c.font = `bold ${H * 0.22}px sans-serif`; c.textAlign = 'center'; c.fillStyle = '#333';
-        ['U1', 'V1', 'W1', 'U2', 'V2', 'W2'].forEach((t, i) => { const x = W * (i + 0.5) / 6; c.strokeRect(x - W / 13, H * 0.1, W / 6.5, H * 0.8); c.fillText(t, x, H * 0.8); c.fillStyle = '#999'; c.beginPath(); c.arc(x, H * 0.38, H * 0.14, 0, 7); c.fill(); c.fillStyle = '#333'; });
+        ['U1', 'V1', 'W1', 'U2', 'V2', 'W2'].forEach((t, i) => { const x = W * (i + 0.5) / 6; c.strokeRect(x - W / 13, H * 0.1, W / 6.5, H * 0.8); c.fillText(t, x, H * 0.36); c.fillStyle = '#999'; c.beginPath(); c.arc(x, H * 0.66, H * 0.14, 0, 7); c.fill(); c.fillStyle = '#333'; });
       });
+      ['U1', 'V1', 'W1', 'U2', 'V2', 'W2'].forEach((n, i) => this.tp('TB2_' + n, g, 0.156 * ((i + 0.5) / 6 - 0.5), -0.0074, 0.0255));
       this.label(this.scene, 'TB2（動力）', 0.06, 0.012, 0.23, 1.327, Z0 + 0.046, { bg: '#fffdf4' });
     }
     // ---------- インバータ ----------
@@ -687,8 +691,8 @@ export class Panel3D {
     const cpX = {}; for (const t of this.tps) if (/^CP/.test(t.userData.tp)) cpX[t.userData.tp] = t.getWorldPosition(new THREE.Vector3()).x;
     const GAP = { CP1: cpX.CP1_P1 - 0.022, CP2: cpX.CP2_1 + 0.0155, CP3: cpX.CP3_T1 + 0.018 };
     // 上向きに出す端子（それ以外は下向き）
-    const UP = /^(CP2_1|F1_1|CR\d_A1|MC_A[12]|TB_\d+)$/;
-    const cnt = {};
+    const UP = /^(CP2_1|F1_1|CR\d_A1|MC_(A[12]|L\d)|TB_\d+)$/;
+    const cnt = {}, SIDE = { MC_A1: -0.0095, MC_A2: 0.0095, THR_95: -0.0085, THR_96: 0.0085, PLC_L: 0.0115, PLC_N: 0.0085 };
     for (const t of this.tps) {
       const id = t.userData.tp;
       if (/^ELB_.0$|^PE$/.test(id)) continue;
@@ -697,7 +701,7 @@ export class Panel3D {
       if (/^CP(1_P\d|2_1|3_[RST]1)$/.test(id)) { over(v.clone(), GAP[g], TP[id].node, g === 'CP3' ? 4 - k : k); continue; }
       // PLCのI/O端子は縦に並ぶので、右側へ束ねて下ろす
       const io = g === 'IN' || g === 'OUT';
-      run(v.clone(), UP.test(id), TP[id].node, k, io ? 0.0085 - k * 0.0011 : 0);
+      run(v.clone(), UP.test(id), TP[id].node, k, io ? 0.0085 - k * 0.0011 : SIDE[id] || 0);
     }
     this.glow = new THREE.MeshStandardMaterial({ color: '#ffd21f', emissive: '#ffb300', emissiveIntensity: 1.5, roughness: 0.4 });
   }

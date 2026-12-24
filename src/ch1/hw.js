@@ -4,7 +4,7 @@ import { PLC } from '../plc/plc.js';
 import { Machine } from '../sim/machine.js';
 import { PROG_AUTO } from '../lessons/programs.js';
 
-const AC_PHASE = { R0: 'R', S0: 'S', T0: 'T', R1: 'R', S1: 'S', T1: 'T', L11: 'R', L21: 'S', IR: 'R', IS: 'S', IT: 'T', U: 'U', V: 'V', W: 'W', MCA1: 'R', MCA2: 'S', THR95: 'R', THR96: 'R', PE: 'E' };
+const AC_PHASE = { R0: 'R', S0: 'S', T0: 'T', R1: 'R', S1: 'S', T1: 'T', L11: 'R', L21: 'S', IR: 'R', IS: 'S', IT: 'T', U: 'U', V: 'V', W: 'W', MCA1: 'R', MCA2: 'S', THR95: 'R', THR96: 'R', PE: 'E', U2: 'R', V2: 'S', W2: 'T' };
 
 export class Hardware {
   constructor() {
@@ -128,6 +128,7 @@ export class Hardware {
       case 'L11': case 'L21': return ac(s.ctrl);
       case 'IR': case 'IS': case 'IT': return ac(s.invPower);
       case 'U': case 'V': case 'W': return { sys: 'AC', ph: AC_PHASE[n], live: s.invRun, inv: true };
+      case 'U2': case 'V2': case 'W2': return ac(s.mc);
       case 'THR95': return ac(s.ctrl && s.cr2);
       case 'THR96': return ac(s.ctrl && s.cr2 && !this.thrTrip);
       case 'MCA1': return ac(s.ctrl && s.cr2 && !this.thrTrip);
@@ -194,6 +195,7 @@ export class Hardware {
       'U|V': 4.2, 'V|W': 4.2, 'U|W': 4.2,
       'L11|R1': this.cp1 ? 0.1 : null, 'L21|S1': this.cp1 ? 0.1 : null,
       'IR|R1': this.cp3 ? 0.1 : null, 'IS|S1': this.cp3 ? 0.1 : null, 'IT|T1': this.cp3 ? 0.1 : null,
+      'U2|V2': 6.8, 'V2|W2': 6.8, 'U2|W2': 6.8,
       'R0|R1': this.elb ? 0.1 : null, 'S0|S1': this.elb ? 0.1 : null, 'T0|T1': this.elb ? 0.1 : null,
     };
     if (k in T) return T[k];
@@ -223,8 +225,13 @@ export const TP = {
   OUT_Y23: { node: 'Y23', label: '出力 Y23' }, OUT_Y24: { node: 'Y24', label: '出力 Y24' }, OUT_Y25: { node: 'Y25', label: '出力 Y25' },
   CR1_A1: { node: 'Y20', label: 'CR1 コイル A1(+)' }, CR1_A2: { node: 'N', label: 'CR1 コイル A2(−)' },
   CR2_A1: { node: 'Y24', label: 'CR2 コイル A1(+)' }, CR2_A2: { node: 'N', label: 'CR2 コイル A2(−)' },
+  PLC_L: { node: 'L11', label: 'PLC電源ユニット L' }, PLC_N: { node: 'L21', label: 'PLC電源ユニット N' },
+  MC_L1: { node: 'R1', label: 'MC1 主接点 一次側 1/L1' }, MC_L2: { node: 'S1', label: 'MC1 主接点 一次側 3/L2' }, MC_L3: { node: 'T1', label: 'MC1 主接点 一次側 5/L3' },
   MC_A1: { node: 'MCA1', label: 'MC1 コイル A1' }, MC_A2: { node: 'MCA2', label: 'MC1 コイル A2' },
   THR_95: { node: 'THR95', label: 'THR 95' }, THR_96: { node: 'THR96', label: 'THR 96' },
+  THR_T1: { node: 'U2', label: 'THR 主回路 二次側 2/T1' }, THR_T2: { node: 'V2', label: 'THR 主回路 二次側 4/T2' }, THR_T3: { node: 'W2', label: 'THR 主回路 二次側 6/T3' },
+  TB2_U1: { node: 'U', label: 'TB2 U1（コンベア M1）' }, TB2_V1: { node: 'V', label: 'TB2 V1（コンベア M1）' }, TB2_W1: { node: 'W', label: 'TB2 W1（コンベア M1）' },
+  TB2_U2: { node: 'U2', label: 'TB2 U2（ポンプ M2）' }, TB2_V2: { node: 'V2', label: 'TB2 V2（ポンプ M2）' }, TB2_W2: { node: 'W2', label: 'TB2 W2（ポンプ M2）' },
   INV_R: { node: 'IR', label: 'INV 電源 R/L1' }, INV_S: { node: 'IS', label: 'INV 電源 S/L2' }, INV_T: { node: 'IT', label: 'INV 電源 T/L3' },
   INV_U: { node: 'U', label: 'INV 出力 U' }, INV_V: { node: 'V', label: 'INV 出力 V' }, INV_W: { node: 'W', label: 'INV 出力 W' },
   INV_STF: { node: 'STF', label: 'INV 制御端子 STF' }, INV_SD: { node: 'SD', label: 'INV 制御端子 SD' },
@@ -238,8 +245,8 @@ export const TP = {
 // ---- トラブル演習シナリオ ----
 export const SCENARIOS = [
   {
-    id: '1-6', title: '装置が全く動かない（センサも光らない）', faults: { sensorShort: true },
-    report: '朝、オペレータが運転ボタンを押しても装置が動かない。よく見るとセンサのランプも全部消えている。前日の夕方、センサ周りの配線を直したらしい。',
+    id: '1-6', title: '装置が全く動かない', faults: { sensorShort: true },
+    report: '朝、オペレータが運転ボタンを押しても装置が動かない。前日の夕方、センサ周りの配線を直したらしい。',
     hints: ['PLCの入力ユニットのLEDはどうなっている？', '24V電源の出力（+V〜−V）を測ってみよう', 'CP2（DC24V用サーキットプロテクタ）のレバーの位置は？'],
     q: '原因として正しいものは？',
     opts: ['PLCのCPU故障', '24V I/O回路の短絡でCP2がトリップした', 'ELB（漏電遮断器）がトリップした', 'インバータの故障'],
@@ -318,7 +325,7 @@ export const SCENARIOS = [
     fix: (hw) => { hw.faults.x1Loose = false; hw.x1flick = true; return '端子台TB1-4のネジを増し締めしました。'; },
   },
   {
-    id: '1-14', title: '朝から何をしても動かない（PLCのRUNランプ消灯）', faults: { plcStop: true },
+    id: '1-14', title: '朝から何をしても動かない', faults: { plcStop: true },
     report: '昨日、保全担当がプログラムを修正した。今朝電源を入れたら、何をしても動かない。',
     hints: ['CPUユニットのLED（RUN）を見よう', 'CPUのRUN/STOPスイッチの位置は？'],
     q: '原因として正しいものは？',
@@ -328,8 +335,8 @@ export const SCENARIOS = [
     fix: (hw) => { hw.faults.plcStop = false; return 'CPUのスイッチをRUNにしてください（CPUをクリック→RUN）。'; },
   },
   {
-    id: '1-15', title: 'ワークが流れ落ちる（センサが光らない）', faults: { ph1Cable: true },
-    report: 'コンベアは動くが、ワークが押し出されずに流出する。到着センサPH1のランプが消えている。',
+    id: '1-15', title: 'ワークが流れ落ちる', faults: { ph1Cable: true },
+    report: 'コンベアは動くが、ワークが押し出されずに流出する。昨日までは正常だった。',
     hints: ['センサPH1の電源表示灯は？', '端子台TB1-6（茶）とTB1-7（青）の電圧は？ → 24Vあれば盤内は正常', '盤内が正常なら、端子台からセンサまでのケーブル'],
     q: '原因として正しいものは？',
     opts: ['24V電源の故障', 'センサケーブル（端子台〜センサ間）の断線', 'PLC入力ユニットの故障', 'インバータの故障'],

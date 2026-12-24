@@ -186,7 +186,7 @@ export function mountCh1(container, lessonId, nav, comp) {
   // 端子を一覧から選ぶ（マウスで当てにくいとき）
   const tpGroups = {};
   for (const [k, v] of Object.entries(TP)) {
-    const g = v.label.startsWith('入力') || k === 'IN_COM' ? 'PLC 入力ユニット' : v.label.startsWith('出力') || k === 'OUT_COM' ? 'PLC 出力ユニット' : k.startsWith('TB_') ? '端子台 TB1' : k.startsWith('INV') ? 'インバータ' : '電源・保護・リレー';
+    const g = v.label.startsWith('入力') || k === 'IN_COM' ? 'PLC 入力ユニット' : v.label.startsWith('出力') || k === 'OUT_COM' ? 'PLC 出力ユニット' : k.startsWith('TB_') ? '端子台 TB1' : k.startsWith('TB2_') ? '端子台 TB2（動力）' : k.startsWith('PLC_') ? 'PLC 電源ユニット' : k.startsWith('INV') ? 'インバータ' : '電源・保護・リレー';
     (tpGroups[g] = tpGroups[g] || []).push([k, v.label]);
   }
   const mkSel = (which) => {
