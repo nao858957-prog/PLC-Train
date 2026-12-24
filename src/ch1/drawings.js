@@ -8,7 +8,7 @@ const ALIAS = { MCA1: 'THR96', MCA2: 'L21' };
 export const nodeKey = (n) => ALIAS[n] || n;
 
 export const NODE_DESC = {
-  R0: '受電 AC200V 3φ（ELB一次側）。ELBを切っても電気が来ている', R1: 'ELB二次側の母線 R1・S1・T1',
+  R0: '受電 AC200V 3φ（ELB一次側）。ELBを切っても電気が来ている', R1: 'ELB二次側の母線 R1・S1・T1。CP1・CP3の一次側へ',
   L11: '制御電源 AC200V（CP1二次側・ノイズフィルタ経由）', L21: '制御電源 AC200V（CP1二次側）の他方。MC1のA2もここ',
   IR: 'インバータ電源（CP3二次側）R・S・T', U: 'インバータ出力 U・V・W → コンベアモータM1',
   P: '24V電源 +V（CP2の一次側）', N: '0V（24V電源 −V）。センサ青線・リレーA2・電磁弁−の戻り',
@@ -29,9 +29,9 @@ const SHEETS = [
     left: 'ELB二次側 母線（R1・S1・T1）', right: null, phase: 3,
     rungs: [
       { noLeft: true, items: [{ k: 't', tp: 'ELB_R0', label: '受電 R0・S0・T0' }, { k: 'cb', n: 'R0', label: 'ELB', sub: '漏電遮断器' }, { k: 't', n: 'R1', tp: 'ELB_R1', label: 'R1・S1・T1' }], end: 'R1', endLabel: '→ 母線へ' },
-      { items: [{ k: 'cb', n: 'R1', label: 'CP3', sub: '3P' }, { k: 't', n: 'IR', tp: 'CP3_R', label: 'R/L1・S/L2・T/L3' }, { k: 'box', n: 'IR', label: 'INV', sub: 'インバータ', w: 70 }, { k: 't', n: 'U', tp: 'INV_U', label: 'U・V・W' }, { k: 'motor', n: 'U', label: 'M1', sub: 'コンベア' }] },
+      { items: [{ k: 't', n: 'R1', tp: 'CP3_R1', label: 'CP3 一次' }, { k: 'cb', n: 'R1', label: 'CP3', sub: '3P' }, { k: 't', n: 'IR', tp: 'CP3_R', label: 'CP3 二次' }, { k: 'box', n: 'IR', label: 'INV', sub: 'インバータ', w: 70 }, { k: 't', n: 'U', tp: 'INV_U', label: 'U・V・W' }, { k: 'motor', n: 'U', label: 'M1', sub: 'コンベア' }] },
       { items: [{ k: 'no', n: 'R1', label: 'MC1', sub: '主接点' }, { k: 'box', label: 'THR', sub: 'サーマル', w: 60 }, { k: 'motor', label: 'M2', sub: 'ポンプ' }] },
-      { phase: 2, items: [{ k: 'cb', n: 'R1', label: 'CP1', sub: '2P' }, { k: 'box', label: 'NF', sub: 'ノイズフィルタ', w: 60 }, { k: 't', n: 'L11', tp: 'CP1_1', label: 'L11・L21' }], endLabel: '→ ② 制御回路へ' },
+      { phase: 2, items: [{ k: 't', n: 'R1', tp: 'CP1_P1', label: 'CP1 一次' }, { k: 'cb', n: 'R1', label: 'CP1', sub: '2P' }, { k: 'box', label: 'NF', sub: 'ノイズフィルタ', w: 60 }, { k: 't', n: 'L11', tp: 'CP1_1', label: 'L11・L21' }], endLabel: '→ ② 制御回路へ' },
       { phase: 1, items: [{ k: 't', n: 'PE', tp: 'PE', label: '接地端子 PE' }, { k: 'box', n: 'PE', label: '盤・機器のアース', w: 120 }], endLabel: '（D種接地）' },
     ],
   },

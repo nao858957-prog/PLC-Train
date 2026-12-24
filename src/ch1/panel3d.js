@@ -300,9 +300,9 @@ export class Panel3D {
       }, () => id + get());
       return g;
     };
-    { const g = cp('cp1', -0.19, 0.036, 2, 'CP1', () => hw.cp1); this.tp('CP1_1', g, -0.009, -0.052, 0.04); this.tp('CP1_2', g, 0.009, -0.052, 0.04); }
+    { const g = cp('cp1', -0.19, 0.036, 2, 'CP1', () => hw.cp1); this.tp('CP1_P1', g, -0.009, 0.052, 0.04); this.tp('CP1_P2', g, 0.009, 0.052, 0.04); this.tp('CP1_1', g, -0.009, -0.052, 0.04); this.tp('CP1_2', g, 0.009, -0.052, 0.04); }
     { const g = cp('cp2', -0.152, 0.02, 1, 'CP2', () => hw.cp2); this.tp('CP2_1', g, 0, 0.052, 0.04); this.tp('CP2_2', g, 0, -0.052, 0.04); }
-    { const g = cp('cp3', -0.1, 0.054, 3, 'CP3', () => hw.cp3); ['R', 'S', 'T'].forEach((p, i) => this.tp('CP3_' + p, g, -0.018 + i * 0.018, -0.052, 0.04)); }
+    { const g = cp('cp3', -0.1, 0.054, 3, 'CP3', () => hw.cp3); ['R1', 'S1', 'T1'].forEach((p, i) => this.tp('CP3_' + p, g, -0.018 + i * 0.018, 0.052, 0.04)); ['R', 'S', 'T'].forEach((p, i) => this.tp('CP3_' + p, g, -0.018 + i * 0.018, -0.052, 0.04)); }
     // ---------- ノイズフィルタ ----------
     { const g = this.onPlate('nf', 0.07, 0.06, 0.045, 0.02, 1.565, '#c0c4c8'); this.label(g, 'NOISE FILTER', 0.06, 0.014, 0, 0, 0.0231, { bg: '#c0c4c8' }); }
     // ---------- 24V電源 ----------
@@ -677,6 +677,15 @@ export class Panel3D {
       const cap = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.7, r * 1.7, 0.007, 10), this.mat('#e9e4d2', { roughness: 0.5 }));
       cap.position.set(p.x + dx * 0.25, p.y + s * 0.006, p.z + 0.0055); this.scene.add(cap);
     };
+    // CPの一次側：ダクトから機器のすき間を上がり、上側の端子へ回り込む
+    const over = (p, gap, node, k) => {
+      const kind = wireKind(node), r = kind === 'power' ? 0.0021 : 0.00125, x = gap + (k - 1) * 0.0045, top = p.y + 0.02 + k * 0.005, z = Z0 + 0.03;
+      const pts = [[p.x, p.y, p.z], [p.x, p.y + 0.012, p.z + 0.006], [p.x, top, p.z - 0.012], [(p.x + x) / 2, top + 0.003, z + 0.008], [x, top - 0.006, z], [x, p.y - 0.05, z], [x, 1.445 + 0.018, z + 0.01]];
+      const mesh = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((q) => new THREE.Vector3(...q)), false, 'centripetal'), 60, r, 7), this.mat(WIRE_COL[kind], { roughness: 0.45 }));
+      this.scene.add(mesh); this.wires.push({ mesh, node: nodeKey(node), base: mesh.material });
+    };
+    const cpX = {}; for (const t of this.tps) if (/^CP/.test(t.userData.tp)) cpX[t.userData.tp] = t.getWorldPosition(new THREE.Vector3()).x;
+    const GAP = { CP1: cpX.CP1_P1 - 0.022, CP2: cpX.CP2_1 + 0.0155, CP3: cpX.CP3_T1 + 0.018 };
     // 上向きに出す端子（それ以外は下向き）
     const UP = /^(CP2_1|F1_1|CR\d_A1|MC_A[12]|TB_\d+)$/;
     const cnt = {};
@@ -685,6 +694,7 @@ export class Panel3D {
       if (/^ELB_.0$|^PE$/.test(id)) continue;
       t.getWorldPosition(v);
       const g = id.replace(/_.*/, ''); const k = (cnt[g] = (cnt[g] || 0) + 1);
+      if (/^CP(1_P\d|2_1|3_[RST]1)$/.test(id)) { over(v.clone(), GAP[g], TP[id].node, g === 'CP3' ? 4 - k : k); continue; }
       // PLCのI/O端子は縦に並ぶので、右側へ束ねて下ろす
       const io = g === 'IN' || g === 'OUT';
       run(v.clone(), UP.test(id), TP[id].node, k, io ? 0.0085 - k * 0.0011 : 0);

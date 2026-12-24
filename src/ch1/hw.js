@@ -192,7 +192,9 @@ export class Hardware {
       'THR95|THR96': this.thrTrip ? null : 0.1,
       'MCA1|MCA2': 180,
       'U|V': 4.2, 'V|W': 4.2, 'U|W': 4.2,
-      'R1|R0': this.elb ? 0.1 : null, 'S0|S1': this.elb ? 0.1 : null, 'T0|T1': this.elb ? 0.1 : null,
+      'L11|R1': this.cp1 ? 0.1 : null, 'L21|S1': this.cp1 ? 0.1 : null,
+      'IR|R1': this.cp3 ? 0.1 : null, 'IS|S1': this.cp3 ? 0.1 : null, 'IT|T1': this.cp3 ? 0.1 : null,
+      'R0|R1': this.elb ? 0.1 : null, 'S0|S1': this.elb ? 0.1 : null, 'T0|T1': this.elb ? 0.1 : null,
     };
     if (k in T) return T[k];
     // 短絡故障：+24Vと0V間がほぼ0Ω
@@ -205,7 +207,9 @@ export class Hardware {
 export const TP = {
   ELB_R0: { node: 'R0', label: 'ELB 一次側 R' }, ELB_S0: { node: 'S0', label: 'ELB 一次側 S' }, ELB_T0: { node: 'T0', label: 'ELB 一次側 T' },
   ELB_R1: { node: 'R1', label: 'ELB 二次側 R' }, ELB_S1: { node: 'S1', label: 'ELB 二次側 S' }, ELB_T1: { node: 'T1', label: 'ELB 二次側 T' },
+  CP1_P1: { node: 'R1', label: 'CP1 一次側 R1' }, CP1_P2: { node: 'S1', label: 'CP1 一次側 S1' },
   CP1_1: { node: 'L11', label: 'CP1 二次側 L11' }, CP1_2: { node: 'L21', label: 'CP1 二次側 L21' },
+  CP3_R1: { node: 'R1', label: 'CP3 一次側 R1' }, CP3_S1: { node: 'S1', label: 'CP3 一次側 S1' }, CP3_T1: { node: 'T1', label: 'CP3 一次側 T1' },
   CP3_R: { node: 'IR', label: 'CP3 二次側 R' }, CP3_S: { node: 'IS', label: 'CP3 二次側 S' }, CP3_T: { node: 'IT', label: 'CP3 二次側 T' },
   PS_L: { node: 'L11', label: '24V電源 入力 L' }, PS_N: { node: 'L21', label: '24V電源 入力 N' },
   PS_P: { node: 'P', label: '24V電源 出力 +V' }, PS_M: { node: 'N', label: '24V電源 出力 −V(0V)' },
